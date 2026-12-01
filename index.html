@@ -659,7 +659,7 @@ const DEFAULT_IND_CONFIG = {
 };
 
 function loadSavedIndConfig() {
-  const saved = JSON.parse(localStorage.getItem('gozi_bbg_ind_v5')) || {};
+  const saved = JSON.parse(localStorage.getItem('gozi_bbg_ind_v6')) || {};
   const merged = JSON.parse(JSON.stringify(DEFAULT_IND_CONFIG));
   Object.keys(merged).forEach(k => {
     if (saved[k]) merged[k] = { ...merged[k], ...saved[k] };
