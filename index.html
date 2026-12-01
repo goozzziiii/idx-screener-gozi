@@ -941,12 +941,20 @@ function zoomChart(bars) {
   if (!currentChartData?.candles) return;
   const total = currentChartData.candles.length;
   if (total === 0) return;
-  const range = { from: Math.max(0, total - bars), to: total + 10 };
-  mainChart.timeScale().setVisibleLogicalRange(range);
-  if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
-  if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);
-  if (isPaneVisible('macd')) macdChart.timeScale().setVisibleLogicalRange(range);
-  renderAllOverlays();
+
+  mainChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('rsi')) rsiChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('stoch')) stochChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });
+
+  requestAnimationFrame(() => {
+    const range = { from: Math.max(0, total - bars), to: total + 10 };
+    mainChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('macd')) macdChart.timeScale().setVisibleLogicalRange(range);
+    renderAllOverlays();
+  });
 }
 
 // ==========================================
