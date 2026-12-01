@@ -2608,17 +2608,36 @@ window.addEventListener('keydown', (e) => {
 async function bootstrapTerminal() {
   initCharts();
   selectSection('crt');
-  const data = await fetch(`screener_idx.json?t=${Date.now()}`)
+
+  const candidatePaths = [
+    'screener_idx.json',
+    'data/screener_idx.json',
+    'screener.json',
+    'data/screener.json'
+  ];
+
+  let data = null;
+  for (const path of candidatePaths) {
+    data = await fetchJsonWithFallback(path);
+    if (data && data['1d']) break;
+  }
+
   if (data) {
     screenerData = data;
     document.getElementById('last-updated').textContent = `Update: ${screenerData.last_updated || '-'}`;
     const b = screenerData.breadth;
     if (b) {
-      document.getElementById('brd-up').textContent = b.advancing; document.getElementById('brd-down').textContent = b.declining;
-      document.getElementById('brd-flat').textContent = b.unchanged; document.getElementById('brd-ma20').textContent = b.above_ma20_pct + '%';
-      document.getElementById('brd-ma50').textContent = b.above_ma50_pct + '%'; document.getElementById('brd-bear-crt').textContent = b.bear_crt_count || 0;
+      document.getElementById('brd-up').textContent = b.advancing;
+      document.getElementById('brd-down').textContent = b.declining;
+      document.getElementById('brd-flat').textContent = b.unchanged;
+      document.getElementById('brd-ma20').textContent = b.above_ma20_pct + '%';
+      document.getElementById('brd-ma50').textContent = b.above_ma50_pct + '%';
+      document.getElementById('brd-bear-crt').textContent = b.bear_crt_count || 0;
       const ihsgEl = document.getElementById('brd-ihsg');
-      if (b.ihsg_change_pct !== null && b.ihsg_change_pct !== undefined) { ihsgEl.textContent = `${b.ihsg_change_pct > 0 ? '+' : ''}${b.ihsg_change_pct}%`; ihsgEl.style.color = b.ihsg_change_pct >= 0 ? 'var(--bull)' : 'var(--bear)'; }
+      if (b.ihsg_change_pct !== null && b.ihsg_change_pct !== undefined) {
+        ihsgEl.textContent = `${b.ihsg_change_pct > 0 ? '+' : ''}${b.ihsg_change_pct}%`;
+        ihsgEl.style.color = b.ihsg_change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
+      }
     }
     const allCount = Object.keys(screenerData['1d']?.all_data || {}).length;
     document.getElementById('top-scr-count').textContent = allCount;
