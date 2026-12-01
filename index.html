@@ -94,11 +94,14 @@
       <span class="px-1.5 py-0.5 t-accent-bg font-bold text-[11px] tracking-wider rounded-xs">GOZI</span>
       <span class="font-bold text-xs tracking-wide t-text-main hidden sm:inline">IDX TERMINAL</span>
     </div>
-
-    <div class="flex items-center bg-black/40 border t-border rounded-xs px-1.5 py-0.5">
-      <span class="t-accent-text font-bold text-[11px] mr-1">&gt;</span>
-      <input type="text" id="top-ticker-input" placeholder="TICKER + ENTER" maxlength="6"
-        class="bg-transparent border-none text-[11px] font-bold uppercase w-24 sm:w-28 focus:ring-0 p-0">
+    
+<div class="flex items-center space-x-1">
+      <button onclick="openSymbolSearch('')" class="flex items-center space-x-1.5 bg-black/40 border t-border hover:border-[#fb8b1e] rounded-xs px-2 py-0.5 transition" title="Cari Emiten (Atau langsung ketik di chart)">
+        <svg class="w-3 h-3 t-accent-text" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span id="top-ticker-lbl" class="text-[11px] font-bold uppercase t-text-main">BBCA</span>
+        <span class="text-[9px] t-text-muted hidden sm:inline">[Type]</span>
+      </button>
+      <button onclick="openSymbolSearch(' ')" class="flex items-center justify-center bg-black/40 border t-border hover:border-[#fb8b1e] t-text-muted hover:text-white rounded-xs px-1.5 py-0.5 text-[11px] font-bold transition" title="Compare / Overlay Emiten (%)">+</button>
     </div>
 
     <div class="hidden xl:flex items-center space-x-1 border-l t-border pl-2">
@@ -465,6 +468,49 @@
     <div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
     <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
   </aside>
+</div>
+
+<!-- MODAL 0: GLOBAL SYMBOL SEARCH (TradingView Style) -->
+<div id="symbol-search-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeSymbolSearch()">
+  <div class="t-bg-panel border t-border rounded-sm w-full max-w-2xl h-[480px] flex flex-col shadow-2xl overflow-hidden">
+    <!-- Header -->
+    <div class="px-4 py-3 border-b t-border flex items-center justify-between shrink-0">
+      <h3 class="font-bold text-sm t-text-main tracking-wide">Symbol Search</h3>
+      <button onclick="closeSymbolSearch()" class="t-text-muted hover:text-white text-sm px-1">✕</button>
+    </div>
+
+    <!-- Search Input + Exchange Badge -->
+    <div class="px-4 py-2.5 border-b t-border flex items-center gap-2 shrink-0">
+      <div class="flex-1 flex items-center t-bg-sub border border-[#fb8b1e] rounded-xs px-3 py-1.5">
+        <svg class="w-4 h-4 t-accent-text mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="sym-search-input" oninput="onSymbolSearchInput()" onkeydown="onSymbolSearchKeydown(event)"
+          placeholder="Ketik kode saham (mis. BBCA, BUMI, DEWA, PTBA)..."
+          class="w-full bg-transparent border-none text-xs font-bold uppercase t-text-main p-0 focus:ring-0">
+      </div>
+      <div class="px-3 py-1.5 rounded-xs border t-border t-bg-sub text-[11px] font-bold t-text-muted shrink-0">
+        IDX • BEI
+      </div>
+    </div>
+
+    <!-- Filter Pills Versi Saham IDX -->
+    <div class="px-4 py-2 border-b t-border flex items-center gap-1.5 overflow-x-auto shrink-0 text-[11px]">
+      <button onclick="setSymSearchCat('ALL')" id="sym-cat-ALL" class="sym-cat-btn px-2.5 py-1 rounded-xs font-bold t-accent-bg shrink-0">All Stocks</button>
+      <button onclick="setSymSearchCat('PIN')" id="sym-cat-PIN" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">★ Watchlist</button>
+      <button onclick="setSymSearchCat('LIQUID')" id="sym-cat-LIQUID" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Top Liquid (&gt;10M)</button>
+      <button onclick="setSymSearchCat('CRT')" id="sym-cat-CRT" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Bull CRT</button>
+      <button onclick="setSymSearchCat('SMC')" id="sym-cat-SMC" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">SMC / iFVG / CISD</button>
+      <button onclick="setSymSearchCat('PATTERN')" id="sym-cat-PATTERN" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Chart Patterns</button>
+    </div>
+
+    <!-- Result List -->
+    <div id="sym-search-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/50"></div>
+
+    <!-- Footer Hint -->
+    <div class="px-4 py-1.5 border-t t-border t-bg-sub/50 flex items-center justify-between text-[10px] t-text-muted shrink-0">
+      <span>Ketik langsung di chart kapan saja untuk membuka pencarian</span>
+      <span>↑↓ Pilih • Enter Buka • Esc Tutup</span>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL 1: INDICATORS CATALOG (thefreechart style) -->
@@ -1630,7 +1676,8 @@ async function fetchJsonWithFallback(relPath) {
 async function loadHTFChart(ticker, tf) {
   currentTicker = ticker.toUpperCase();
   deselectDrawing();
-  document.getElementById('top-ticker-input').value = currentTicker;
+  const topLbl = document.getElementById('top-ticker-lbl');
+if (topLbl) topLbl.textContent = currentTicker;
   document.getElementById('chart-ticker-lbl').textContent = currentTicker;
   document.getElementById('chart-tf-lbl').textContent = tf.toUpperCase();
   document.getElementById('fs-ticker').textContent = currentTicker;
@@ -2590,29 +2637,181 @@ function renderStockList() {
   }).join('');
 }
 
-// Keyboard Shortcuts
-document.getElementById('top-ticker-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { const val = e.target.value.trim().toUpperCase(); if (val) loadHTFChart(val, activeChartTF); e.target.blur(); }
-});
+// ==========================================
+// 11. GLOBAL SYMBOL SEARCH (TYPE ANYWHERE)
+// ==========================================
+let symSearchCat = 'ALL';
+let symSearchResults = [];
+let symSearchActiveIdx = 0;
+
+function openSymbolSearch(initialChar = '') {
+  const modal = document.getElementById('symbol-search-modal');
+  const inp = document.getElementById('sym-search-input');
+  modal.classList.remove('hidden');
+  inp.value = initialChar.toUpperCase();
+  symSearchActiveIdx = 0;
+  renderSymbolSearchList();
+  setTimeout(() => {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }, 15);
+}
+
+function closeSymbolSearch() {
+  document.getElementById('symbol-search-modal').classList.add('hidden');
+}
+
+function setSymSearchCat(cat) {
+  symSearchCat = cat;
+  symSearchActiveIdx = 0;
+  document.querySelectorAll('.sym-cat-btn').forEach(btn => {
+    const isSel = btn.id === `sym-cat-${cat}`;
+    btn.className = isSel
+      ? 'sym-cat-btn px-2.5 py-1 rounded-xs font-bold t-accent-bg shrink-0'
+      : 'sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0';
+  });
+  renderSymbolSearchList();
+}
+
+function onSymbolSearchInput() {
+  symSearchActiveIdx = 0;
+  renderSymbolSearchList();
+}
+
+function onSymbolSearchKeydown(e) {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeSymbolSearch();
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (symSearchResults.length) {
+      symSearchActiveIdx = Math.min(symSearchResults.length - 1, symSearchActiveIdx + 1);
+      renderSymbolSearchList();
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (symSearchResults.length) {
+      symSearchActiveIdx = Math.max(0, symSearchActiveIdx - 1);
+      renderSymbolSearchList();
+    }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const chosen = symSearchResults[symSearchActiveIdx]?.ticker || document.getElementById('sym-search-input').value.trim().toUpperCase();
+    if (chosen) {
+      closeSymbolSearch();
+      loadHTFChart(chosen, activeChartTF);
+      renderStockList();
+    }
+  }
+}
+
+function renderSymbolSearchList() {
+  const wrap = document.getElementById('sym-search-list');
+  const q = (document.getElementById('sym-search-input').value || '').trim().toUpperCase();
+  const allObj = screenerData?.[activeChartTF]?.all_data || screenerData?.['1d']?.all_data || {};
+  let list = Object.values(allObj);
+
+  if (symSearchCat === 'PIN') list = list.filter(x => pinnedTickers.includes(x.ticker));
+  else if (symSearchCat === 'LIQUID') list = list.filter(x => (x.tx_miliar || 0) >= 10);
+  else if (symSearchCat === 'CRT') list = list.filter(x => x.crt_bull);
+  else if (symSearchCat === 'SMC') list = list.filter(x => x.ifvg || x.cisd || x.fvg || x.sweep || x.mss_choch);
+  else if (symSearchCat === 'PATTERN') list = list.filter(x => x.chart_pattern);
+
+  if (q) {
+    list = list.filter(x => x.ticker.includes(q) || (x.name || '').toUpperCase().includes(q));
+    list.sort((a, b) => {
+      const aStart = a.ticker.startsWith(q) ? 0 : 1;
+      const bStart = b.ticker.startsWith(q) ? 0 : 1;
+      if (aStart !== bStart) return aStart - bStart;
+      return (b.tx_miliar || 0) - (a.tx_miliar || 0);
+    });
+  } else {
+    list.sort((a, b) => {
+      const aPin = pinnedTickers.includes(a.ticker) ? 0 : 1;
+      const bPin = pinnedTickers.includes(b.ticker) ? 0 : 1;
+      if (aPin !== bPin) return aPin - bPin;
+      return (b.tx_miliar || 0) - (a.tx_miliar || 0);
+    });
+  }
+
+  symSearchResults = list.slice(0, 60);
+
+  if (!symSearchResults.length) {
+    wrap.innerHTML = q
+      ? `<div onclick="closeSymbolSearch(); loadHTFChart('${q}', activeChartTF)" class="px-4 py-4 cursor-pointer t-row flex items-center justify-between">
+           <div><span class="font-bold t-accent-text">${q}</span> <span class="t-text-muted ml-2">Muat chart langsung dari data JSON...</span></div>
+           <span class="text-[10px] t-text-muted">IDX</span>
+         </div>`
+      : `<div class="p-8 text-center text-xs t-text-muted">Tidak ada emiten pada kategori ini.</div>`;
+    return;
+  }
+
+  wrap.innerHTML = symSearchResults.map((s, idx) => {
+    const isSel = idx === symSearchActiveIdx;
+    const isPin = pinnedTickers.includes(s.ticker);
+    const chgCol = s.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
+    const tags = [s.crt_signal, s.ifvg, s.cisd, s.chart_pattern].filter(Boolean).slice(0, 2).join(' • ');
+    return `
+    <div onclick="closeSymbolSearch(); loadHTFChart('${s.ticker}', activeChartTF); renderStockList();"
+      class="px-4 py-2.5 flex items-center justify-between cursor-pointer tabular-nums ${isSel ? 'bg-[#fb8b1e]/15 border-l-2 border-[#fb8b1e]' : 't-row'}">
+      <div class="flex items-center space-x-3 min-w-0">
+        <span class="font-bold text-xs t-text-main w-14 shrink-0">${isPin ? '★ ' : ''}${s.ticker}</span>
+        <div class="min-w-0 truncate">
+          <div class="text-[11px] t-text-main truncate">${s.name || `${s.ticker} Tbk`}</div>
+          ${tags ? `<div class="text-[9.5px] t-accent-text truncate">${tags}</div>` : ''}
+        </div>
+      </div>
+      <div class="flex items-center space-x-4 shrink-0 text-right">
+        <div>
+          <div class="text-[11px] font-bold t-text-main">Rp ${s.close.toLocaleString('id-ID')}</div>
+          <div class="text-[10px] font-bold" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
+        </div>
+        <div class="text-[10px] t-text-muted w-14">stock <b class="t-text-main ml-1">IDX</b></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
   if (e.key === 'Escape') {
+    if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) { closeSymbolSearch(); return; }
     if (!document.getElementById('indicators-catalog-modal').classList.contains('hidden')) { closeIndicatorsCatalog(); return; }
     if (!document.getElementById('indicator-modal').classList.contains('hidden')) { closeIndSettingsModal(); return; }
     if (!document.getElementById('appearance-modal').classList.contains('hidden')) { toggleAppearanceModal(); return; }
     if (isChartFullscreen) { toggleChartFullscreen(); return; }
     setDrawTool('cursor');
     deselectDrawing();
+    return;
   }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedDrawId) { e.preventDefault(); deleteSelectedDrawing(); }
+
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedDrawId) {
+    e.preventDefault();
+    deleteSelectedDrawing();
+    return;
+  }
+
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && renderedTickersList.length > 0) {
     e.preventDefault();
     const idx = renderedTickersList.indexOf(currentTicker);
     const nextIdx = e.key === 'ArrowDown' ? Math.min(renderedTickersList.length - 1, idx + 1) : Math.max(0, idx - 1);
     if (renderedTickersList[nextIdx]) { loadHTFChart(renderedTickersList[nextIdx], activeChartTF); renderStockList(); }
+    return;
+  }
+
+  // Type-to-Search: Ketik huruf/angka apapun (tanpa Ctrl/Alt/Meta) langsung buka Symbol Search
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[a-zA-Z0-9]$/.test(e.key)) {
+    const anyModalOpen = !document.getElementById('indicators-catalog-modal').classList.contains('hidden')
+      || !document.getElementById('indicator-modal').classList.contains('hidden')
+      || !document.getElementById('appearance-modal').classList.contains('hidden');
+    if (!anyModalOpen) {
+      e.preventDefault();
+      openSymbolSearch(e.key);
+    }
   }
 });
-
+  
 async function bootstrapTerminal() {
   initCharts();
   selectSection('crt');
