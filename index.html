@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GOZI TERMINAL | IDX Workspace</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
@@ -85,7 +85,7 @@
   .legend-row-item:hover .legend-actions { opacity: 1; }
 </style>
 </head>
-<body class="h-screen w-screen flex flex-col text-xs">
+<body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
 
 <!-- 1. TOP BLOOMBERG TERMINAL BAR -->
 <header id="terminal-top-header" class="h-10 t-bg-panel border-b t-border px-3 flex items-center justify-between shrink-0 z-30">
@@ -470,6 +470,38 @@
   </aside>
 </div>
 
+<div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
+    <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
+  </aside>
+</div>
+
+<!-- MOBILE FLOATING "BACK TO SCREENER" BUTTON -->
+<button id="mobile-back-screener-btn" onclick="mobileSwitchView('screener')"
+  class="hidden md:hidden fixed bottom-14 right-3 z-30 px-3 py-1.5 rounded-full t-accent-bg font-bold text-[11px] shadow-xl flex items-center space-x-1.5 border border-black/30 active:scale-95 transition">
+  <span>← Screener</span>
+  <span id="mob-back-scr-badge" class="px-1.5 py-0.2 bg-black/25 rounded-full text-[9.5px]"></span>
+</button>
+
+<!-- MOBILE BOTTOM NAVIGATION BAR (Hanya tampil di layar < 768px) -->
+<nav id="mobile-bottom-nav" class="md:hidden h-11 t-bg-panel border-t t-border flex items-center justify-around shrink-0 z-30">
+  <button onclick="mobileSwitchView('chart')" id="mob-nav-chart" class="flex-1 h-full flex flex-col items-center justify-center t-accent-text font-bold text-[10px]">
+    <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+    <span>Chart</span>
+  </button>
+  <button onclick="openSymbolSearch('')" id="mob-nav-search" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
+    <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <span>Search</span>
+  </button>
+  <button onclick="openIndicatorsCatalog()" id="mob-nav-ind" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
+    <span class="italic font-bold text-xs leading-4 mb-0.5">fx</span>
+    <span>Indicators</span>
+  </button>
+  <button onclick="mobileSwitchView('screener')" id="mob-nav-screener" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
+    <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    <span>Screener</span>
+  </button>
+</nav>
+  
 <!-- MODAL 0: GLOBAL SYMBOL SEARCH (TradingView Style) -->
 <div id="symbol-search-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeSymbolSearch()">
   <div class="t-bg-panel border t-border rounded-sm w-full max-w-2xl h-[480px] flex flex-col shadow-2xl overflow-hidden">
@@ -1676,6 +1708,15 @@ async function fetchJsonWithFallback(relPath) {
 async function loadHTFChart(ticker, tf) {
   currentTicker = ticker.toUpperCase();
   deselectDrawing();
+  // MOBILE AUTO-CLOSE SCREENER & SHOW BACK BUTTON
+  if (window.innerWidth < 768) {
+    const scrDrawer = document.getElementById('screener-drawer');
+    const wasScreenerOpen = !scrDrawer.classList.contains('hidden');
+    if (wasScreenerOpen) {
+      mobileSwitchView('chart', true);
+    }
+  }
+  
   const topLbl = document.getElementById('top-ticker-lbl');
 if (topLbl) topLbl.textContent = currentTicker;
   document.getElementById('chart-ticker-lbl').textContent = currentTicker;
@@ -2811,7 +2852,62 @@ window.addEventListener('keydown', (e) => {
     }
   }
 });
-  
+
+// ==========================================
+// 12. MOBILE-ONLY WORKSPACE CONTROLLER
+// ==========================================
+let cameFromMobileScreener = false;
+
+function isMobileView() {
+  return window.innerWidth < 768;
+}
+
+function mobileSwitchView(view, fromScreenerClick = false) {
+  if (!isMobileView()) return;
+  const chartSec = document.getElementById('chart-section');
+  const scrDrawer = document.getElementById('screener-drawer');
+  const backBtn = document.getElementById('mobile-back-screener-btn');
+  const navChart = document.getElementById('mob-nav-chart');
+  const navScr = document.getElementById('mob-nav-screener');
+
+  if (view === 'screener') {
+    chartSec.classList.add('hidden');
+    scrDrawer.classList.remove('hidden');
+    backBtn.classList.add('hidden');
+    navScr.className = 'flex-1 h-full flex flex-col items-center justify-center t-accent-text font-bold text-[10px]';
+    navChart.className = 'flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]';
+    renderStockList();
+  } else {
+    scrDrawer.classList.add('hidden');
+    chartSec.classList.remove('hidden');
+    navChart.className = 'flex-1 h-full flex flex-col items-center justify-center t-accent-text font-bold text-[10px]';
+    navScr.className = 'flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]';
+
+    if (fromScreenerClick) cameFromMobileScreener = true;
+    if (cameFromMobileScreener && !isChartFullscreen) {
+      const lbl = activeScreenerTab === 'screener'
+        ? `${activeSection.toUpperCase()}`
+        : 'ALL';
+      document.getElementById('mob-back-scr-badge').textContent = lbl;
+      backBtn.classList.remove('hidden');
+    }
+
+    setTimeout(() => {
+      resizeAllCharts();
+      zoomChart(45);
+    }, 35);
+  }
+}
+
+function initMobileLayout() {
+  if (!isMobileView()) return;
+  mobileSwitchView('chart', false);
+  const rsiWrap = document.getElementById('pane-rsi-wrap');
+  const stochWrap = document.getElementById('pane-stoch-wrap');
+  if (rsiWrap) rsiWrap.style.height = '82px';
+  if (stochWrap) stochWrap.style.height = '82px';
+}
+
 async function bootstrapTerminal() {
   initCharts();
   selectSection('crt');
