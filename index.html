@@ -128,7 +128,7 @@
       <svg id="icon-moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
 
-    <button onclick="toggleScreenerDrawer()" id="btn-toggle-screener" class="px-2.5 py-1 rounded-xs font-bold text-[11px] t-accent-bg flex items-center space-x-1.5">
+    <button onclick="toggleScreenerDrawer()" id="btn-toggle-screener" class="hidden md:flex px-2.5 py-1 rounded-xs font-bold text-[11px] t-accent-bg items-center space-x-1.5">
       <span>SCREENER</span>
       <span id="top-scr-count" class="px-1 bg-black/25 rounded-xs text-[10px]">0</span>
     </button>
@@ -301,7 +301,7 @@
         </div>
 
         <!-- PANE 1: MAIN CANDLESTICK -->
-        <div id="pane-main-wrap" class="relative w-full overflow-hidden flex" style="flex: 1 1 68%;">
+       <div id="pane-main-wrap" class="relative w-full overflow-hidden flex" style="flex: 1 1 auto; min-height: 0;">
           <!-- Split Left HTF Pane -->
           <div id="split-left-wrap" class="hidden relative h-full border-r t-border" style="width: 44%;">
             <div class="absolute top-1.5 left-2 z-10 pointer-events-none px-1.5 py-0.5 rounded-xs t-bg-panel/90 border t-border text-[10px] font-bold t-accent-text">
