@@ -2,6 +2,9 @@ import calendar
 import numpy as np
 import pandas as pd
 
+from divergence import compute_all_divergences
+from chart_patterns import compute_auto_fib_and_patterns
+
 
 def calculate_ma(close_series, window):
     return close_series.rolling(window=window).mean()
@@ -105,64 +108,6 @@ def calculate_obv(close_series, volume_series):
     return (direction * volume_series.fillna(0)).cumsum()
 
 
-def detect_divergence(df, indicator_series, lookback=24):
-    """
-    Mendeteksi divergensi harga vs indikator pada swing lokal terbaru:
-    Mengembalikan string: 'BULL REG', 'BEAR REG', 'BULL HIDDEN', 'BEAR HIDDEN', atau ''.
-    """
-    if len(df) < lookback + 5 or len(indicator_series.dropna()) < lookback:
-        return ""
-
-    sub_df = df.tail(lookback).reset_index(drop=True)
-    sub_ind = indicator_series.tail(lookback).reset_index(drop=True)
-
-    # Cari pivot low (2 kiri, 2 kanan)
-    pivot_lows = []
-    pivot_highs = []
-    for i in range(2, len(sub_df) - 2):
-        l_val = float(sub_df.loc[i, "Low"])
-        if (
-            l_val <= float(sub_df.loc[i - 1, "Low"])
-            and l_val <= float(sub_df.loc[i - 2, "Low"])
-            and l_val <= float(sub_df.loc[i + 1, "Low"])
-            and l_val <= float(sub_df.loc[i + 2, "Low"])
-            and pd.notna(sub_ind.iloc[i])
-        ):
-            pivot_lows.append((i, l_val, float(sub_ind.iloc[i])))
-
-        h_val = float(sub_df.loc[i, "High"])
-        if (
-            h_val >= float(sub_df.loc[i - 1, "High"])
-            and h_val >= float(sub_df.loc[i - 2, "High"])
-            and h_val >= float(sub_df.loc[i + 1, "High"])
-            and h_val >= float(sub_df.loc[i + 2, "High"])
-            and pd.notna(sub_ind.iloc[i])
-        ):
-            pivot_highs.append((i, h_val, float(sub_ind.iloc[i])))
-
-    # Cek Bullish Divergence pada 2 pivot low terakhir (pivot kedua dekat bar terbaru)
-    if len(pivot_lows) >= 2:
-        idx1, p1, ind1 = pivot_lows[-2]
-        idx2, p2, ind2 = pivot_lows[-1]
-        if (len(sub_df) - 1 - idx2) <= 5 and (idx2 - idx1) >= 4:
-            if p2 < p1 and ind2 > ind1:
-                return "BULL REG"
-            if p2 > p1 and ind2 < ind1:
-                return "BULL HIDDEN"
-
-    # Cek Bearish Divergence pada 2 pivot high terakhir
-    if len(pivot_highs) >= 2:
-        idx1, p1, ind1 = pivot_highs[-2]
-        idx2, p2, ind2 = pivot_highs[-1]
-        if (len(sub_df) - 1 - idx2) <= 5 and (idx2 - idx1) >= 4:
-            if p2 > p1 and ind2 < ind1:
-                return "BEAR REG"
-            if p2 < p1 and ind2 > ind1:
-                return "BEAR HIDDEN"
-
-    return ""
-
-
 def calculate_volume_flow_proxy(df):
     """
     Metrik proxy aliran/penyerapan berbasis OHLCV harian (bukan broker summary asli).
@@ -174,12 +119,10 @@ def calculate_volume_flow_proxy(df):
     v = df["Volume"].fillna(0)
 
     rng = (h - l).replace(0, np.nan)
-    # Close Location Value (CLV): -1 di Low, +1 di High
     clv = (((c - l) - (h - c)) / rng).fillna(0.0)
     vol_ma20 = v.rolling(window=20).mean().replace(0, np.nan)
     rvol = (v / vol_ma20).fillna(1.0)
 
-    # Signed flow proxy berbobot RVOL
     signed_flow = v * clv
     flow_cum = signed_flow.cumsum()
 
@@ -197,7 +140,6 @@ def calculate_volume_flow_proxy(df):
     flow_chg_5 = float(flow_cum.iloc[-1] - flow_cum.iloc[-6]) if len(flow_cum) >= 6 else 0.0
     acc_divergence = bool(price_chg_5 <= 0 and flow_chg_5 > 0)
 
-    # Low Volume Pullback: harga koreksi ringan (< 0%) di atas MA50 dengan volume < 0.75x MA20
     ma50 = c.rolling(window=50).mean()
     low_vol_pullback = bool(
         len(c) >= 50
@@ -207,7 +149,6 @@ def calculate_volume_flow_proxy(df):
         and float(rvol.iloc[-1]) <= 0.75
     )
 
-    # Breakout + High RVOL: close menembus highest high 20 bar sebelumnya + RVOL >= 1.8
     prev_high_20 = float(h.iloc[-21:-1].max()) if len(h) >= 21 else np.nan
     breakout_high_rvol = bool(
         pd.notna(prev_high_20)
@@ -215,7 +156,6 @@ def calculate_volume_flow_proxy(df):
         and float(rvol.iloc[-1]) >= 1.8
     )
 
-    # Skor Flow / Absorption (-100 s.d. +100) berdasarkan CLV 5 bar terakhir berbobot RVOL
     recent_clv_rvol = (clv * rvol.clip(upper=3.0)).tail(5).mean()
     flow_score = round(float(np.clip(recent_clv_rvol * 50, -100, 100)), 1)
 
@@ -275,12 +215,10 @@ def detect_smc_patterns(df):
     for k in range(2, len(sub_fvg)):
         b0 = sub_fvg.iloc[k - 2]
         b2 = sub_fvg.iloc[k]
-        # Bearish FVG lama ditembus ke atas -> Bullish iFVG
         if float(b2["High"]) < float(b0["Low"]):
             gap_top = float(b0["Low"])
             if float(c1["Close"]) <= gap_top and last_close > gap_top:
                 out["ifvg"] = "BULL iFVG"
-        # Bullish FVG lama ditembus ke bawah -> Bearish iFVG
         elif float(b2["Low"]) > float(b0["High"]):
             gap_bot = float(b0["High"])
             if float(c1["Close"]) >= gap_bot and last_close < gap_bot:
@@ -296,7 +234,7 @@ def detect_smc_patterns(df):
     elif last_high > prev_high_20 and last_close < prev_high_20:
         out["sweep"] = "BSL SWEEP"
 
-    # 4. MSS / CHoCH (Penembusan swing high/low 10 bar sebelumnya dengan close kuat)
+    # 4. MSS / CHoCH
     prev_10 = df.iloc[-11:-1]
     swing_h10 = float(prev_10["High"].max())
     swing_l10 = float(prev_10["Low"].min())
@@ -305,25 +243,21 @@ def detect_smc_patterns(df):
     elif last_close < swing_l10 and float(c1["Close"]) >= swing_l10:
         out["mss_choch"] = "BEAR MSS"
 
-    # 5. Order Block Tap (menguji zona candle lawan terakhir sebelum impuls 5-15 bar lalu)
+    # 5. Order Block Tap
     sub_ob = df.iloc[-15:-3].reset_index(drop=True)
     for k in range(len(sub_ob) - 2):
         ob_c = sub_ob.iloc[k]
-        imp1 = sub_ob.iloc[k + 1]
         imp2 = sub_ob.iloc[k + 2]
         ob_h, ob_l = float(ob_c["High"]), float(ob_c["Low"])
         ob_rng = max(ob_h - ob_l, 1e-6)
-        # Bullish OB: candle merah diikuti 2 candle hijau impulsif (> 1.8x range OB)
         if float(ob_c["Close"]) < float(ob_c["Open"]) and (float(imp2["Close"]) - ob_h) > 1.5 * ob_rng:
             if last_low <= ob_h and last_close >= ob_l:
                 out["ob_tap"] = "BULL OB TAP"
-        # Bearish OB: candle hijau diikuti 2 candle merah impulsif
         elif float(ob_c["Close"]) > float(ob_c["Open"]) and (ob_l - float(imp2["Close"])) > 1.5 * ob_rng:
             if last_high >= ob_l and last_close <= ob_h:
                 out["ob_tap"] = "BEAR OB TAP"
 
     # 6. CISD (Change in State of Delivery)
-    # Penutupan bar terbaru menembus harga pembukaan rangkaian candle berlawanan sebelumnya
     if last_close > last_open and float(c1["Close"]) < float(c1["Open"]):
         if last_close > float(c1["Open"]):
             out["cisd"] = "BULL CISD"
@@ -455,7 +389,6 @@ def analyze_crt(df, tf_name="1d", last_bar_closed=True, scan_bars=60, min_ticks_
                         "text": sig_name,
                     })
 
-    # Cek Mid50 Reclaim pada bar terakhir jika ada setup aktif
     mid50_reclaim = False
     if active_setup and not active_setup.get("is_broken") and len(df) >= 2:
         mid_val = active_setup["mid50"]
@@ -475,17 +408,17 @@ def analyze_crt(df, tf_name="1d", last_bar_closed=True, scan_bars=60, min_ticks_
 
 def compute_all_indicators(df_ohlcv, tf_name="1d", last_daily_date=None):
     """
-    Menghitung paket indikator lengkap untuk 6 kategori screener & overlay chart.
+    Menghitung paket indikator lengkap untuk screener & visual chart overlays
+    (termasuk Visual Divergence RSI/StochRSI/MACD, Auto-Fibonacci, dan 35 Auto Chart Patterns).
     """
     df = df_ohlcv.dropna(subset=["Open", "High", "Low", "Close"]).copy()
     if len(df) < 15:
         return {}, {}
 
     close = df["Close"]
-    prev_close = float(close.iloc[-2]) if len(close) >= 2 else float(close.iloc[-1])
     last_c = float(close.iloc[-1])
 
-    # Moving Averages lengkap untuk Trend & MA section
+    # Moving Averages
     ma9 = calculate_ma(close, 9)
     ma14 = calculate_ma(close, 14)
     ma20 = calculate_ma(close, 20)
@@ -508,7 +441,6 @@ def compute_all_indicators(df_ohlcv, tf_name="1d", last_daily_date=None):
     ma100_v = _val(ma100)
     ma200_v = _val(ma200)
 
-    # Trend flags
     perfect_alignment = bool(
         all(x is not None for x in [ma9_v, ma14_v, ma20_v, ma50_v, ma100_v, ma200_v])
         and (last_c > ma9_v > ma14_v > ma20_v > ma50_v > ma100_v > ma200_v)
@@ -548,11 +480,17 @@ def compute_all_indicators(df_ohlcv, tf_name="1d", last_daily_date=None):
     obv = calculate_obv(close, df["Volume"])
     flow_proxy = calculate_volume_flow_proxy(df)
 
-    # Divergence Detection (RSI, MACD Hist, StochRSI K, OBV)
-    div_rsi = detect_divergence(df, rsi14)
-    div_macd = detect_divergence(df, macd_hist)
-    div_stoch = detect_divergence(df, stoch_k)
-    div_obv = detect_divergence(df, obv)
+    # 1. Visual & Screener Divergences (RSI, StochRSI, MACD + OBV)
+    summary_div, visual_div = compute_all_divergences(
+        df,
+        rsi_series=rsi14,
+        stoch_k_series=stoch_k,
+        macd_hist_series=macd_hist,
+        obv_series=obv,
+    )
+
+    # 2. Auto-Fibonacci & 35 Auto Chart Patterns
+    auto_draw = compute_auto_fib_and_patterns(df)
 
     ref_date = last_daily_date if last_daily_date is not None else df.index[-1]
     closed_flag = is_last_candle_closed(ref_date, tf_name)
@@ -618,11 +556,11 @@ def compute_all_indicators(df_ohlcv, tf_name="1d", last_daily_date=None):
         "bb_mid": _val(bb_mid),
         "bb_lower": _val(bb_lower),
 
-        # Divergence
-        "div_rsi": div_rsi,
-        "div_macd": div_macd,
-        "div_stoch": div_stoch,
-        "div_obv": div_obv,
+        # Divergence (div_rsi, div_stoch, div_macd, div_obv)
+        **summary_div,
+
+        # Chart Pattern Label untuk Screener
+        "chart_pattern": auto_draw["primary_pattern"],
 
         # Volume & Flow Proxy
         "obv": int(obv.iloc[-1]) if pd.notna(obv.iloc[-1]) else 0,
@@ -655,6 +593,9 @@ def compute_all_indicators(df_ohlcv, tf_name="1d", last_daily_date=None):
     chart_overlays = {
         "crt": crt_info,
         "flow_proxy": flow_proxy["flow_series"],
+        "divergences": visual_div,
+        "auto_fibo": auto_draw["fibo"],
+        "auto_patterns": auto_draw["patterns"],
     }
 
     return summary_fields, chart_overlays
