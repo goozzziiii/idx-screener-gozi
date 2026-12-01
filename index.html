@@ -2608,7 +2608,7 @@ window.addEventListener('keydown', (e) => {
 async function bootstrapTerminal() {
   initCharts();
   selectSection('crt');
-  const data = await fetchJsonWithFallback('data/screener.json');
+  const data = await fetch(`screener_idx.json?t=${Date.now()}`)
   if (data) {
     screenerData = data;
     document.getElementById('last-updated').textContent = `Update: ${screenerData.last_updated || '-'}`;
