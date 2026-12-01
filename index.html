@@ -455,7 +455,7 @@
         <input type="text" id="flt-ticker" oninput="renderStockList()" placeholder="Ticker" class="rounded-xs px-2 py-1 text-[10px] uppercase">
         <input type="number" id="flt-min-price" oninput="renderStockList()" placeholder="Min Harga" class="rounded-xs px-2 py-1 text-[10px]">
         <input type="number" id="flt-min-tx" oninput="renderStockList()" placeholder="Min Tx (M)" class="rounded-xs px-2 py-1 text-[10px]">
-        <select id="flt-sort" onchange="renderStockList()" class="rounded-xs px-1.5 py-1 text-[10px]">
+<select id="flt-sort" onchange="renderStockList()" class="rounded-xs px-1.5 py-1 text-[10px]">
           <option value="DEFAULT">Urutan Default</option>
           <option value="TX_DESC">Tx Tertinggi</option>
           <option value="VOL_DESC">RVOL Tertinggi</option>
@@ -464,6 +464,11 @@
         </select>
       </div>
     </div>
+
+    <div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
+    <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
+  </aside>
+</div>
 
 <!-- MOBILE FLOATING "BACK TO SCREENER" BUTTON -->
 <button id="mobile-back-screener-btn" onclick="mobileSwitchView('screener')"
