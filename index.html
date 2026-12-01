@@ -465,16 +465,6 @@
       </div>
     </div>
 
-    <div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
-    <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
-  </aside>
-</div>
-
-<div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
-    <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
-  </aside>
-</div>
-
 <!-- MOBILE FLOATING "BACK TO SCREENER" BUTTON -->
 <button id="mobile-back-screener-btn" onclick="mobileSwitchView('screener')"
   class="hidden md:hidden fixed bottom-14 right-3 z-30 px-3 py-1.5 rounded-full t-accent-bg font-bold text-[11px] shadow-xl flex items-center space-x-1.5 border border-black/30 active:scale-95 transition">
@@ -2910,6 +2900,7 @@ function initMobileLayout() {
 
 async function bootstrapTerminal() {
   initCharts();
+  initMobileLayout();
   selectSection('crt');
 
   const candidatePaths = [
