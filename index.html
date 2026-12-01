@@ -190,14 +190,14 @@
     <div class="w-5 border-t t-border my-0.5"></div>
     <button onclick="toggleMagnetMode()" id="tool-magnet" class="tool-btn" title="Magnet Mode (Snap ke OHLC Candle)"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></svg></button>
     <label class="tool-btn cursor-pointer" title="Default Stroke Color"><span id="draw-color-dot" class="w-3.5 h-3.5 rounded-full border border-white/40" style="background-color:#fb8b1e"></span><input type="color" id="draw-color-input" value="#fb8b1e" class="hidden" onchange="updateDefaultDrawColor(this.value)"></label>
-    <button onclick="toggleHideDrawings()" id="tool-hide-draw" class="tool-btn" title="Hide/Show All Drawings"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button onclick="toggleHideDrawings()" id="tool-hide-draw" class="tool-btn" title="Hide/Show Manual Drawings"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button onclick="deleteSelectedDrawing()" id="tool-del-selected" class="tool-btn hidden text-red-500" title="Delete Selected (Del)"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <button onclick="clearAllDrawings()" class="tool-btn hover:text-red-500" title="Clear All Drawings"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+    <button onclick="clearAllDrawings()" class="tool-btn hover:text-red-500" title="Clear All Manual Drawings"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
   </aside>
 
   <!-- CENTER WORKSPACE (PRIMARY + OPTIONAL SPLIT CHART) -->
   <div id="chart-section" class="flex-1 flex flex-col relative overflow-hidden">
-    <!-- Legend & Indicator Bar -->
+    <!-- Legend & Indicator / Auto-Drawing Bar -->
     <div class="px-3 py-1 border-b t-border t-bg-main flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
       <div class="flex items-center space-x-2">
         <span id="chart-ticker-lbl" class="font-bold text-sm t-accent-text tracking-wider">BBCA</span>
@@ -217,6 +217,7 @@
       </div>
 
       <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+        <!-- MA1 & MA2 -->
         <div ondblclick="openIndModal('ma1')" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer" title="Double-click to configure">
           <span id="dot-ma1" class="w-2 h-2 rounded-full" style="background-color:#fb8b1e"></span>
           <span id="lbl-ma1" class="font-medium t-text-main">SMA 20</span>
@@ -229,23 +230,54 @@
           <b id="val-ma2" class="font-normal t-text-muted tabular-nums">-</b>
           <button onclick="event.stopPropagation(); toggleInd('ma2')" class="ml-1 t-text-muted"><svg id="eye-ma2" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
+
+        <!-- CRT -->
         <div class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border">
           <span class="w-2 h-2 rounded-full" style="background-color:#4af6c3"></span>
           <span class="font-medium t-text-main">CRT</span>
           <button onclick="toggleInd('crt')" class="ml-1 t-text-muted"><svg id="eye-crt" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
-        <div class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border" title="Garis Akumulasi/Aliran Proxy OHLCV Harian (bukan broker summary asli)">
+
+        <!-- AUTO-DRAWING TOGGLES: DIV LINES, AUTO-FIBO, AUTO-PATTERNS -->
+        <button onclick="toggleInd('divLines')" id="btn-tog-div" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer hover:opacity-90" title="Toggle Garis Gambar Divergence (RSI, StochRSI, MACD)">
+          <span class="w-2 h-2 rounded-full" style="background-color:#ec4899"></span>
+          <span class="font-bold t-text-main">Div</span>
+          <svg id="eye-divLines" class="w-3 h-3 ml-0.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <button onclick="toggleInd('autoFibo')" id="btn-tog-fibo" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer hover:opacity-90" title="Toggle Auto-Fibonacci Retracement (Fraksi BEI)">
+          <span class="w-2 h-2 rounded-full" style="background-color:#eab308"></span>
+          <span class="font-bold t-text-main">Auto-Fibo</span>
+          <svg id="eye-autoFibo" class="w-3 h-3 ml-0.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <button onclick="toggleInd('autoPattern')" id="btn-tog-pat" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer hover:opacity-90" title="Toggle Auto Chart & Candlestick Patterns (35 Pola)">
+          <span class="w-2 h-2 rounded-full" style="background-color:#06b6d4"></span>
+          <span class="font-bold t-text-main">Patterns</span>
+          <svg id="eye-autoPattern" class="w-3 h-3 ml-0.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <!-- Flow Proxy -->
+        <div class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border" title="Garis Akumulasi/Aliran Proxy OHLCV Harian">
           <span class="w-2 h-2 rounded-full" style="background-color:#a855f7"></span>
-          <span class="font-medium t-text-main">Flow Proxy</span>
+          <span class="font-medium t-text-main">Flow</span>
           <button onclick="toggleInd('flow')" class="ml-1 t-text-muted"><svg id="eye-flow" class="w-3 h-3 opacity-35" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
+
+        <!-- Sub-Pane Toggles: RSI, StochRSI, MACD -->
         <div ondblclick="openIndModal('rsi')" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer" title="Double-click untuk atur RSI & SMA 14">
-          <span id="lbl-rsi" class="font-medium t-text-muted">RSI 14 + SMA 14</span>
+          <span id="lbl-rsi" class="font-medium t-text-muted">RSI 14</span>
           <button onclick="event.stopPropagation(); toggleSubPane('rsi')" class="ml-1 t-text-muted"><svg id="eye-rsi" class="w-3 h-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
+
         <div ondblclick="openIndModal('stoch')" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer" title="Double-click to configure">
-          <span id="lbl-stoch" class="font-medium t-text-muted">StochRSI 10,10,5,5</span>
+          <span id="lbl-stoch" class="font-medium t-text-muted">StochRSI</span>
           <button onclick="event.stopPropagation(); toggleSubPane('stoch')" class="ml-1 t-text-muted"><svg id="eye-stoch" class="w-3 h-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+
+        <div onclick="toggleSubPane('macd')" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs t-bg-panel border t-border cursor-pointer" title="Toggle Sub-Pane MACD (12, 26, 9)">
+          <span id="lbl-macd" class="font-medium t-text-muted">MACD</span>
+          <svg id="eye-macd" class="w-3 h-3 ml-0.5 opacity-40" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </div>
       </div>
     </div>
@@ -289,29 +321,47 @@
       </div>
 
       <div id="chart-wrapper" class="flex-1 h-full relative overflow-hidden">
-        <!-- Transparent Disclaimer Badge when Flow Proxy Overlay is active -->
-        <div id="flow-proxy-badge" class="hidden absolute top-2 left-2.5 z-10 px-2 py-0.5 rounded-xs t-bg-panel/90 border border-purple-500/40 text-[9.5px] text-purple-300 pointer-events-none">
+        <!-- Auto-Pattern & Divergence HUD Badge (Top Left) -->
+        <div id="auto-hud-badges" class="absolute top-2 left-2.5 z-20 flex flex-col gap-1 pointer-events-none"></div>
+
+        <!-- Flow Proxy Disclaimer -->
+        <div id="flow-proxy-badge" class="hidden absolute bottom-2 left-2.5 z-20 px-2 py-0.5 rounded-xs t-bg-panel/90 border border-purple-500/40 text-[9.5px] text-purple-300 pointer-events-none">
           ● FLOW PROXY (Ungu): Kumulatif CLV × Volume OHLCV Harian — Bukan Broker Summary Asli
         </div>
+
         <div id="htf-chart-container" class="w-full h-full"></div>
-        <svg id="drawing-svg" class="absolute inset-0 w-full h-full z-10"></svg>
+        <!-- Layer SVG Auto-Drawing (Fibo, Patterns, Divergence) -->
+        <svg id="auto-drawing-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
+        <!-- Layer SVG Manual Drawing -->
+        <svg id="drawing-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
       </div>
     </div>
 
     <!-- RSI + SMA 14 Pane -->
     <div id="pane-rsi-wrap" class="hidden h-24 border-t t-border relative t-bg-main shrink-0">
-      <div ondblclick="openIndModal('rsi')" class="absolute top-1 left-3 z-10 text-[10px] font-bold t-text-muted cursor-pointer">
+      <div ondblclick="openIndModal('rsi')" class="absolute top-1 left-3 z-20 text-[10px] font-bold t-text-muted cursor-pointer">
         RSI (<span id="pane-rsi-len">14</span>): <span id="pane-rsi-val" class="t-text-main tabular-nums">-</span>
       </div>
       <div id="rsi-chart-container" class="w-full h-full"></div>
+      <svg id="rsi-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
     </div>
 
     <!-- StochRSI Pane -->
     <div id="pane-stoch-wrap" class="hidden h-24 border-t t-border relative t-bg-main shrink-0">
-      <div ondblclick="openIndModal('stoch')" class="absolute top-1 left-3 z-10 text-[10px] font-bold t-text-muted cursor-pointer">
+      <div ondblclick="openIndModal('stoch')" class="absolute top-1 left-3 z-20 text-[10px] font-bold t-text-muted cursor-pointer">
         StochRSI (<span id="pane-stoch-params">10,10,5,5</span>): <span id="pane-stoch-val" class="t-text-main tabular-nums">-</span>
       </div>
       <div id="stoch-chart-container" class="w-full h-full"></div>
+      <svg id="stoch-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
+    </div>
+
+    <!-- MACD (12, 26, 9) Pane -->
+    <div id="pane-macd-wrap" class="hidden h-24 border-t t-border relative t-bg-main shrink-0">
+      <div class="absolute top-1 left-3 z-20 text-[10px] font-bold t-text-muted">
+        MACD (12,26,9): <span id="pane-macd-val" class="t-text-main tabular-nums">-</span>
+      </div>
+      <div id="macd-chart-container" class="w-full h-full"></div>
+      <svg id="macd-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
     </div>
   </div>
 
@@ -364,25 +414,21 @@
 
     <!-- PANEL 2: 6 SECTION SCREENER WORKSPACE -->
     <div id="panel-screener-filters" class="p-2.5 border-b t-border t-bg-panel space-y-2 text-[11px] shrink-0">
-      <!-- 6 Section Buttons -->
       <div class="grid grid-cols-3 gap-1">
         <button onclick="selectSection('crt')" id="sec-btn-crt" class="sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-accent-bg text-left truncate">1. CRT &amp; PA</button>
         <button onclick="selectSection('div')" id="sec-btn-div" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">2. DIVERGENCE</button>
         <button onclick="selectSection('smc')" id="sec-btn-smc" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">3. SMC / ICT</button>
         <button onclick="selectSection('vol')" id="sec-btn-vol" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">4. VOL &amp; BANDAR</button>
-        <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">5. TREND &amp; MA</button>
+        <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">5. TREND &amp; PAT</button>
         <button onclick="selectSection('hedge')" id="sec-btn-hedge" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">6. HEDGE / BETA</button>
       </div>
 
-      <!-- Dynamic Sub-Filter Quick Buttons -->
       <div id="section-sub-pills" class="flex flex-wrap gap-1 pt-0.5"></div>
 
-      <!-- Transparent OHLCV Proxy Note (Shown in Vol & Bandar Section) -->
       <div id="vol-proxy-note" class="hidden px-2 py-1 rounded-xs t-bg-sub border t-border text-[9.5px] t-text-muted leading-snug">
         ℹ️ <strong class="t-text-main">Catatan Data Harian:</strong> Metrik FLOW / ABSORP dihitung dari <em>proxy OHLCV harian</em> (CLV × RVOL &amp; lower wick), bukan broker summary / done detail asli.
       </div>
 
-      <!-- Global Quick Constraints (Ticker, Min Price, Min Tx, Sort) -->
       <div class="grid grid-cols-12 gap-1.5 pt-0.5">
         <div class="col-span-3"><input type="text" id="flt-ticker" oninput="renderStockList()" placeholder="Ticker..." class="w-full px-2 py-1 rounded-xs text-[10px] uppercase"></div>
         <div class="col-span-3"><input type="number" id="flt-min-price" oninput="renderStockList()" placeholder="Min Rp" class="w-full px-2 py-1 rounded-xs text-[10px] tabular-nums"></div>
@@ -401,10 +447,8 @@
       </div>
     </div>
 
-    <!-- DYNAMIC SECTION TABLE HEADER -->
     <div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0 uppercase"></div>
 
-    <!-- STOCK LIST BODY -->
     <div id="stock-list" class="flex-1 overflow-y-auto divide-y" style="border-color:var(--border-main)">
       <div class="p-8 text-center text-xs t-text-muted">Memuat data pasar IDX...</div>
     </div>
@@ -465,7 +509,10 @@ let renderedTickersList = [];
 
 let mainChart, candleSeries, volumeSeries, ma1Series, ma2Series, flowProxySeries;
 let splitChart, splitCandleSeries, splitMa1Series, splitMa2Series, splitCrtLines = [];
-let rsiChart, rsiSeries, rsiMaSeries, stochChart, stochKSeries, stochDSeries, crtPriceLines = [];
+let rsiChart, rsiSeries, rsiMaSeries;
+let stochChart, stochKSeries, stochDSeries;
+let macdChart, macdHistSeries, macdLineSeries, macdSigSeries;
+let crtPriceLines = [];
 let isSyncingCrosshair = false;
 
 const SECTION_CONFIG = {
@@ -521,10 +568,11 @@ const SECTION_CONFIG = {
     ]
   },
   trend: {
-    label: '5. TREND & MA',
+    label: '5. TREND & PAT',
     defaultSort: 'TX_DESC',
     pills: [
       { id: 'ALL', label: 'All Trend' },
+      { id: 'HAS_PATTERN', label: 'Chart Pattern (35)' },
       { id: 'PERFECT', label: 'Perfect Alignment' },
       { id: 'GOLDEN', label: 'Golden Cross' },
       { id: 'PB_MA20', label: 'Pullback MA20/EMA21' },
@@ -556,13 +604,17 @@ const bloombergPalette = {
 };
 
 let appearance = JSON.parse(localStorage.getItem('gozi_bbg_appearance_v1')) || { ...bloombergPalette };
-let indConfig = JSON.parse(localStorage.getItem('gozi_bbg_ind_v3')) || {
+let indConfig = JSON.parse(localStorage.getItem('gozi_bbg_ind_v4')) || {
   ma1: { visible: true, type: 'SMA', period: 20, color: '#fb8b1e', width: 1.5 },
   ma2: { visible: true, type: 'SMA', period: 50, color: '#0068ff', width: 1.5 },
   crt: { visible: true },
+  divLines: { visible: true },
+  autoFibo: { visible: false },
+  autoPattern: { visible: true },
   flow: { visible: false },
   rsi: { visible: false, period: 14, maPeriod: 14, showMa: true, color: '#0068ff', maColor: '#fb8b1e' },
-  stoch: { visible: false, rsiLen: 10, stochLen: 10, smoothK: 5, smoothD: 5, colorK: '#fb8b1e', colorD: '#0068ff' }
+  stoch: { visible: false, rsiLen: 10, stochLen: 10, smoothK: 5, smoothD: 5, colorK: '#fb8b1e', colorD: '#0068ff' },
+  macd: { visible: false }
 };
 let pinnedTickers = JSON.parse(localStorage.getItem('gozi_pinned_tickers')) || [];
 let tradeLotSize = Math.max(1, parseInt(localStorage.getItem('gozi_trade_lot')) || 100);
@@ -610,7 +662,7 @@ function snapToIDXTick(rawPrice) {
 }
 
 // ==========================================
-// 2. MATH ENGINES (SMA, EMA, RSI, STOCH RSI)
+// 2. MATH ENGINES (SMA, EMA, RSI, STOCH RSI, MACD)
 // ==========================================
 function calcMA(candles, type, period) {
   const res = [], k = 2 / (period + 1); let emaPrev = null;
@@ -656,7 +708,6 @@ function calcStochRSI(candles, rsiLen, stochLen, smoothK, smoothD) {
   }
   const kSeries = [], dSeries = [];
   for (let i = 0; i < candles.length; i++) {
-    // Sisipkan whitespace { time } jika null agar logical index sejajar 1:1 dengan candle
     if (kArr[i] !== null) kSeries.push({ time: candles[i].time, value: Number(kArr[i].toFixed(2)) });
     else kSeries.push({ time: candles[i].time });
 
@@ -669,6 +720,36 @@ function calcStochRSI(candles, rsiLen, stochLen, smoothK, smoothD) {
     else dSeries.push({ time: candles[i].time });
   }
   return { kSeries, dSeries };
+}
+
+function calcMACD(candles, fast = 12, slow = 26, sig = 9) {
+  const kFast = 2 / (fast + 1), kSlow = 2 / (slow + 1), kSig = 2 / (sig + 1);
+  let emaF = null, emaS = null, emaSig = null;
+  const macdLine = [], sigLine = [], histSeries = [];
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i].close;
+    emaF = emaF === null ? c : (c - emaF) * kFast + emaF;
+    emaS = emaS === null ? c : (c - emaS) * kSlow + emaS;
+
+    if (i >= slow - 1) {
+      const mVal = emaF - emaS;
+      emaSig = emaSig === null ? mVal : (mVal - emaSig) * kSig + emaSig;
+      const hVal = mVal - emaSig;
+      macdLine.push({ time: candles[i].time, value: Number(mVal.toFixed(4)) });
+      sigLine.push({ time: candles[i].time, value: Number(emaSig.toFixed(4)) });
+      histSeries.push({
+        time: candles[i].time,
+        value: Number(hVal.toFixed(4)),
+        color: hVal >= 0 ? '#4af6c388' : '#ff433d88'
+      });
+    } else {
+      macdLine.push({ time: candles[i].time });
+      sigLine.push({ time: candles[i].time });
+      histSeries.push({ time: candles[i].time });
+    }
+  }
+  return { macdLine, sigLine, histSeries };
 }
 
 // ==========================================
@@ -711,12 +792,8 @@ function initCharts() {
   ma1Series = mainChart.addLineSeries({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width, visible: indConfig.ma1.visible, priceLineVisible: false });
   ma2Series = mainChart.addLineSeries({ color: indConfig.ma2.color, lineWidth: indConfig.ma2.width, visible: indConfig.ma2.visible, priceLineVisible: false });
   flowProxySeries = mainChart.addLineSeries({
-    color: '#a855f7',
-    lineWidth: 2,
-    priceScaleId: 'left',
-    visible: indConfig.flow?.visible || false,
-    priceLineVisible: false,
-    lastValueVisible: false
+    color: '#a855f7', lineWidth: 2, priceScaleId: 'left',
+    visible: indConfig.flow?.visible || false, priceLineVisible: false, lastValueVisible: false
   });
 
   splitChart = LightweightCharts.createChart(document.getElementById('split-left-container'), {
@@ -733,22 +810,21 @@ function initCharts() {
   splitMa1Series = splitChart.addLineSeries({ color: indConfig.ma1.color, lineWidth: 1.3, visible: indConfig.ma1.visible, priceLineVisible: false });
   splitMa2Series = splitChart.addLineSeries({ color: indConfig.ma2.color, lineWidth: 1.3, visible: indConfig.ma2.visible, priceLineVisible: false });
 
+  // Sub-pane 1: RSI
   rsiChart = LightweightCharts.createChart(document.getElementById('rsi-chart-container'), {
     ...opts,
     timeScale: { visible: false, rightOffset: 35 }
   });
   rsiSeries = rsiChart.addLineSeries({ color: indConfig.rsi.color, lineWidth: 1.5, priceLineVisible: false });
   rsiMaSeries = rsiChart.addLineSeries({
-    color: indConfig.rsi.maColor || '#fb8b1e',
-    lineWidth: 1.3,
-    visible: indConfig.rsi.showMa !== false,
-    priceLineVisible: false,
-    lastValueVisible: false
+    color: indConfig.rsi.maColor || '#fb8b1e', lineWidth: 1.3,
+    visible: indConfig.rsi.showMa !== false, priceLineVisible: false, lastValueVisible: false
   });
   rsiSeries.createPriceLine({ price: 70, color: '#ff433d66', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
   rsiSeries.createPriceLine({ price: 50, color: '#8892a044', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
   rsiSeries.createPriceLine({ price: 30, color: '#4af6c366', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
 
+  // Sub-pane 2: StochRSI
   stochChart = LightweightCharts.createChart(document.getElementById('stoch-chart-container'), {
     ...opts,
     timeScale: { visible: false, rightOffset: 35 }
@@ -758,11 +834,22 @@ function initCharts() {
   stochKSeries.createPriceLine({ price: 80, color: '#ff433d66', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
   stochKSeries.createPriceLine({ price: 20, color: '#4af6c366', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
 
+  // Sub-pane 3: MACD
+  macdChart = LightweightCharts.createChart(document.getElementById('macd-chart-container'), {
+    ...opts,
+    timeScale: { visible: false, rightOffset: 35 }
+  });
+  macdHistSeries = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
+  macdLineSeries = macdChart.addLineSeries({ color: '#0068ff', lineWidth: 1.5, priceLineVisible: false });
+  macdSigSeries = macdChart.addLineSeries({ color: '#fb8b1e', lineWidth: 1.3, priceLineVisible: false });
+  macdLineSeries.createPriceLine({ price: 0, color: '#8892a044', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+
   mainChart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
     if (!r) return;
     if (indConfig.rsi.visible) rsiChart.timeScale().setVisibleLogicalRange(r);
     if (indConfig.stoch.visible) stochChart.timeScale().setVisibleLogicalRange(r);
-    renderDrawings();
+    if (indConfig.macd?.visible) macdChart.timeScale().setVisibleLogicalRange(r);
+    renderAllOverlays();
   });
 
   mainChart.subscribeCrosshairMove((p) => {
@@ -771,9 +858,11 @@ function initCharts() {
       if (p.time) {
         if (indConfig.rsi.visible) rsiChart.setCrosshairPosition(50, p.time, rsiSeries);
         if (indConfig.stoch.visible) stochChart.setCrosshairPosition(50, p.time, stochKSeries);
+        if (indConfig.macd?.visible) macdChart.setCrosshairPosition(0, p.time, macdLineSeries);
       } else {
         rsiChart.clearCrosshairPosition();
         stochChart.clearCrosshairPosition();
+        macdChart.clearCrosshairPosition();
       }
       isSyncingCrosshair = false;
     }
@@ -820,6 +909,7 @@ function toggleTheme() {
   splitChart.applyOptions(opts);
   rsiChart.applyOptions(opts);
   stochChart.applyOptions(opts);
+  macdChart.applyOptions(opts);
   renderStockList();
 }
 
@@ -833,7 +923,8 @@ function resizeAllCharts() {
   }
   if (indConfig.rsi.visible) { const r = document.getElementById('rsi-chart-container'); rsiChart.applyOptions({ width: r.clientWidth, height: r.clientHeight }); }
   if (indConfig.stoch.visible) { const s = document.getElementById('stoch-chart-container'); stochChart.applyOptions({ width: s.clientWidth, height: s.clientHeight }); }
-  renderDrawings();
+  if (indConfig.macd?.visible) { const m = document.getElementById('macd-chart-container'); macdChart.applyOptions({ width: m.clientWidth, height: m.clientHeight }); }
+  renderAllOverlays();
 }
 
 function zoomChart(bars = 85) {
@@ -844,8 +935,9 @@ function zoomChart(bars = 85) {
     mainChart.timeScale().setVisibleLogicalRange(r);
     if (indConfig.rsi.visible) rsiChart.timeScale().setVisibleLogicalRange(r);
     if (indConfig.stoch.visible) stochChart.timeScale().setVisibleLogicalRange(r);
+    if (indConfig.macd?.visible) macdChart.timeScale().setVisibleLogicalRange(r);
   }
-  setTimeout(renderDrawings, 30);
+  setTimeout(renderAllOverlays, 35);
 }
 
 function fitAllChart() {
@@ -855,8 +947,9 @@ function fitAllChart() {
   if (r) {
     if (indConfig.rsi.visible) rsiChart.timeScale().setVisibleLogicalRange(r);
     if (indConfig.stoch.visible) stochChart.timeScale().setVisibleLogicalRange(r);
+    if (indConfig.macd?.visible) macdChart.timeScale().setVisibleLogicalRange(r);
   }
-  setTimeout(renderDrawings, 30);
+  setTimeout(renderAllOverlays, 35);
 }
 
 // ==========================================
@@ -914,10 +1007,19 @@ async function loadHTFChart(ticker, tf) {
     candleSeries.setData(data.candles);
     volumeSeries.setData(data.volume.map(v => ({ time: v.time, value: v.value, color: v.isUp ? appearance.bodyUp + '55' : appearance.bodyDown + '55' })));
 
-    if (Array.isArray(data.flow_proxy)) {
-      flowProxySeries.setData(data.flow_proxy);
-    } else {
-      flowProxySeries.setData([]);
+    if (Array.isArray(data.flow_proxy)) flowProxySeries.setData(data.flow_proxy);
+    else flowProxySeries.setData([]);
+
+    // Auto-buka sub-pane indikator jika saham dipilih dari Section Divergence
+    if (activeScreenerTab === 'screener' && activeSection === 'div' && data.divergences) {
+      let paneChanged = false;
+      if (data.divergences.rsi && !indConfig.rsi.visible) { indConfig.rsi.visible = true; paneChanged = true; }
+      if (data.divergences.stoch && !indConfig.stoch.visible) { indConfig.stoch.visible = true; paneChanged = true; }
+      if (data.divergences.macd && !indConfig.macd.visible) { indConfig.macd.visible = true; paneChanged = true; }
+      if (paneChanged) {
+        syncIndicatorPills();
+        resizeAllCharts();
+      }
     }
 
     recomputeIndicators();
@@ -965,36 +1067,20 @@ function recomputeIndicators() {
   if (m1.length) document.getElementById('val-ma1').textContent = m1[m1.length-1].value.toLocaleString('id-ID');
   if (m2.length) document.getElementById('val-ma2').textContent = m2[m2.length-1].value.toLocaleString('id-ID');
 
-  // RSI + RSI-based SMA (default 14) dengan whitespace alignment agar 100% sejajar candle
+  // 1. RSI + SMA
   const rsiRaw = calcRSIArray(candles, indConfig.rsi.period);
-  const rsiData = [];
-  const rsiMaData = [];
+  const rsiData = [], rsiMaData = [];
   const maLen = indConfig.rsi.maPeriod || 14;
-
   for (let i = 0; i < candles.length; i++) {
-    if (rsiRaw[i] !== null) {
-      rsiData.push({ time: candles[i].time, value: Number(rsiRaw[i].toFixed(2)) });
-    } else {
-      rsiData.push({ time: candles[i].time });
-    }
-
+    rsiData.push(rsiRaw[i] !== null ? { time: candles[i].time, value: Number(rsiRaw[i].toFixed(2)) } : { time: candles[i].time });
     let sumMa = 0, countMa = 0;
     for (let j = 0; j < maLen; j++) {
-      if (i - j >= 0 && rsiRaw[i - j] !== null) {
-        sumMa += rsiRaw[i - j];
-        countMa++;
-      }
+      if (i - j >= 0 && rsiRaw[i - j] !== null) { sumMa += rsiRaw[i - j]; countMa++; }
     }
-    if (countMa === maLen) {
-      rsiMaData.push({ time: candles[i].time, value: Number((sumMa / maLen).toFixed(2)) });
-    } else {
-      rsiMaData.push({ time: candles[i].time });
-    }
+    rsiMaData.push(countMa === maLen ? { time: candles[i].time, value: Number((sumMa / maLen).toFixed(2)) } : { time: candles[i].time });
   }
-
   rsiSeries.setData(rsiData);
   rsiMaSeries.setData(rsiMaData);
-
   const validRsi = rsiData.filter(d => d.value !== undefined);
   const validRsiMa = rsiMaData.filter(d => d.value !== undefined);
   if (validRsi.length) {
@@ -1004,7 +1090,7 @@ function recomputeIndicators() {
     document.getElementById('pane-rsi-val').innerHTML = `${lastR}${maHtml}`;
   }
 
-  // StochRSI dengan whitespace alignment agar 100% sejajar candle
+  // 2. StochRSI
   const { kSeries, dSeries } = calcStochRSI(candles, indConfig.stoch.rsiLen, indConfig.stoch.stochLen, indConfig.stoch.smoothK, indConfig.stoch.smoothD);
   stochKSeries.setData(kSeries); stochDSeries.setData(dSeries);
   const validK = kSeries.filter(d => d.value !== undefined);
@@ -1013,9 +1099,20 @@ function recomputeIndicators() {
     document.getElementById('pane-stoch-val').textContent = `K ${validK[validK.length-1].value} / D ${validD[validD.length-1].value}`;
   }
 
+  // 3. MACD
+  const { macdLine, sigLine, histSeries } = calcMACD(candles, 12, 26, 9);
+  macdHistSeries.setData(histSeries);
+  macdLineSeries.setData(macdLine);
+  macdSigSeries.setData(sigLine);
+  const validM = macdLine.filter(d => d.value !== undefined);
+  const validH = histSeries.filter(d => d.value !== undefined);
+  if (validM.length && validH.length) {
+    document.getElementById('pane-macd-val').textContent = `Line ${validM[validM.length-1].value} / Hist ${validH[validH.length-1].value}`;
+  }
+
+  // 4. CRT
   crtPriceLines.forEach(l => candleSeries.removePriceLine(l)); crtPriceLines = []; candleSeries.setMarkers([]);
   const badge = document.getElementById('chart-crt-status'); badge.classList.add('hidden');
-
   if (indConfig.crt.visible && currentChartData.crt) {
     if (currentChartData.crt.markers?.length) {
       candleSeries.setMarkers(currentChartData.crt.markers.map(m => ({
@@ -1035,6 +1132,7 @@ function recomputeIndicators() {
       crtPriceLines.push(candleSeries.createPriceLine({ price: s.crtl, color: col, lineWidth: 2, lineStyle: isPot ? 2 : 0, axisLabelVisible: true, title: 'CRTL' }));
     }
   }
+
   if (candles.length) {
     const last = candles[candles.length-1];
     document.getElementById('leg-o').textContent = last.open.toLocaleString('id-ID');
@@ -1042,10 +1140,245 @@ function recomputeIndicators() {
     document.getElementById('leg-l').textContent = last.low.toLocaleString('id-ID');
     document.getElementById('leg-c').textContent = last.close.toLocaleString('id-ID');
   }
+
+  renderAllOverlays();
 }
 
 // ==========================================
-// 5. INDICATOR & STYLE MODALS
+// 5. AUTO-DRAWING & DIVERGENCE VISUAL RENDERER
+// ==========================================
+function timeToLogicalIdx(timeStr) {
+  if (!currentChartData?.candles?.length || !timeStr) return null;
+  const idx = currentChartData.candles.findIndex(c => c.time === timeStr);
+  return idx !== -1 ? idx : null;
+}
+
+function renderAllOverlays() {
+  renderDrawings();
+  renderAutoAndDivergenceOverlays();
+}
+
+function renderAutoAndDivergenceOverlays() {
+  const autoSvg = document.getElementById('auto-drawing-svg');
+  const rsiSvg = document.getElementById('rsi-div-svg');
+  const stochSvg = document.getElementById('stoch-div-svg');
+  const macdSvg = document.getElementById('macd-div-svg');
+  const hudWrap = document.getElementById('auto-hud-badges');
+
+  autoSvg.innerHTML = '';
+  rsiSvg.innerHTML = '';
+  stochSvg.innerHTML = '';
+  macdSvg.innerHTML = '';
+  hudWrap.innerHTML = '';
+
+  if (!currentChartData?.candles?.length) return;
+  const w = autoSvg.clientWidth;
+  const hudItems = [];
+
+  // ------------------------------------------------
+  // A. AUTO-FIBONACCI RETRACEMENT (Jika ON)
+  // ------------------------------------------------
+  const fibo = currentChartData.auto_fibo;
+  if (indConfig.autoFibo?.visible && fibo && fibo.p1 && fibo.p2) {
+    const idx1 = timeToLogicalIdx(fibo.p1.time);
+    const idx2 = timeToLogicalIdx(fibo.p2.time);
+    const x1Raw = idx1 !== null ? mainChart.timeScale().logicalToCoordinate(idx1) : 40;
+    const x2Raw = idx2 !== null ? mainChart.timeScale().logicalToCoordinate(idx2) : w - 120;
+    const xStart = Math.max(10, Math.min(x1Raw ?? 40, x2Raw ?? 200));
+    const xEnd = Math.min(w - 75, Math.max(x1Raw ?? 200, x2Raw ?? (w - 90), xStart + 160));
+
+    const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.705, 0.786, 1];
+    let fibSvg = '';
+    levels.forEach(lvl => {
+      const rawP = fibo.p1.price + (fibo.p2.price - fibo.p1.price) * lvl;
+      const snappedP = snapToIDXTick(rawP);
+      const y = candleSeries.priceToCoordinate(snappedP);
+      if (y === null) return;
+      const isGolden = lvl === 0.618 || lvl === 0.5;
+      const col = isGolden ? '#fb8b1e' : '#eab308';
+      fibSvg += `
+        <line x1="${xStart}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="${col}" stroke-width="${isGolden ? 1.4 : 1}" stroke-dasharray="${isGolden ? '' : '4 3'}" stroke-opacity="0.85"/>
+        <text x="${xStart + 4}" y="${y - 2.5}" fill="${col}" font-size="9" font-weight="700">FIB ${lvl} (${snappedP.toLocaleString('id-ID')})</text>
+      `;
+    });
+    autoSvg.innerHTML += fibSvg;
+    hudItems.push(`<span class="px-2 py-0.5 rounded-xs t-bg-panel/90 border border-yellow-500/40 text-[9.5px] font-bold text-yellow-400">AUTO-FIB (${fibo.direction === 'UP_RETRACE' ? 'Bull Retrace' : 'Bear Retrace'})</span>`);
+  }
+
+  // ------------------------------------------------
+  // B. AUTO CHART & CANDLESTICK PATTERNS (Jika ON)
+  // ------------------------------------------------
+  const patterns = currentChartData.auto_patterns || [];
+  if (indConfig.autoPattern?.visible && patterns.length > 0) {
+    let patSvg = '';
+    patterns.forEach((pat, pIdx) => {
+      const mainCol = pat.bias === 'BULL' ? '#4af6c3' : (pat.bias === 'BEAR' ? '#ff433d' : '#06b6d4');
+      const statusBadge = pat.status === 'CONFIRMED' ? '✓ CONFIRMED' : pat.status;
+      hudItems.push(
+        `<span class="px-2 py-0.5 rounded-xs t-bg-panel/95 border text-[9.5px] font-bold" style="border-color:${mainCol}66; color:${mainCol}">` +
+        `📐 ${pat.name.toUpperCase()} [${statusBadge}] · Score ${pat.confidence}/100 (${pat.grade})` +
+        `</span>`
+      );
+
+      (pat.primitives || []).forEach(prim => {
+        const col = prim.color || mainCol;
+        if (prim.type === 'line' && prim.p1 && prim.p2) {
+          const i1 = timeToLogicalIdx(prim.p1.time);
+          const i2 = timeToLogicalIdx(prim.p2.time);
+          if (i1 === null || i2 === null) return;
+          const x1 = mainChart.timeScale().logicalToCoordinate(i1);
+          const y1 = candleSeries.priceToCoordinate(prim.p1.price);
+          const x2 = mainChart.timeScale().logicalToCoordinate(i2);
+          const y2 = candleSeries.priceToCoordinate(prim.p2.price);
+          if (x1 === null || y1 === null || x2 === null || y2 === null) return;
+          patSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" stroke-dasharray="${prim.dash || ''}"/>`;
+          if (prim.label) {
+            patSvg += `<text x="${x2 + 4}" y="${y2 + 3}" fill="${col}" font-size="9" font-weight="700">${prim.label}</text>`;
+          }
+        } else if (prim.type === 'polyline' && Array.isArray(prim.points)) {
+          const pts = prim.points.map(pt => {
+            const ii = timeToLogicalIdx(pt.time);
+            if (ii === null) return null;
+            const xx = mainChart.timeScale().logicalToCoordinate(ii);
+            const yy = candleSeries.priceToCoordinate(pt.price);
+            return (xx !== null && yy !== null) ? `${xx},${yy}` : null;
+          }).filter(Boolean);
+          if (pts.length >= 2) {
+            patSvg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="${prim.dash || ''}"/>`;
+          }
+        } else if (prim.type === 'polygon' && Array.isArray(prim.points)) {
+          const pts = prim.points.map(pt => {
+            const ii = timeToLogicalIdx(pt.time);
+            if (ii === null) return null;
+            const xx = mainChart.timeScale().logicalToCoordinate(ii);
+            const yy = candleSeries.priceToCoordinate(pt.price);
+            return (xx !== null && yy !== null) ? `${xx},${yy}` : null;
+          }).filter(Boolean);
+          if (pts.length >= 3) {
+            patSvg += `<polygon points="${pts.join(' ')}" fill="${col}1c" stroke="${col}" stroke-width="1.5"/>`;
+          }
+        } else if (prim.type === 'curve' && prim.p1 && prim.ctrl && prim.p2) {
+          const i1 = timeToLogicalIdx(prim.p1.time);
+          const ic = timeToLogicalIdx(prim.ctrl.time);
+          const i2 = timeToLogicalIdx(prim.p2.time);
+          if (i1 === null || ic === null || i2 === null) return;
+          const x1 = mainChart.timeScale().logicalToCoordinate(i1);
+          const y1 = candleSeries.priceToCoordinate(prim.p1.price);
+          const xc = mainChart.timeScale().logicalToCoordinate(ic);
+          const yc = candleSeries.priceToCoordinate(prim.ctrl.price);
+          const x2 = mainChart.timeScale().logicalToCoordinate(i2);
+          const y2 = candleSeries.priceToCoordinate(prim.p2.price);
+          if ([x1, y1, xc, yc, x2, y2].some(v => v === null)) return;
+          // Quadratic Bezier control point disesuaikan agar puncak kurva tepat menyentuh yc
+          const qy = 2 * yc - 0.5 * (y1 + y2);
+          patSvg += `<path d="M ${x1} ${y1} Q ${xc} ${qy} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="5 3"/>`;
+        } else if (prim.type === 'zone' && prim.p1 && prim.p2) {
+          const i1 = timeToLogicalIdx(prim.p1.time);
+          const i2 = timeToLogicalIdx(prim.p2.time);
+          if (i1 === null || i2 === null) return;
+          const x1 = mainChart.timeScale().logicalToCoordinate(i1);
+          const x2 = mainChart.timeScale().logicalToCoordinate(i2);
+          const y1 = candleSeries.priceToCoordinate(prim.p1.price);
+          const y2 = candleSeries.priceToCoordinate(prim.p2.price);
+          if ([x1, x2, y1, y2].some(v => v === null)) return;
+          const rx = Math.min(x1, x2) - 6;
+          const rw = Math.abs(x2 - x1) + 12;
+          const ry = Math.min(y1, y2) - 3;
+          const rh = Math.abs(y2 - y1) + 6;
+          patSvg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="2" fill="${col}22" stroke="${col}" stroke-width="1.3"/>`;
+        } else if (prim.type === 'tag') {
+          const ii = timeToLogicalIdx(prim.time);
+          if (ii === null) return;
+          const xx = mainChart.timeScale().logicalToCoordinate(ii);
+          const yy = candleSeries.priceToCoordinate(prim.price);
+          if (xx === null || yy === null) return;
+          const dy = prim.pos === 'below' ? 14 : -7;
+          patSvg += `<text x="${xx}" y="${yy + dy}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="700">${prim.text}</text>`;
+        } else if (prim.type === 'target') {
+          const ii = timeToLogicalIdx(prim.time);
+          if (ii === null) return;
+          const xx = mainChart.timeScale().logicalToCoordinate(ii);
+          const yy = candleSeries.priceToCoordinate(prim.price);
+          if (xx === null || yy === null) return;
+          patSvg += `
+            <line x1="${xx}" y1="${yy}" x2="${xx + 75}" y2="${yy}" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <rect x="${xx + 6}" y="${yy - 13}" width="${prim.label.length * 6.5 + 10}" height="14" rx="2" fill="#090b0f" stroke="${col}" stroke-width="1"/>
+            <text x="${xx + 11}" y="${yy - 3}" fill="${col}" font-size="9" font-weight="700">${prim.label}</text>
+          `;
+        }
+      });
+    });
+    autoSvg.innerHTML += patSvg;
+  }
+
+  // ------------------------------------------------
+  // C. VISUAL DIVERGENCE (CHART UTAMA + SUB-PANE RSI, STOCH, MACD)
+  // ------------------------------------------------
+  const divs = currentChartData.divergences;
+  if (indConfig.divLines?.visible && divs) {
+    const drawDivPair = (divObj, paneChart, paneSeries, paneSvgEl, offsetPx = 0) => {
+      if (!divObj || !divObj.p1 || !divObj.p2) return;
+      const i1 = timeToLogicalIdx(divObj.p1.time);
+      const i2 = timeToLogicalIdx(divObj.p2.time);
+      if (i1 === null || i2 === null) return;
+
+      const col = divObj.is_bull ? '#4af6c3' : '#ff433d';
+      const isHidden = (divObj.type || '').includes('HIDDEN');
+      const dash = isHidden ? '5 3' : '';
+
+      // 1. Gambar di Chart Utama (Harga)
+      const mx1 = mainChart.timeScale().logicalToCoordinate(i1);
+      const my1 = candleSeries.priceToCoordinate(divObj.p1.price);
+      const mx2 = mainChart.timeScale().logicalToCoordinate(i2);
+      const my2 = candleSeries.priceToCoordinate(divObj.p2.price);
+
+      if ([mx1, my1, mx2, my2].every(v => v !== null)) {
+        const yOff = divObj.is_bull ? (4 + offsetPx) : (-4 - offsetPx);
+        const lblY = divObj.is_bull ? my2 + yOff + 13 : my2 + yOff - 5;
+        autoSvg.innerHTML += `
+          <line x1="${mx1}" y1="${my1 + yOff}" x2="${mx2}" y2="${my2 + yOff}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/>
+          <circle cx="${mx1}" cy="${my1 + yOff}" r="3.5" fill="${col}" stroke="#000000" stroke-width="1"/>
+          <circle cx="${mx2}" cy="${my2 + yOff}" r="3.5" fill="${col}" stroke="#000000" stroke-width="1"/>
+          <rect x="${mx2 - 4}" y="${lblY - 10}" width="${divObj.label.length * 6.3 + 8}" height="13" rx="2" fill="#090b0f" stroke="${col}" stroke-width="0.9"/>
+          <text x="${mx2}" y="${lblY}" fill="${col}" font-size="9" font-weight="700">${divObj.label}</text>
+        `;
+      }
+
+      // 2. Gambar di Sub-Pane Indikatornya (Jika pane terbuka)
+      if (paneChart && paneSeries && paneSvgEl) {
+        const px1 = paneChart.timeScale().logicalToCoordinate(i1);
+        const py1 = paneSeries.priceToCoordinate(divObj.p1.ind);
+        const px2 = paneChart.timeScale().logicalToCoordinate(i2);
+        const py2 = paneSeries.priceToCoordinate(divObj.p2.ind);
+
+        if ([px1, py1, px2, py2].every(v => v !== null)) {
+          const pLblY = divObj.is_bull ? Math.min(paneSvgEl.clientHeight - 4, py2 + 12) : Math.max(11, py2 - 5);
+          paneSvgEl.innerHTML += `
+            <line x1="${px1}" y1="${py1}" x2="${px2}" y2="${py2}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/>
+            <circle cx="${px1}" cy="${py1}" r="3.2" fill="${col}" stroke="#000000" stroke-width="1"/>
+            <circle cx="${px2}" cy="${py2}" r="3.2" fill="${col}" stroke="#000000" stroke-width="1"/>
+            <text x="${px2 + 5}" y="${pLblY}" fill="${col}" font-size="9" font-weight="700">${divObj.type}</text>
+          `;
+        }
+      }
+
+      hudItems.push(
+        `<span class="px-2 py-0.5 rounded-xs t-bg-panel/95 border text-[9.5px] font-bold" style="border-color:${col}66; color:${col}">` +
+        `⚡ ${divObj.label}` +
+        `</span>`
+      );
+    };
+
+    if (divs.rsi) drawDivPair(divs.rsi, indConfig.rsi.visible ? rsiChart : null, rsiSeries, rsiSvg, 0);
+    if (divs.stoch) drawDivPair(divs.stoch, indConfig.stoch.visible ? stochChart : null, stochKSeries, stochSvg, 4);
+    if (divs.macd) drawDivPair(divs.macd, indConfig.macd?.visible ? macdChart : null, macdHistSeries, macdSvg, 8);
+  }
+
+  hudWrap.innerHTML = hudItems.join('');
+}
+
+// ==========================================
+// 6. INDICATOR & STYLE MODALS
 // ==========================================
 let editingIndKey = null;
 function syncIndicatorPills() {
@@ -1056,6 +1389,19 @@ function syncIndicatorPills() {
   document.getElementById('dot-ma2').style.backgroundColor = indConfig.ma2.color;
   document.getElementById('eye-ma2').style.opacity = indConfig.ma2.visible ? '1' : '0.35';
   document.getElementById('eye-crt').style.opacity = indConfig.crt.visible ? '1' : '0.35';
+
+  // Auto-Drawing Pill States
+  const divOn = indConfig.divLines?.visible !== false;
+  document.getElementById('eye-divLines').style.opacity = divOn ? '1' : '0.3';
+  document.getElementById('btn-tog-div').style.borderColor = divOn ? '#ec489988' : '';
+
+  const fibOn = Boolean(indConfig.autoFibo?.visible);
+  document.getElementById('eye-autoFibo').style.opacity = fibOn ? '1' : '0.3';
+  document.getElementById('btn-tog-fibo').style.borderColor = fibOn ? '#eab30888' : '';
+
+  const patOn = indConfig.autoPattern?.visible !== false;
+  document.getElementById('eye-autoPattern').style.opacity = patOn ? '1' : '0.3';
+  document.getElementById('btn-tog-pat').style.borderColor = patOn ? '#06b6d488' : '';
 
   const flowOn = Boolean(indConfig.flow?.visible);
   document.getElementById('eye-flow').style.opacity = flowOn ? '1' : '0.35';
@@ -1074,22 +1420,31 @@ function syncIndicatorPills() {
   document.getElementById('pane-stoch-params').textContent = sp;
   document.getElementById('eye-stoch').style.opacity = indConfig.stoch.visible ? '1' : '0.35';
   document.getElementById('pane-stoch-wrap').classList.toggle('hidden', !indConfig.stoch.visible);
+
+  const macdOn = Boolean(indConfig.macd?.visible);
+  document.getElementById('eye-macd').style.opacity = macdOn ? '1' : '0.35';
+  document.getElementById('pane-macd-wrap').classList.toggle('hidden', !macdOn);
 }
+
 function toggleInd(key) {
   if (!indConfig[key]) indConfig[key] = { visible: false };
   indConfig[key].visible = !indConfig[key].visible;
-  localStorage.setItem('gozi_bbg_ind_v3', JSON.stringify(indConfig));
+  localStorage.setItem('gozi_bbg_ind_v4', JSON.stringify(indConfig));
   if (key === 'ma1') { ma1Series.applyOptions({ visible: indConfig.ma1.visible }); splitMa1Series.applyOptions({ visible: indConfig.ma1.visible }); }
   if (key === 'ma2') { ma2Series.applyOptions({ visible: indConfig.ma2.visible }); splitMa2Series.applyOptions({ visible: indConfig.ma2.visible }); }
   if (key === 'crt') { recomputeIndicators(); if (isSplitView) renderSplitChart(); }
   syncIndicatorPills();
+  renderAllOverlays();
 }
+
 function toggleSubPane(key) {
+  if (!indConfig[key]) indConfig[key] = { visible: false };
   indConfig[key].visible = !indConfig[key].visible;
-  localStorage.setItem('gozi_bbg_ind_v3', JSON.stringify(indConfig));
+  localStorage.setItem('gozi_bbg_ind_v4', JSON.stringify(indConfig));
   syncIndicatorPills();
   setTimeout(() => { resizeAllCharts(); zoomChart(85); }, 30);
 }
+
 function openIndModal(key) {
   editingIndKey = key;
   const title = document.getElementById('ind-modal-title'), body = document.getElementById('ind-modal-body');
@@ -1135,7 +1490,7 @@ function saveIndModal() {
     indConfig.stoch.colorD = document.getElementById('inp-st-cold').value;
     stochKSeries.applyOptions({ color: indConfig.stoch.colorK }); stochDSeries.applyOptions({ color: indConfig.stoch.colorD });
   }
-  localStorage.setItem('gozi_bbg_ind_v3', JSON.stringify(indConfig));
+  localStorage.setItem('gozi_bbg_ind_v4', JSON.stringify(indConfig));
   syncIndicatorPills(); recomputeIndicators(); if (isSplitView) renderSplitChart(); closeIndModal();
 }
 
@@ -1163,7 +1518,7 @@ function applyAppearance() {
 function resetAppearance() { appearance = { ...bloombergPalette }; localStorage.setItem('gozi_bbg_appearance_v1', JSON.stringify(appearance)); syncAppearanceInputs(); applyAppearance(); }
 
 // ==========================================
-// 6. INTERACTIVE DRAWING ENGINE
+// 7. INTERACTIVE MANUAL DRAWING ENGINE
 // ==========================================
 let activeDrawTool = 'cursor', defaultDrawColor = '#fb8b1e', hideAllDrawings = false, isMagnetOn = false;
 let pendingPoint = null, measurePreview = null, selectedDrawId = null, dragState = null;
@@ -1329,8 +1684,7 @@ function handleObjPointerDown(e, id, mode) {
   if (!obj) return;
 
   dragState = {
-    id,
-    mode,
+    id, mode,
     startX: e.clientX - rect.left,
     startY: e.clientY - rect.top,
     origP1: { ...obj.p1 },
@@ -1520,16 +1874,11 @@ svgCanvas.addEventListener('click', (e) => {
       const initTp = clickedP > entryP ? clickedP : snapToIDXTick(entryP + riskDist * 2.5);
 
       list.push({
-        id: newId,
-        type: 'rr',
+        id: newId, type: 'rr',
         p1: { logical: Math.min(pendingPoint.logical, pt.logical), price: entryP },
         p2: { logical: Math.max(pendingPoint.logical + 6, pt.logical), price: initTp },
-        entryPrice: entryP,
-        tpPrice: initTp,
-        slPrice: initSl,
-        color: defaultDrawColor,
-        width: 1.5,
-        dash: ''
+        entryPrice: entryP, tpPrice: initTp, slPrice: initSl,
+        color: defaultDrawColor, width: 1.5, dash: ''
       });
     } else {
       list.push({ id: newId, type: activeDrawTool, p1: pendingPoint, p2: pt, color: defaultDrawColor, width: 1.8, dash: '' });
@@ -1710,7 +2059,7 @@ function renderDrawings() {
 }
 
 // ==========================================
-// 7. INSTANT CHART SCREENSHOT TO CLIPBOARD
+// 8. INSTANT CHART SCREENSHOT TO CLIPBOARD
 // ==========================================
 async function captureChartScreenshot() {
   try {
@@ -1722,32 +2071,39 @@ async function captureChartScreenshot() {
 
     ctx.drawImage(chartCanvas, 0, 0);
 
-    const svgData = new XMLSerializer().serializeToString(svgCanvas);
-    const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, outCanvas.width, outCanvas.height);
-      URL.revokeObjectURL(url);
+    const drawSvgLayer = (svgEl) => new Promise((resolve) => {
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, outCanvas.width, outCanvas.height);
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+      img.src = url;
+    });
 
-      ctx.fillStyle = '#fb8b1e';
-      ctx.font = 'bold 13px "JetBrains Mono", monospace';
-      ctx.fillText(`GOZI TERMINAL | ${currentTicker} (${activeChartTF.toUpperCase()})`, 14, 22);
+    await drawSvgLayer(document.getElementById('auto-drawing-svg'));
+    await drawSvgLayer(svgCanvas);
 
-      outCanvas.toBlob(async (blob) => {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          showToast('Screenshot chart disalin ke Clipboard! (Siap Ctrl+V)');
-        } catch {
-          const link = document.createElement('a');
-          link.download = `${currentTicker}_${activeChartTF}.png`;
-          link.href = outCanvas.toDataURL('image/png');
-          link.click();
-          showToast('Gambar chart diunduh!');
-        }
-      }, 'image/png');
-    };
-    img.src = url;
+    ctx.fillStyle = '#fb8b1e';
+    ctx.font = 'bold 13px "JetBrains Mono", monospace';
+    ctx.fillText(`GOZI TERMINAL | ${currentTicker} (${activeChartTF.toUpperCase()})`, 14, 22);
+
+    outCanvas.toBlob(async (blob) => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('Screenshot chart disalin ke Clipboard! (Siap Ctrl+V)');
+      } catch {
+        const link = document.createElement('a');
+        link.download = `${currentTicker}_${activeChartTF}.png`;
+        link.href = outCanvas.toDataURL('image/png');
+        link.click();
+        showToast('Gambar chart diunduh!');
+      }
+    }, 'image/png');
   } catch (err) {
     console.error(err);
     showToast('Gagal mengambil screenshot.');
@@ -1755,7 +2111,7 @@ async function captureChartScreenshot() {
 }
 
 // ==========================================
-// 8. 6-SECTION SCREENER ENGINE
+// 9. 6-SECTION SCREENER ENGINE
 // ==========================================
 function toggleScreenerDrawer() {
   const drawer = document.getElementById('screener-drawer');
@@ -1935,7 +2291,8 @@ function filterByActiveSection(list) {
     if (s === 'DIP_ABSORP') return list.filter(x => Boolean(x.dip_absorption));
     if (s === 'ACC_DIV') return list.filter(x => Boolean(x.acc_divergence));
   } else if (activeSection === 'trend') {
-    if (s === 'ALL') return list.filter(x => x.perfect_alignment || x.golden_cross || x.pullback_ma20_ema21 || x.oversold_uptrend);
+    if (s === 'ALL') return list.filter(x => x.perfect_alignment || x.golden_cross || x.pullback_ma20_ema21 || x.oversold_uptrend || x.chart_pattern);
+    if (s === 'HAS_PATTERN') return list.filter(x => Boolean(x.chart_pattern));
     if (s === 'PERFECT') return list.filter(x => Boolean(x.perfect_alignment));
     if (s === 'GOLDEN') return list.filter(x => Boolean(x.golden_cross));
     if (s === 'PB_MA20') return list.filter(x => Boolean(x.pullback_ma20_ema21));
@@ -1981,57 +2338,21 @@ function renderStockList() {
   list.sort((a, b) => (pinnedTickers.includes(b.ticker) ? 1 : 0) - (pinnedTickers.includes(a.ticker) ? 1 : 0));
   renderedTickersList = list.map(x => x.ticker);
 
-  // Dynamic Column Headers per Section
   const hdr = document.getElementById('table-header-row');
   if (activeScreenerTab === 'all') {
-    hdr.innerHTML = `
-      <div class="col-span-5">Ticker / Status</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-2 text-right">Tx / RVOL</div>
-      <div class="col-span-2 text-right">Beta / RSI</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-5">Ticker / Status</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-2 text-right">Tx / RVOL</div><div class="col-span-2 text-right">Beta / RSI</div>`;
   } else if (activeSection === 'crt') {
-    hdr.innerHTML = `
-      <div class="col-span-4">Ticker / Bias</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-3 text-right">CRTH / CRTL</div>
-      <div class="col-span-2 text-right">Mid50</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-4">Ticker / Bias</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-3 text-right">CRTH / CRTL</div><div class="col-span-2 text-right">Mid50</div>`;
   } else if (activeSection === 'div') {
-    hdr.innerHTML = `
-      <div class="col-span-4">Ticker / Signal</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-3 text-right">RSI / MACD</div>
-      <div class="col-span-2 text-right">Stoch / OBV</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-4">Ticker / Signal</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-3 text-right">RSI / MACD</div><div class="col-span-2 text-right">Stoch / OBV</div>`;
   } else if (activeSection === 'smc') {
-    hdr.innerHTML = `
-      <div class="col-span-5">Ticker / Structure</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-2 text-right">Tx (M)</div>
-      <div class="col-span-2 text-right">RVOL</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-5">Ticker / Structure</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-2 text-right">Tx (M)</div><div class="col-span-2 text-right">RVOL</div>`;
   } else if (activeSection === 'vol') {
-    hdr.innerHTML = `
-      <div class="col-span-4">Ticker / Proxy</div>
-      <div class="col-span-2 text-right">Chg %</div>
-      <div class="col-span-3 text-right">Tx / Avg20D</div>
-      <div class="col-span-3 text-right">RVOL / Flow</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-4">Ticker / Proxy</div><div class="col-span-2 text-right">Chg %</div><div class="col-span-3 text-right">Tx / Avg20D</div><div class="col-span-3 text-right">RVOL / Flow</div>`;
   } else if (activeSection === 'trend') {
-    hdr.innerHTML = `
-      <div class="col-span-4">Ticker / Setup</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-3 text-right">MA20 / EMA21</div>
-      <div class="col-span-2 text-right">MA50 / RSI</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-5">Ticker / Pattern &amp; MA</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-2 text-right">MA20</div><div class="col-span-2 text-right">MA50 / RSI</div>`;
   } else if (activeSection === 'hedge') {
-    hdr.innerHTML = `
-      <div class="col-span-4">Ticker / Hedge</div>
-      <div class="col-span-3 text-right">Price / Chg</div>
-      <div class="col-span-2 text-right">Beta 1Y</div>
-      <div class="col-span-3 text-right">vs IHSG</div>
-    `;
+    hdr.innerHTML = `<div class="col-span-4">Ticker / Hedge</div><div class="col-span-3 text-right">Price / Chg</div><div class="col-span-2 text-right">Beta 1Y</div><div class="col-span-3 text-right">vs IHSG</div>`;
   }
 
   const container = document.getElementById('stock-list');
@@ -2055,25 +2376,10 @@ function renderStockList() {
     if (activeScreenerTab === 'all') {
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-5 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text truncate">${item.ticker}</div>
-            <div class="text-[9.5px] t-text-muted truncate">${item.crt_sig || [item.fvg, item.sweep].filter(Boolean).join(' · ') || screenerTF.toUpperCase()}</div>
-          </div>
-        </div>
-        <div class="col-span-3 text-right tabular-nums">
-          <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
-        <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums">
-          <div>${(item.tx_miliar || 0).toFixed(1)}B</div>
-          <div>${volBadge}</div>
-        </div>
-        <div class="col-span-2 text-right text-[10px] tabular-nums">
-          <div class="t-text-main">β ${betaStr}</div>
-          <div class="t-text-muted">R ${item.rsi14 ?? '-'}</div>
-        </div>
+        <div class="col-span-5 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text truncate">${item.ticker}</div><div class="text-[9.5px] t-text-muted truncate">${item.chart_pattern || item.crt_sig || [item.fvg, item.sweep].filter(Boolean).join(' · ') || screenerTF.toUpperCase()}</div></div></div>
+        <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
+        <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums"><div>${(item.tx_miliar || 0).toFixed(1)}B</div><div>${volBadge}</div></div>
+        <div class="col-span-2 text-right text-[10px] tabular-nums"><div class="t-text-main">β ${betaStr}</div><div class="t-text-muted">R ${item.rsi14 ?? '-'}</div></div>
       </div>`;
     }
 
@@ -2083,59 +2389,24 @@ function renderStockList() {
       else if (item.crt_status === 'POTENTIAL') badge = `<span class="text-[8.5px] font-bold px-1 rounded-xs" style="background:rgba(251,139,30,0.2);color:#fb8b1e">POT</span>`;
       else if (item.crt_status === 'CONFIRMED') badge = `<span class="text-[8.5px] font-bold px-1 rounded-xs" style="background:rgba(74,246,195,0.2);color:var(--bull)">CONF</span>`;
       const extraTag = item.mid50_reclaim ? ' · MID50 RECLAIM' : '';
-
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-4 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text flex items-center gap-1"><span>${item.ticker}</span>${badge}</div>
-            <div class="text-[9px] t-text-muted truncate">${(item.crt_sig || 'ACTIVE') + extraTag}</div>
-          </div>
-        </div>
-        <div class="col-span-3 text-right tabular-nums">
-          <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
-        <div class="col-span-3 text-right text-[9.5px] tabular-nums">
-          <div class="t-text-main">H: ${item.crth ? item.crth.toLocaleString('id-ID') : '-'}</div>
-          <div class="t-text-muted">L: ${item.crtl ? item.crtl.toLocaleString('id-ID') : '-'}</div>
-        </div>
-        <div class="col-span-2 text-right text-[10px] font-bold t-accent-text tabular-nums">
-          ${item.mid50 ? item.mid50.toLocaleString('id-ID') : '-'}
-        </div>
+        <div class="col-span-4 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text flex items-center gap-1"><span>${item.ticker}</span>${badge}</div><div class="text-[9px] t-text-muted truncate">${(item.crt_sig || 'ACTIVE') + extraTag}</div></div></div>
+        <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
+        <div class="col-span-3 text-right text-[9.5px] tabular-nums"><div class="t-text-main">H: ${item.crth ? item.crth.toLocaleString('id-ID') : '-'}</div><div class="t-text-muted">L: ${item.crtl ? item.crtl.toLocaleString('id-ID') : '-'}</div></div>
+        <div class="col-span-2 text-right text-[10px] font-bold t-accent-text tabular-nums">${item.mid50 ? item.mid50.toLocaleString('id-ID') : '-'}</div>
       </div>`;
     }
 
     if (activeSection === 'div') {
-      const divs = [
-        item.div_rsi ? `RSI:${item.div_rsi}` : '',
-        item.div_macd ? `MACD:${item.div_macd}` : '',
-        item.div_stoch ? `ST:${item.div_stoch}` : '',
-        item.div_obv ? `OBV:${item.div_obv}` : ''
-      ].filter(Boolean);
+      const divs = [item.div_rsi ? `RSI:${item.div_rsi}` : '', item.div_macd ? `MACD:${item.div_macd}` : '', item.div_stoch ? `ST:${item.div_stoch}` : '', item.div_obv ? `OBV:${item.div_obv}` : ''].filter(Boolean);
       const isBullDiv = divs.some(d => d.includes('BULL'));
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-4 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text">${item.ticker}</div>
-            <div class="text-[9px] font-semibold truncate" style="color:${isBullDiv ? 'var(--bull)' : 'var(--bear)'}">${divs[0] || '-'}</div>
-          </div>
-        </div>
-        <div class="col-span-3 text-right tabular-nums">
-          <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
-        <div class="col-span-3 text-right text-[9px] tabular-nums">
-          <div class="t-text-main truncate">${item.div_rsi || '-'}</div>
-          <div class="t-text-muted truncate">${item.div_macd || '-'}</div>
-        </div>
-        <div class="col-span-2 text-right text-[9px] tabular-nums">
-          <div class="t-text-main truncate">${item.div_stoch || '-'}</div>
-          <div class="t-text-muted truncate">${item.div_obv || '-'}</div>
-        </div>
+        <div class="col-span-4 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text">${item.ticker}</div><div class="text-[9px] font-semibold truncate" style="color:${isBullDiv ? 'var(--bull)' : 'var(--bear)'}">${divs[0] || '-'}</div></div></div>
+        <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
+        <div class="col-span-3 text-right text-[9px] tabular-nums"><div class="t-text-main truncate">${item.div_rsi || '-'}</div><div class="t-text-muted truncate">${item.div_macd || '-'}</div></div>
+        <div class="col-span-2 text-right text-[9px] tabular-nums"><div class="t-text-main truncate">${item.div_stoch || '-'}</div><div class="t-text-muted truncate">${item.div_obv || '-'}</div></div>
       </div>`;
     }
 
@@ -2143,17 +2414,8 @@ function renderStockList() {
       const structs = [item.sweep, item.fvg, item.ifvg, item.mss_choch, item.ob_tap, item.cisd].filter(Boolean);
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-5 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text">${item.ticker}</div>
-            <div class="text-[9px] t-blue-text font-semibold truncate">${structs.join(' · ') || '-'}</div>
-          </div>
-        </div>
-        <div class="col-span-3 text-right tabular-nums">
-          <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
+        <div class="col-span-5 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text">${item.ticker}</div><div class="text-[9px] t-blue-text font-semibold truncate">${structs.join(' · ') || '-'}</div></div></div>
+        <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
         <div class="col-span-2 text-right text-[10px] t-text-main tabular-nums">${(item.tx_miliar || 0).toFixed(1)}B</div>
         <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums">${volBadge}</div>
       </div>`;
@@ -2167,88 +2429,45 @@ function renderStockList() {
       if (item.acc_divergence) labels.push('ACC-DIV');
       if (item.breakout_high_rvol) labels.push('BO+RVOL');
       if (item.low_vol_pullback) labels.push('LOW-VOL PB');
-
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-4 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text">${item.ticker}</div>
-            <div class="text-[8.5px] font-bold truncate" style="color:${labels.length ? 'var(--bull)' : 'var(--text-muted)'}">${labels.join(' · ') || 'FLOW PROXY'}</div>
-          </div>
-        </div>
-        <div class="col-span-2 text-right tabular-nums">
-          <div class="text-[10px] font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[9.5px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
-        <div class="col-span-3 text-right text-[9.5px] tabular-nums">
-          <div class="t-text-main font-bold">${(item.tx_miliar || 0).toFixed(1)}B</div>
-          <div class="t-text-muted">Avg ${(item.avg_tx_miliar || 0).toFixed(1)}B</div>
-        </div>
-        <div class="col-span-3 text-right text-[9.5px] tabular-nums">
-          <div>${volBadge}</div>
-          <div class="font-bold" style="color:${flowCol}">Flow ${flow > 0 ? '+' : ''}${flow}</div>
-        </div>
+        <div class="col-span-4 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text">${item.ticker}</div><div class="text-[8.5px] font-bold truncate" style="color:${labels.length ? 'var(--bull)' : 'var(--text-muted)'}">${labels.join(' · ') || 'FLOW PROXY'}</div></div></div>
+        <div class="col-span-2 text-right tabular-nums"><div class="text-[10px] font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[9.5px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
+        <div class="col-span-3 text-right text-[9.5px] tabular-nums"><div class="t-text-main font-bold">${(item.tx_miliar || 0).toFixed(1)}B</div><div class="t-text-muted">Avg ${(item.avg_tx_miliar || 0).toFixed(1)}B</div></div>
+        <div class="col-span-3 text-right text-[9.5px] tabular-nums"><div>${volBadge}</div><div class="font-bold" style="color:${flowCol}">Flow ${flow > 0 ? '+' : ''}${flow}</div></div>
       </div>`;
     }
 
     if (activeSection === 'trend') {
       const tags = [];
+      if (item.chart_pattern) tags.push(item.chart_pattern);
       if (item.perfect_alignment) tags.push('PERFECT MA');
       if (item.golden_cross) tags.push('GOLDEN X');
       if (item.pullback_ma20_ema21) tags.push('PB MA20/21');
       if (item.oversold_uptrend) tags.push('OS UPTREND');
-
       return `
       <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-        <div class="col-span-4 flex items-center min-w-0">
-          ${pinBtn}
-          <div class="min-w-0">
-            <div class="font-bold text-xs t-accent-text">${item.ticker}</div>
-            <div class="text-[8.5px] font-semibold t-text-muted truncate">${tags.join(' · ') || 'TREND'}</div>
-          </div>
-        </div>
-        <div class="col-span-3 text-right tabular-nums">
-          <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-          <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-        </div>
-        <div class="col-span-3 text-right text-[9.5px] tabular-nums">
-          <div class="t-text-main">${item.ma20 ? item.ma20.toLocaleString('id-ID') : '-'}</div>
-          <div class="t-text-muted">${item.ema21 ? item.ema21.toLocaleString('id-ID') : '-'}</div>
-        </div>
-        <div class="col-span-2 text-right text-[9.5px] tabular-nums">
-          <div class="t-text-main">${item.ma50 ? item.ma50.toLocaleString('id-ID') : '-'}</div>
-          <div class="t-text-muted">RSI ${item.rsi14 ?? '-'}</div>
-        </div>
+        <div class="col-span-5 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text">${item.ticker}</div><div class="text-[8.5px] font-semibold text-cyan-400 truncate">${tags.join(' · ') || 'TREND'}</div></div></div>
+        <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
+        <div class="col-span-2 text-right text-[9.5px] tabular-nums"><div class="t-text-main">${item.ma20 ? item.ma20.toLocaleString('id-ID') : '-'}</div></div>
+        <div class="col-span-2 text-right text-[9.5px] tabular-nums"><div class="t-text-main">${item.ma50 ? item.ma50.toLocaleString('id-ID') : '-'}</div><div class="t-text-muted">R ${item.rsi14 ?? '-'}</div></div>
       </div>`;
     }
 
-    // Section 6: HEDGE / BETA
     const rel = item.rel_ihsg ?? 0;
     const relCol = rel >= 0 ? 'var(--bull)' : 'var(--bear)';
     return `
     <div onclick="${onSelectRow}" class="grid grid-cols-12 items-center px-3 py-2 cursor-pointer t-row ${sel ? 't-row-active' : ''}">
-      <div class="col-span-4 flex items-center min-w-0">
-        ${pinBtn}
-        <div class="min-w-0">
-          <div class="font-bold text-xs t-accent-text">${item.ticker}</div>
-          <div class="text-[9px] t-text-muted truncate">${(item.beta !== null && item.beta < 0) ? 'NEG BETA HEDGE' : 'DEFENSIVE'}</div>
-        </div>
-      </div>
-      <div class="col-span-3 text-right tabular-nums">
-        <div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div>
-        <div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div>
-      </div>
+      <div class="col-span-4 flex items-center min-w-0">${pinBtn}<div class="min-w-0"><div class="font-bold text-xs t-accent-text">${item.ticker}</div><div class="text-[9px] t-text-muted truncate">${(item.beta !== null && item.beta < 0) ? 'NEG BETA HEDGE' : 'DEFENSIVE'}</div></div></div>
+      <div class="col-span-3 text-right tabular-nums"><div class="text-xs font-bold t-text-main">${item.close.toLocaleString('id-ID')}</div><div class="text-[10px] font-semibold" style="color:${chgCol}">${sign}${item.change_pct}%</div></div>
       <div class="col-span-2 text-right text-xs font-bold t-text-main tabular-nums">${betaStr}</div>
-      <div class="col-span-3 text-right text-[10px] font-bold tabular-nums" style="color:${relCol}">
-        ${rel > 0 ? '+' : ''}${rel.toFixed(2)}%
-      </div>
+      <div class="col-span-3 text-right text-[10px] font-bold tabular-nums" style="color:${relCol}">${rel > 0 ? '+' : ''}${rel.toFixed(2)}%</div>
     </div>`;
   }).join('');
 }
 
 // ==========================================
-// 9. KEYBOARD NAVIGATION & INIT
+// 10. KEYBOARD NAVIGATION & INIT
 // ==========================================
 document.getElementById('top-ticker-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
