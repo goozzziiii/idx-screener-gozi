@@ -640,27 +640,37 @@
     }, 500);
   }
 
-  function syncTimeframeButtons() {
-    const activeTf = (
-      (typeof currentTF !== "undefined" && currentTF) ||
-      (typeof panes !== "undefined" && panes[0]?.tf) ||
-      "1d"
-    ).toLowerCase();
+function syncTimeframeButtons() {
+    // 1. Ambil timeframe aktif dari badge pane di chart (misal badge "1W" di samping BBCA)
+    let activeTf = "";
+    const paneBadges = document.querySelectorAll(".pane-tf, .tf-badge, [class*='pane'] span, [class*='header'] span");
+    for (const el of paneBadges) {
+      const val = el.textContent.trim().toLowerCase();
+      if (val === "1d" || val === "1w" || val === "1m") {
+        activeTf = val;
+        break;
+      }
+    }
 
+    // 2. Fallback ke variabel global jika ada
+    if (!activeTf) {
+      activeTf = (
+        (typeof currentTF !== "undefined" && currentTF) ||
+        (typeof activeTF !== "undefined" && activeTF) ||
+        (typeof panes !== "undefined" && panes[0]?.tf) ||
+        "1d"
+      ).toLowerCase();
+    }
+
+    // 3. Sinkronkan warna highlight tombol 1D / 1W / 1M
     document.querySelectorAll("button").forEach((btn) => {
       const txt = btn.textContent.trim().toLowerCase();
       if (txt === "1d" || txt === "1w" || txt === "1m") {
-        if (txt === activeTf) {
-          btn.classList.add("active");
-          btn.style.background = "#fb8b1e";
-          btn.style.color = "#000000";
-          btn.style.fontWeight = "bold";
-        } else {
-          btn.classList.remove("active");
-          btn.style.background = "";
-          btn.style.color = "";
-          btn.style.fontWeight = "";
-        }
+        const isMatch = txt === activeTf;
+        btn.classList.toggle("active", isMatch);
+        btn.style.background = isMatch ? "#fb8b1e" : "";
+        btn.style.color = isMatch ? "#000000" : "";
+        btn.style.fontWeight = isMatch ? "bold" : "";
       }
     });
   }
