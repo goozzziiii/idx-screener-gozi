@@ -2315,13 +2315,35 @@ function saveIndSettingsModal(shouldClose = true) {
 // 7. LOAD DATA & RECOMPUTE ALL INDICATORS
 // ==========================================
 async function fetchJsonWithFallback(relPath) {
-  const urls = [
-    `${relPath}?t=${Date.now()}`,
-    `https://goozzziiii.github.io/idx-screener-gozi/${relPath}?t=${Date.now()}`,
-    `https://raw.githubusercontent.com/goozzziiii/idx-screener-gozi/main/${relPath}?t=${Date.now()}`
-  ];
-  for (const u of urls) {
-    try { const res = await fetch(u); if (res.ok) return await res.json(); } catch (_) {}
+  const clean = String(relPath || '').replace(/^\/+/, '');
+  const withData = clean.startsWith('data/') ? clean : `data/${clean}`;
+  const ghToken = localStorage.getItem('gozi_gh_pat') || '';
+
+  // 1. Coba dari server/worker yang sama dulu
+  for (const p of [`/${withData}`, `/${clean}`]) {
+    try {
+      const res = await fetch(`${p}?t=${Date.now()}`);
+      if (res.ok) return await res.json();
+    } catch (_) {}
+  }
+
+  // 2. Coba GitHub Raw (kalau repo Public)
+  try {
+    const res = await fetch(`https://raw.githubusercontent.com/goozzziiii/idx-screener-gozi/main/${withData}?t=${Date.now()}`);
+    if (res.ok) return await res.json();
+  } catch (_) {}
+
+  // 3. Coba GitHub API (kalau repo Private + token tersimpan di browser)
+  if (ghToken) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/goozzziiii/idx-screener-gozi/contents/${withData}?ref=main`, {
+        headers: {
+          'Authorization': `Bearer ${ghToken}`,
+          'Accept': 'application/vnd.github.raw+json'
+        }
+      });
+      if (res.ok) return await res.json();
+    } catch (_) {}
   }
   return null;
 }
