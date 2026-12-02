@@ -1,8 +1,8 @@
 /* ==========================================================================
-   GOZI TERMINAL - DEEP AUTO-HARMONIC & DUAL-PRZ ENGINE (ATR ZIGZAG + LIFECYCLE)
+   GOZI TERMINAL - CLEAN & DEEP AUTO-HARMONIC ENGINE (SINGLE-SOURCE RENDERER)
    ========================================================================== */
 (function () {
-  const STORAGE_KEY = "gozi_custom_harmonic_cfg_v3";
+  const STORAGE_KEY = "gozi_custom_harmonic_cfg_v4";
 
   const defaultSettings = {
     bullColor: "#4af6c3",
@@ -12,7 +12,7 @@
     crabFiboColor: "#f59e0b",
     latestOnly: true,
     minScore: 75,
-    swingStrength: 3, // Jumlah bar kiri-kanan untuk swing valid (2=sensitif, 3=normal, 4=major)
+    swingStrength: 3,
   };
 
   let customSettings = { ...defaultSettings };
@@ -52,7 +52,6 @@
     return Math.round(Math.round(price / tick) * tick * 100) / 100;
   }
 
-  // Hitung ATR(14) untuk filter noise swing struktural
   function computeATR(candles, period = 14) {
     const atr = new Array(candles.length).fill(0);
     if (!candles.length) return atr;
@@ -72,7 +71,6 @@
     return atr;
   }
 
-  // Ekstraksi ZigZag Swing High/Low berbasis N-Bar Pivot + Minimum ATR Swing Filter
   function extractStructuralPivots(sub, strength) {
     const n = sub.length;
     const atr = computeATR(sub, 14);
@@ -93,7 +91,6 @@
       if (isLow) raw.push({ kind: "L", idx: i, time: sub[i].time, price: l });
     }
 
-    // Gabungkan pivot berurutan yang searah & saring swing mikro < 0.85 ATR
     const pivots = [];
     for (const p of raw) {
       if (!pivots.length) {
@@ -107,7 +104,7 @@
         }
       } else {
         const move = Math.abs(p.price - last.price);
-        const minMove = (atr[p.idx] || 0) * 0.85;
+        const minMove = (atr[p.idx] || 0) * 0.9;
         if (move >= minMove || p.idx - last.idx >= strength + 2) {
           pivots.push(p);
         }
@@ -116,18 +113,15 @@
     return pivots;
   }
 
-  // Hitung skor presisi (0-100) dari deviasi rasio aktual vs target Fibonacci ideal
   function calcHarmonicScore(pairs) {
-    // pairs: [ [actual, ideal, tolerance], ... ]
     let totalPenalty = 0;
     for (const [actual, ideal, tol] of pairs) {
       const err = Math.abs(actual - ideal) / tol;
-      totalPenalty += Math.min(1, err) * (28 / pairs.length);
+      totalPenalty += Math.min(1, err) * (26 / pairs.length);
     }
-    return Math.max(65, Math.min(99, Math.round(100 - totalPenalty)));
+    return Math.max(70, Math.min(99, Math.round(100 - totalPenalty)));
   }
 
-  // Deep Client-Side Harmonic Engine
   function computeClientCustomHarmonics(candles) {
     if (!Array.isArray(candles) || candles.length < 30) return [];
     const sub = candles.slice(-280);
@@ -143,7 +137,6 @@
 
     for (let i = Math.max(0, pivots.length - 14); i < pivots.length - 3; i++) {
       const [X, A, B, C] = pivots.slice(i, i + 4);
-      // C tidak boleh terlalu basi (> 40 bar dari candle terakhir) & durasi X->C minimal 6 bar
       if (n - 1 - C.idx > 40 || C.idx - X.idx < 6) continue;
 
       const isBull = X.kind === "L" && A.kind === "H" && B.kind === "L" && C.kind === "H";
@@ -170,7 +163,6 @@
       let score = 75;
       const prz_list = [];
 
-      // 1. SHARK (AB = 1.13–1.618 XA, BC = 1.618–2.24 AB, XC = 0.886–1.13 XA)
       if (ab_xa >= 1.1 && ab_xa <= 1.65 && xc_xa >= 0.85 && xc_xa <= 1.15) {
         type = "SHARK";
         name = "Shark";
@@ -181,14 +173,12 @@
         const d1 = snapIdxTick(A.price - sign * 0.886 * xa);
         const d2 = snapIdxTick(A.price - sign * 1.13 * xa);
         prz_list.push({
-          label: "PRZ SHARK (0.886-1.13)",
+          label: "PRZ SHARK",
           low: Math.min(d1, d2),
           high: Math.max(d1, d2),
           center: snapIdxTick((d1 + d2) / 2),
         });
-      }
-      // 2. CYPHER (AB = 0.382–0.618 XA, C melampaui A: XC = 1.13–1.414 XA, D = 0.786 XC)
-      else if (
+      } else if (
         ab_xa >= 0.36 &&
         ab_xa <= 0.65 &&
         ((isBull && C.price > A.price) || (!isBull && C.price < A.price)) &&
@@ -202,10 +192,8 @@
           [xc_xa, 1.272, 0.18],
         ]);
         const d = snapIdxTick(C.price - sign * 0.786 * xc);
-        prz_list.push({ label: "PRZ CYPHER (0.786 XC)", low: d, high: d, center: d });
-      }
-      // 3. STANDARD XABCD (B tidak tembus X, C tidak tembus A, BC = 0.382–0.886 AB)
-      else {
+        prz_list.push({ label: "PRZ CYPHER (0.786)", low: d, high: d, center: d });
+      } else {
         const bOk = isBull ? B.price > X.price : B.price < X.price;
         const cOk = isBull ? C.price < A.price : C.price > A.price;
         if (!bOk || !cOk || bc_ab < 0.38 || bc_ab > 0.886) continue;
@@ -220,7 +208,7 @@
           const dBat = snapIdxTick(A.price - sign * 0.886 * xa);
           const dCrab = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({
-            ratio: "1.272 XA (Crab)",
+            ratio: "1.272 XA",
             price: snapIdxTick(A.price - sign * 1.272 * xa),
             style: "thin_crab",
           });
@@ -246,7 +234,7 @@
           const d2 = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({ ratio: "1.272 XA", price: d1, style: "thin" });
           prz_list.push({
-            label: "PRZ BUTTERFLY (1.272-1.618)",
+            label: "PRZ BUTTERFLY",
             low: Math.min(d1, d2),
             high: Math.max(d1, d2),
             center: snapIdxTick((d1 + d2) / 2),
@@ -260,7 +248,7 @@
           ]);
           const d = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({
-            ratio: "1.272 XA (Crab)",
+            ratio: "1.272 XA",
             price: snapIdxTick(A.price - sign * 1.272 * xa),
             style: "thin_crab",
           });
@@ -272,19 +260,16 @@
 
       if (score < (Number(customSettings.minScore) || 70)) continue;
 
-      // Lifecycle & Invalidation Check setelah titik C
       const afterC = sub.slice(C.idx + 1);
       const deepestPrz = prz_list[prz_list.length - 1].center;
       const primaryPrz = prz_list[0].center;
       const slLimit = deepestPrz - sign * 0.22 * xa;
 
-      // Cek apakah pola sudah gagal total (menembus SL jauh di luar PRZ terjauh)
       const invalidated = isBull
         ? afterC.some((bar) => bar.close < slLimit)
         : afterC.some((bar) => bar.close > slLimit);
       if (invalidated) continue;
 
-      // Cek apakah titik C sendiri sudah ditembus mundur sebelum menyentuh PRZ
       const cViolatedBeforePrz = isBull
         ? afterC.some((bar) => bar.close > C.price)
         : afterC.some((bar) => bar.close < C.price);
@@ -304,7 +289,6 @@
       const tp3 = snapIdxTick(primaryPrz + sign * 0.75 * legCd);
       const tp4 = snapIdxTick(C.price);
 
-      // Tentukan status siklus hidup pola secara akurat
       let lifecycleState = "FORMING";
       if (touchedPrz) {
         const hitTp2 = isBull ? lastClose >= tp2 : lastClose <= tp2;
@@ -344,10 +328,7 @@
       });
     }
 
-    if (customSettings.latestOnly) {
-      return out.slice(-1);
-    }
-    return out.slice(-3);
+    return customSettings.latestOnly ? out.slice(-1) : out.slice(-2);
   }
 
   window.computeClientHarmonics = function (candles) {
@@ -362,8 +343,36 @@
     return el;
   }
 
-  // SVG Native Renderer dengan Anti-Collision Label Offset
-  let renderBatchCounter = 0;
+  // Helper label dengan pill background gelap agar tulisan selalu terbaca tajam
+  function createPillLabel(x, y, text, textColor, borderColor) {
+    const g = createSvgEl("g", {});
+    const approxW = text.length * 6.1 + 8;
+    g.appendChild(
+      createSvgEl("rect", {
+        x: x,
+        y: y - 10,
+        width: approxW,
+        height: 13,
+        rx: 2,
+        fill: "rgba(11, 15, 22, 0.88)",
+        stroke: borderColor || "rgba(255,255,255,0.12)",
+        "stroke-width": 0.7,
+      })
+    );
+    const t = createSvgEl("text", {
+      x: x + 4,
+      y: y,
+      fill: textColor,
+      "font-family": "monospace",
+      "font-size": 10,
+      "font-weight": "bold",
+    });
+    t.textContent = text;
+    g.appendChild(t);
+    return g;
+  }
+
+  // SVG Native Renderer dengan Anti-Collision Layout
   window.drawCustomHarmonicExtras = function (targetSvgOrCtx, hm, pts, timeToLogicalIdx, mainChart, candleSeries) {
     const svg =
       targetSvgOrCtx && typeof targetSvgOrCtx.appendChild === "function"
@@ -372,22 +381,36 @@
 
     if (!svg || !hm || !Array.isArray(pts) || pts.length < 4 || !candleSeries) return;
 
-    // Reset counter setiap siklus render baru
-    const existingCount = svg.querySelectorAll(".custom-harmonic-extras").length;
-    renderBatchCounter = existingCount;
+    // Bersihkan PRZ bawaan index.html yang dobel di dalam SVG agar tidak bertumpuk
+    svg.querySelectorAll("rect").forEach((r) => {
+      if (!r.closest(".custom-harmonic-extras")) {
+        const stroke = (r.getAttribute("stroke") || "").toLowerCase();
+        if (stroke.includes("fb8b1e") || stroke.includes("f59e0b") || stroke.includes("orange")) {
+          r.style.display = "none";
+        }
+      }
+    });
+    svg.querySelectorAll("text").forEach((t) => {
+      if (!t.closest(".custom-harmonic-extras")) {
+        const txt = t.textContent || "";
+        if (txt.startsWith("PRZ ") || txt.startsWith("SL ")) {
+          t.style.display = "none";
+        }
+      }
+    });
 
+    const batchIdx = svg.querySelectorAll(".custom-harmonic-extras").length;
     const isBull = hm.direction === "BULLISH";
     const mainCol = isBull ? customSettings.bullColor : customSettings.bearColor;
     const przCol = customSettings.przColor;
     const xStart = pts[0].x;
     const xC = pts[pts.length - 2].x;
     const xLast = pts[pts.length - 1].x;
-    // Geser kolom label ke kanan jika ada >1 pola supaya teks TP & Fibo tidak bertabrakan
-    const xEnd = xLast + 65 + renderBatchCounter * 115;
+    const xEnd = xLast + 45 + batchIdx * 125;
 
     const grp = createSvgEl("g", { class: "custom-harmonic-extras" });
 
-    // 1. Garis Fibo Tipis (0.618 XA & 1.272 XA khusus Crab)
+    // 1. Garis Fibo Tipis (label ditaruh di KIRI garis supaya tidak tabrakan dengan TP di kanan)
     (hm.fibo_guides || []).forEach((fg) => {
       const yF = candleSeries.priceToCoordinate(fg.price);
       if (yF === null || yF === undefined || Number.isNaN(yF)) return;
@@ -397,27 +420,21 @@
         createSvgEl("line", {
           x1: xStart,
           y1: yF,
-          x2: xEnd,
+          x2: xLast + 15,
           y2: yF,
           stroke: strokeCol,
           "stroke-width": 1,
           "stroke-dasharray": "3 4",
-          opacity: 0.75,
+          opacity: 0.7,
         })
       );
 
-      const txt = createSvgEl("text", {
-        x: xEnd + 4,
-        y: yF + 3,
-        fill: strokeCol,
-        "font-family": "monospace",
-        "font-size": 10,
-      });
-      txt.textContent = `${fg.ratio} (${fg.price})`;
-      grp.appendChild(txt);
+      grp.appendChild(
+        createPillLabel(xStart, yF - 3, `${fg.ratio} (${fg.price})`, strokeCol, "transparent")
+      );
     });
 
-    // 2. Dual PRZ Zones (Bat 0.886 + Crab 1.618)
+    // 2. Dual PRZ Zones (Bat 0.886 + Crab 1.618) dengan Pill Badge rapi
     const przList =
       Array.isArray(hm.prz_list) && hm.prz_list.length ? hm.prz_list : hm.prz ? [hm.prz] : [];
 
@@ -426,9 +443,9 @@
       const yBot = candleSeries.priceToCoordinate(z.low);
       if (yTop === null || yBot === null || Number.isNaN(yTop) || Number.isNaN(yBot)) return;
 
-      const boxH = Math.max(6, Math.abs(yBot - yTop));
-      const topY = Math.min(yTop, yBot) - (Math.abs(yBot - yTop) < 6 ? 3 : 0);
-      const boxW = Math.max(24, xEnd - xC);
+      const boxH = Math.max(8, Math.abs(yBot - yTop));
+      const topY = Math.min(yTop, yBot) - (Math.abs(yBot - yTop) < 8 ? 4 : 0);
+      const boxW = Math.max(30, xLast + 25 - xC);
 
       grp.appendChild(
         createSvgEl("rect", {
@@ -438,7 +455,7 @@
           height: boxH,
           fill: idx === 0 ? "rgba(251, 139, 30, 0.16)" : "rgba(245, 158, 11, 0.12)",
           stroke: przCol,
-          "stroke-width": 1,
+          "stroke-width": 1.1,
           "stroke-dasharray": hm.b_broken ? "none" : "4 3",
           rx: 2,
         })
@@ -453,19 +470,18 @@
           ? "B BROKEN"
           : "WAIT B";
 
-      const lbl = createSvgEl("text", {
-        x: xC + 4,
-        y: topY - 4,
-        fill: przCol,
-        "font-family": "monospace",
-        "font-size": 10,
-        "font-weight": "bold",
-      });
-      lbl.textContent = `${z.label}: ${z.center} [${statusTag}]`;
-      grp.appendChild(lbl);
+      grp.appendChild(
+        createPillLabel(
+          xC + 4,
+          topY - 3,
+          `${z.label}: ${z.center} [${statusTag}]`,
+          przCol,
+          "rgba(251, 139, 30, 0.45)"
+        )
+      );
     });
 
-    // 3. Target TP berbasis Leg C (25%, 50%, 75%, 100%)
+    // 3. Target TP berbasis Leg C (25%, 50%, 75%, 100%) di kolom kanan
     if (hm.levels) {
       const tps = [
         { key: "tp1", pct: "25%" },
@@ -488,19 +504,13 @@
             stroke: mainCol,
             "stroke-width": 1,
             "stroke-dasharray": "2 3",
-            opacity: 0.88,
+            opacity: 0.85,
           })
         );
 
-        const tpTxt = createSvgEl("text", {
-          x: xEnd + 4,
-          y: yT + 3,
-          fill: mainCol,
-          "font-family": "monospace",
-          "font-size": 10,
-        });
-        tpTxt.textContent = `TP ${t.pct}: ${val}`;
-        grp.appendChild(tpTxt);
+        grp.appendChild(
+          createPillLabel(xEnd + 4, yT + 3, `TP ${t.pct}: ${val}`, mainCol, "rgba(255,255,255,0.1)")
+        );
       });
     }
 
@@ -508,43 +518,44 @@
   };
 
   // AUTO-PATCHER:
-  // 1) Fix `ReferenceError: ctx` -> `autoSvg`
-  // 2) Filter data harmonic dari JSON agar ikut mematuhi centang "1 Terakhir" & Min Score
+  // Memastikan `renderAutoAndDivergenceOverlays` memakai engine baru & selalu menyaring 1 Terakhir
   function patchIndexHarmonicCall() {
     if (typeof window.renderAutoAndDivergenceOverlays !== "function") return;
     let src = window.renderAutoAndDivergenceOverlays.toString();
-    let changed = false;
+    if (src.includes("__goziResolveHarmonics")) return;
 
-    if (src.includes("drawCustomHarmonicExtras(ctx,")) {
-      src = src.replace(/drawCustomHarmonicExtras\(\s*ctx\s*,/g, "drawCustomHarmonicExtras(autoSvg,");
-      changed = true;
-    }
+    window.__goziResolveHarmonics = function (jsonHarmonics, candles) {
+      // Selalu prioritaskan engine client terbaru agar score & dual-PRZ terhitung konsisten
+      let list =
+        Array.isArray(candles) && candles.length >= 30
+          ? computeClientCustomHarmonics(candles)
+          : Array.isArray(jsonHarmonics)
+          ? jsonHarmonics.map((h) => ({ ...h, score: h.score ?? 82 }))
+          : [];
 
-    if (!src.includes("__goziFilterHarmonics") && src.includes("harmonics")) {
-      window.__goziFilterHarmonics = function (arr) {
-        if (!Array.isArray(arr)) return arr;
-        const minSc = Number(customSettings.minScore) || 70;
-        const filtered = arr.filter((h) => (h.score ?? 80) >= minSc);
-        return customSettings.latestOnly ? filtered.slice(-1) : filtered;
-      };
-      src = src.replace(
-        /(const\s+harmonics\s*=\s*)([^;]+);/,
-        "$1window.__goziFilterHarmonics($2);"
-      );
-      changed = true;
-    }
-
-    if (changed) {
-      try {
-        window.renderAutoAndDivergenceOverlays = new Function("return (" + src + ")")();
-        triggerOverlayRedraw();
-      } catch (err) {
-        console.warn("[Gozi Harmonic] Gagal auto-patch:", err);
+      if (customSettings.latestOnly && list.length > 1) {
+        list = list.slice(-1);
       }
+      return list;
+    };
+
+    src = src.replace(/drawCustomHarmonicExtras\(\s*ctx\s*,/g, "drawCustomHarmonicExtras(autoSvg,");
+
+    // Ganti sumber array harmonics di dalam renderAutoAndDivergenceOverlays
+    src = src.replace(
+      /(const|let|var)\s+harmonics\s*=\s*[^;]+;/,
+      "$1 harmonics = window.__goziResolveHarmonics(typeof chartData !== 'undefined' ? chartData?.harmonics : null, typeof candles !== 'undefined' ? candles : (typeof currentCandles !== 'undefined' ? currentCandles : []));"
+    );
+
+    try {
+      window.renderAutoAndDivergenceOverlays = new Function("return (" + src + ")")();
+      triggerOverlayRedraw();
+    } catch (err) {
+      console.warn("[Gozi Harmonic] Auto-patch fallback:", err);
     }
   }
 
-  // UI Floating Widget: Checkbox "1 Terakhir", Swing Depth, Min Score & Color Picker
+  // UI Floating Widget
   function injectHarmonicColorWidget() {
     if (document.getElementById("gozi-harmonic-palette")) return;
     const box = document.createElement("div");
@@ -629,7 +640,6 @@
     }, 500);
   }
 
-  // Sinkronisasi otomatis highlight tombol timeframe (1D / 1W / 1M) dengan pane aktif
   function syncTimeframeButtons() {
     const activeTf = (
       (typeof currentTF !== "undefined" && currentTF) ||
