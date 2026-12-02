@@ -2556,19 +2556,20 @@ function renderAutoAndDivergenceOverlays() {
     const hmCfg = indConfig.autoHarmonic;
     let harmonics = Array.isArray(currentChartData.auto_harmonics) ? currentChartData.auto_harmonics : null;
     if (!harmonics || !harmonics.length) harmonics = computeClientHarmonics(currentChartData.candles, hmCfg.fibTol || 0.03, hmCfg.minScore || 60);
-    else harmonics = harmonics.filter(h => (h.score || 0) >= (hmCfg.minScore || 60));
+    else harmonics = harmonics.filter(h => h.score === undefined || (h.score || 0) >= (hmCfg.minScore || 60));
 
     harmonics.forEach(hm => {
       const isBull = hm.direction === 'BULLISH';
       const col = isBull ? (hmCfg.bullColor || '#4af6c3') : (hmCfg.bearColor || '#ff433d');
       const przCol = hmCfg.przColor || '#fb8b1e';
       const pts = (hm.pivot_seq || []).map(p => {
-        const idx = timeToLogicalIdx(p.time);
+      const idx = timeToLogicalIdx(p.time);
         if (idx === null) return null;
         const x = mainChart.timeScale().logicalToCoordinate(idx);
         const y = candleSeries.priceToCoordinate(p.price);
         return (x !== null && y !== null) ? { ...p, x, y } : null;
       }).filter(Boolean);
+      if (typeof drawCustomHarmonicExtras === 'function') drawCustomHarmonicExtras(ctx, hm, pts, timeToLogicalIdx, mainChart, candleSeries);
 
       if (pts.length >= 5) {
         const [p0, p1, p2, p3, p4] = pts;
@@ -4133,5 +4134,6 @@ async function bootstrapTerminal() {
 }
 bootstrapTerminal();
 </script>
+<script src="harmonic-custom.js"></script>
 </body>
 </html>
