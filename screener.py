@@ -144,10 +144,10 @@ def get_ihsg_benchmark():
             c_prev = float(close_s.iloc[-2])
             ihsg_chg = round(((c_now - c_prev) / c_prev) * 100, 2) if c_prev != 0 else 0.0
             print(f"Data IHSG (^JKSE) berhasil dimuat ({len(ret)} return harian, last={ihsg_chg:+}%).")
-            return ret, ihsg_chg
+            return ret, ihsg_chg, round(c_now, 2)
     except Exception as e:
         print(f"Gagal memuat data IHSG untuk Beta: {e}")
-    return None, 0.0
+    return None, 0.0, 0.0
 
 
 def calculate_beta(df_daily, ihsg_ret):
@@ -247,6 +247,20 @@ def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=1
         "vol_ratio": vol_ratio,
         "beta": beta_val,
         **ind_summary,
+        "outperform_ihsg": outperforming_ihsg,
+        "tx_value_m": tx_val_miliar,
+        "crt": ind_summary.get("crt_sig", ""),
+        "crt_50_reclaim": bool(ind_summary.get("mid50_reclaim")),
+        "rsi_div": ind_summary.get("div_rsi", ""),
+        "macd_div": ind_summary.get("div_macd", ""),
+        "stoch_div": ind_summary.get("div_stoch", ""),
+        "obv_div": ind_summary.get("div_obv", ""),
+        "acc_div": bool(ind_summary.get("acc_divergence")),
+        "breakout_rvol": bool(ind_summary.get("breakout_high_rvol")),
+        "pattern_name": ind_summary.get("chart_pattern", ""),
+        "perfect_ma": bool(ind_summary.get("perfect_alignment")),
+        "pb_ma20": bool(ind_summary.get("pullback_ma20_ema21")),
+        "os_uptrend": bool(ind_summary.get("oversold_uptrend")),
     }
 
     return chart_data, summary
@@ -476,7 +490,7 @@ def build_multi_tf_screener(results):
 
 def run_screener():
     all_tickers = get_all_idx_tickers()
-    ihsg_ret, ihsg_chg = get_ihsg_benchmark()
+    ihsg_ret, ihsg_chg, ihsg_close = get_ihsg_benchmark()
 
     results = {
         "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S WIB"),
@@ -622,6 +636,17 @@ def run_screener():
             "up": up_cnt,
             "down": down_cnt,
             "flat": flat_cnt,
+            "above_ma20_pct": abv_20,
+            "above_ma50_pct": abv_50,
+            "bear_crt_count": bear_crt_cnt,
+        }
+    
+        results["1d"]["market_breadth"] = {
+            "ihsg_close": ihsg_close,
+            "ihsg_chg": ihsg_chg,
+            "adv": up_cnt,
+            "dec": down_cnt,
+            "unch": flat_cnt,
             "above_ma20_pct": abv_20,
             "above_ma50_pct": abv_50,
             "bear_crt_count": bear_crt_cnt,
