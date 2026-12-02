@@ -240,7 +240,6 @@
     });
     document.getElementById("hm-col-fibo").addEventListener("input", (e) => {
       customColors.fiboColor = e.target.value;
-      saveColors.bullColor;
       saveColors();
     });
     document.getElementById("hm-col-reset").addEventListener("click", () => {
@@ -345,4 +344,32 @@
   } else {
     injectHarmonicColorWidget();
   }
+   
+// Sinkronisasi otomatis highlight tombol timeframe (1D / 1W / 1M) dengan pane aktif
+  function syncTimeframeButtons() {
+    const activeTf = (
+      (typeof currentTF !== "undefined" && currentTF) ||
+      (typeof panes !== "undefined" && panes[0]?.tf) ||
+      "1d"
+    ).toLowerCase();
+
+    document.querySelectorAll("button").forEach((btn) => {
+      const txt = btn.textContent.trim().toLowerCase();
+      if (txt === "1d" || txt === "1w" || txt === "1m") {
+        if (txt === activeTf) {
+          btn.classList.add("active");
+          btn.style.background = "#fb8b1e";
+          btn.style.color = "#000000";
+          btn.style.fontWeight = "bold";
+        } else {
+          btn.classList.remove("active");
+          btn.style.background = "";
+          btn.style.color = "";
+          btn.style.fontWeight = "";
+        }
+      }
+    });
+  }
+
+  setInterval(syncTimeframeButtons, 300);
 })();
