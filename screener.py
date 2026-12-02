@@ -346,6 +346,134 @@ def _compute_rrg_from_baskets(raw_panel, ihsg_weekly, baskets_dict):
     return rrg_list
 
 
+def build_multi_tf_screener(results):
+    """Mengonversi results['1d'/'1w'/'1m']['all_data'] ke format data/screener_multi_tf.json untuk UI baru."""
+    tf_map = {"1d": "1D", "1w": "1W", "1m": "1M"}
+    multi_tf_out = {}
+
+    for src_tf, dst_tf in tf_map.items():
+        all_data = results.get(src_tf, {}).get("all_data", {})
+        buckets = {
+            "crt_bull": [],
+            "crt_bear": [],
+            "div_bull": [],
+            "div_bear": [],
+            "smc_fvg": [],
+            "smc_ob": [],
+            "smc_choch": [],
+            "smc_bos": [],
+            "patterns": [],
+            "volume": [],
+            "negative_beta": [],
+        }
+
+        for ticker, item in all_data.items():
+            base_row = {
+                "ticker": ticker,
+                "price": item.get("close", 0),
+                "change_pct": item.get("change_pct", 0.0),
+                "tx_value_m": item.get("tx_miliar", 0.0),
+                "vol_ratio": item.get("vol_ratio", 1.0),
+                "tf": dst_tf,
+            }
+
+            # 1. CRT
+            if item.get("crt_bull"):
+                buckets["crt_bull"].append({
+                    **base_row,
+                    "status": item.get("crt_status", "CONFIRMED"),
+                    "mid50_reclaim": bool(item.get("mid50_reclaim")),
+                    "signals": [s for s in [item.get("crt_sig"), "Reclaim 50%" if item.get("mid50_reclaim") else ""] if s],
+                })
+            if item.get("crt_bear"):
+                buckets["crt_bear"].append({
+                    **base_row,
+                    "status": item.get("crt_status", "CONFIRMED"),
+                    "mid50_reclaim": bool(item.get("mid50_reclaim")),
+                    "signals": [s for s in [item.get("crt_sig"), "Reclaim 50%" if item.get("mid50_reclaim") else ""] if s],
+                })
+
+            # 2. DIVERGENCE (RSI, StochRSI, MACD, OBV)
+            bull_divs, bear_divs = [], []
+            for ind_label, key in [("RSI", "div_rsi"), ("STOCH", "div_stoch"), ("MACD", "div_macd"), ("OBV", "div_obv")]:
+                val = item.get(key, "")
+                if "BULL" in val:
+                    bull_divs.append(f"{ind_label} {val}")
+                elif "BEAR" in val:
+                    bear_divs.append(f"{ind_label} {val}")
+
+            if bull_divs:
+                buckets["div_bull"].append({**base_row, "signals": bull_divs})
+            if bear_divs:
+                buckets["div_bear"].append({**base_row, "signals": bear_divs})
+
+            # 3. SMC / ICT
+            fvg_sigs = [s for s in [item.get("fvg"), item.get("ifvg")] if s]
+            if fvg_sigs:
+                buckets["smc_fvg"].append({**base_row, "signals": fvg_sigs})
+
+            if item.get("ob_tap"):
+                buckets["smc_ob"].append({**base_row, "signals": [item["ob_tap"]]})
+
+            choch_sigs = [s for s in [item.get("mss_choch"), item.get("cisd")] if s]
+            if choch_sigs:
+                buckets["smc_choch"].append({**base_row, "signals": choch_sigs})
+
+            if item.get("sweep"):
+                buckets["smc_bos"].append({**base_row, "signals": [item["sweep"]]})
+
+            # 4. VOL & FLOW
+            vol_sigs = []
+            if item.get("dip_absorption"):
+                vol_sigs.append("Dip Absorption")
+            if item.get("acc_divergence"):
+                vol_sigs.append("Acc Divergence")
+            if item.get("low_vol_pullback"):
+                vol_sigs.append("Low Vol Pullback")
+            if item.get("breakout_high_rvol"):
+                vol_sigs.append("Breakout High RVOL")
+            if vol_sigs:
+                buckets["volume"].append({
+                    **base_row,
+                    "flow_score": item.get("flow_score", 0),
+                    "signals": vol_sigs,
+                })
+
+            # 5. PATTERNS & MA
+            pat_sigs = []
+            if item.get("chart_pattern"):
+                pat_sigs.append(item["chart_pattern"])
+            if item.get("perfect_alignment"):
+                pat_sigs.append("Perfect MA Alignment")
+            if item.get("golden_cross"):
+                pat_sigs.append("Golden Cross MA20/50")
+            if item.get("pullback_ma20_ema21"):
+                pat_sigs.append("Pullback MA20/EMA21")
+            if item.get("oversold_uptrend"):
+                pat_sigs.append("Oversold Uptrend")
+            if item.get("stoch_os_cross"):
+                pat_sigs.append("Stoch OS Cross")
+            if pat_sigs:
+                buckets["patterns"].append({**base_row, "signals": pat_sigs})
+
+            # 6. LOW BETA / NEGATIVE BETA
+            beta_val = item.get("beta")
+            if beta_val is not None and beta_val <= 0.5:
+                label_beta = f"Negative Beta ({beta_val})" if beta_val < 0 else f"Low Beta ({beta_val})"
+                buckets["negative_beta"].append({
+                    **base_row,
+                    "beta": beta_val,
+                    "signals": [label_beta],
+                })
+
+        multi_tf_out[dst_tf] = buckets
+
+    out_path = os.path.join(OUTPUT_DIR, "screener_multi_tf.json")
+    with open(out_path, "w") as f:
+        json.dump(multi_tf_out, f)
+    print(f"Sukses menyimpan {out_path} (1D/1W/1M).")
+
+
 def run_screener():
     all_tickers = get_all_idx_tickers()
     ihsg_ret, ihsg_chg = get_ihsg_benchmark()
@@ -501,6 +629,8 @@ def run_screener():
 
     with open(os.path.join(OUTPUT_DIR, "screener_idx.json"), "w") as f:
         json.dump(results, f)
+
+    build_multi_tf_screener(results)
 
     print(f"\nSELESAI TOTAL! Berhasil memindai {len(results['1d']['all_data'])} emiten aktif IDX.")
     generate_macro_and_rrg(results["breadth"])
