@@ -2,29 +2,30 @@
    GOZI TERMINAL - CUSTOM HARMONIC PROJECTION & DUAL-PRZ ENGINE (SVG NATIVE)
    ========================================================================== */
 (function () {
-  const STORAGE_KEY = "gozi_custom_harmonic_colors_v1";
+  const STORAGE_KEY = "gozi_custom_harmonic_colors_v2";
 
-  const defaultColors = {
+  const defaultSettings = {
     bullColor: "#4af6c3",
     bearColor: "#ff433d",
     przColor: "#fb8b1e",
     fiboColor: "#94a3b8",
     crabFiboColor: "#f59e0b",
+    latestOnly: true, // Default dicentang: hanya tampilkan 1 harmonic terakhir
   };
 
-  let customColors = { ...defaultColors };
+  let customSettings = { ...defaultSettings };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (saved && typeof saved === "object") {
-      customColors = { ...defaultColors, ...saved };
+      customSettings = { ...defaultSettings, ...saved };
     }
   } catch (e) {}
 
   function triggerOverlayRedraw() {
     if (typeof indConfig !== "undefined" && indConfig.autoHarmonic) {
-      indConfig.autoHarmonic.bullColor = customColors.bullColor;
-      indConfig.autoHarmonic.bearColor = customColors.bearColor;
-      indConfig.autoHarmonic.przColor = customColors.przColor;
+      indConfig.autoHarmonic.bullColor = customSettings.bullColor;
+      indConfig.autoHarmonic.bearColor = customSettings.bearColor;
+      indConfig.autoHarmonic.przColor = customSettings.przColor;
     }
     if (typeof renderAutoAndDivergenceOverlays === "function") {
       renderAutoAndDivergenceOverlays();
@@ -33,9 +34,9 @@
     }
   }
 
-  function saveColors() {
+  function saveSettings() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(customColors));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customSettings));
     } catch (e) {}
     triggerOverlayRedraw();
   }
@@ -113,11 +114,13 @@
 
       let type = null;
       let name = null;
+      let score = 82;
       const prz_list = [];
 
       if (ab_xa >= 1.1 && ab_xa <= 1.65 && xc_xa >= 0.85 && xc_xa <= 1.15) {
         type = "SHARK";
         name = "Shark";
+        score = Math.round(92 - Math.abs(xc_xa - 1.0) * 30);
         const d1 = snapIdxTick(A.price - sign * 0.886 * xa);
         const d2 = snapIdxTick(A.price - sign * 1.13 * xa);
         prz_list.push({
@@ -135,6 +138,7 @@
       ) {
         type = "CYPHER";
         name = "Cypher";
+        score = Math.round(94 - Math.abs(xc_xa - 1.272) * 35);
         const d = snapIdxTick(C.price - sign * 0.786 * xc);
         prz_list.push({ label: "PRZ CYPHER (0.786 XC)", low: d, high: d, center: d });
       } else {
@@ -145,6 +149,7 @@
         if (ab_xa >= 0.382 && ab_xa < 0.6) {
           type = "BAT_CRAB";
           name = "Bat / Crab";
+          score = Math.round(95 - Math.abs(ab_xa - 0.5) * 40);
           const dBat = snapIdxTick(A.price - sign * 0.886 * xa);
           const dCrab = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({
@@ -157,11 +162,13 @@
         } else if (ab_xa >= 0.6 && ab_xa < 0.68) {
           type = "GARTLEY";
           name = "Gartley";
+          score = Math.round(96 - Math.abs(ab_xa - 0.618) * 60);
           const d = snapIdxTick(A.price - sign * 0.786 * xa);
           prz_list.push({ label: "PRZ GARTLEY (0.786)", low: d, high: d, center: d });
         } else if (ab_xa >= 0.68 && ab_xa < 0.83) {
           type = "BUTTERFLY";
           name = "Butterfly";
+          score = Math.round(94 - Math.abs(ab_xa - 0.786) * 50);
           const d1 = snapIdxTick(A.price - sign * 1.272 * xa);
           const d2 = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({ ratio: "1.272 XA", price: d1, style: "thin" });
@@ -174,6 +181,7 @@
         } else if (ab_xa >= 0.83 && ab_xa <= 0.92) {
           type = "DEEP_CRAB";
           name = "Deep Crab";
+          score = Math.round(93 - Math.abs(ab_xa - 0.886) * 50);
           const d = snapIdxTick(A.price - sign * 1.618 * xa);
           fibo_guides.push({
             ratio: "1.272 XA (Crab)",
@@ -198,6 +206,7 @@
         name: `${isBull ? "Bullish" : "Bearish"} ${name}`,
         direction: isBull ? "BULLISH" : "BEARISH",
         state: bBroken ? "PRZ_CONFIRMED" : "PROJECTED",
+        score: Math.max(70, Math.min(99, score)),
         b_broken: bBroken,
         b_level: snapIdxTick(B.price),
         c_idx: C.idx,
@@ -220,6 +229,11 @@
         },
       });
     }
+
+    // Jika checkbox "Hanya 1 Terakhir" aktif, kembalikan hanya 1 pola paling baru
+    if (customSettings.latestOnly) {
+      return out.slice(-1);
+    }
     return out.slice(-4);
   }
 
@@ -227,7 +241,6 @@
     return computeClientCustomHarmonics(candles);
   };
 
-  // Helper SVG element builder
   function createSvgEl(tag, attrs) {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -238,7 +251,6 @@
 
   // SVG Native Renderer untuk Fibo Guides, Dual PRZ Bat+Crab, & Target TP 25/50/75/100%
   window.drawCustomHarmonicExtras = function (targetSvgOrCtx, hm, pts, timeToLogicalIdx, mainChart, candleSeries) {
-    // Otomatis ambil elemen SVG overlay dari DOM jika argumen pertama bukan SVGElement
     const svg =
       targetSvgOrCtx && typeof targetSvgOrCtx.appendChild === "function"
         ? targetSvgOrCtx
@@ -247,8 +259,8 @@
     if (!svg || !hm || !Array.isArray(pts) || pts.length < 4 || !candleSeries) return;
 
     const isBull = hm.direction === "BULLISH";
-    const mainCol = isBull ? customColors.bullColor : customColors.bearColor;
-    const przCol = customColors.przColor;
+    const mainCol = isBull ? customSettings.bullColor : customSettings.bearColor;
+    const przCol = customSettings.przColor;
     const xStart = pts[0].x;
     const xC = pts[pts.length - 2].x;
     const xLast = pts[pts.length - 1].x;
@@ -260,7 +272,7 @@
     (hm.fibo_guides || []).forEach((fg) => {
       const yF = candleSeries.priceToCoordinate(fg.price);
       if (yF === null || yF === undefined || Number.isNaN(yF)) return;
-      const strokeCol = fg.style === "thin_crab" ? customColors.crabFiboColor : customColors.fiboColor;
+      const strokeCol = fg.style === "thin_crab" ? customSettings.crabFiboColor : customSettings.fiboColor;
 
       grp.appendChild(
         createSvgEl("line", {
@@ -368,78 +380,105 @@
     svg.appendChild(grp);
   };
 
-  // AUTO-PATCHER: Memperbaiki bug `ReferenceError: ctx is not defined` di index.html secara otomatis
+  // AUTO-PATCHER:
+  // 1) Fix `ReferenceError: ctx` -> `autoSvg`
+  // 2) Filter data harmonic dari JSON agar ikut mematuhi centang "Hanya 1 Terakhir"
   function patchIndexHarmonicCall() {
     if (typeof window.renderAutoAndDivergenceOverlays !== "function") return;
-    const src = window.renderAutoAndDivergenceOverlays.toString();
+    let src = window.renderAutoAndDivergenceOverlays.toString();
+    let changed = false;
+
     if (src.includes("drawCustomHarmonicExtras(ctx,")) {
+      src = src.replace(/drawCustomHarmonicExtras\(\s*ctx\s*,/g, "drawCustomHarmonicExtras(autoSvg,");
+      changed = true;
+    }
+
+    // Jika renderer membaca array harmonics dari JSON, potong jadi 1 terakhir saat latestOnly aktif
+    if (!src.includes("__goziFilterHarmonics") && src.includes("harmonics")) {
+      window.__goziFilterHarmonics = function (arr) {
+        if (!Array.isArray(arr)) return arr;
+        return customSettings.latestOnly ? arr.slice(-1) : arr;
+      };
+      src = src.replace(
+        /(const\s+harmonics\s*=\s*)([^;]+);/,
+        "$1window.__goziFilterHarmonics($2);"
+      );
+      changed = true;
+    }
+
+    if (changed) {
       try {
-        const fixedSrc = src.replace(
-          /drawCustomHarmonicExtras\(\s*ctx\s*,/g,
-          "drawCustomHarmonicExtras(autoSvg,"
-        );
-        // Compile ulang fungsi dengan `autoSvg` menggantikan `ctx` yang undefined
-        window.renderAutoAndDivergenceOverlays = new Function("return (" + fixedSrc + ")")();
+        window.renderAutoAndDivergenceOverlays = new Function("return (" + src + ")")();
         triggerOverlayRedraw();
       } catch (err) {
-        console.warn("[Gozi Harmonic] Gagal auto-patch renderAutoAndDivergenceOverlays:", err);
+        console.warn("[Gozi Harmonic] Gagal auto-patch:", err);
       }
     }
   }
 
-  // UI Floating Color Picker untuk Harmonic
+  // UI Floating Widget: Checkbox "1 Terakhir" + Color Picker
   function injectHarmonicColorWidget() {
     if (document.getElementById("gozi-harmonic-palette")) return;
     const box = document.createElement("div");
     box.id = "gozi-harmonic-palette";
     box.style.cssText = `
       position: fixed; bottom: 14px; right: 14px; z-index: 9999;
-      background: rgba(13, 17, 23, 0.94); border: 1px solid #30363d;
-      border-radius: 6px; padding: 8px 10px; font-family: monospace;
+      background: rgba(13, 17, 23, 0.95); border: 1px solid #30363d;
+      border-radius: 6px; padding: 7px 11px; font-family: monospace;
       font-size: 11px; color: #e6edf3; display: none; gap: 10px;
-      align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,0.55);
     `;
     box.innerHTML = `
       <span style="color:#8b949e;font-weight:bold;">HARMONIC:</span>
-      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-        Bull <input type="color" id="hm-col-bull" value="${customColors.bullColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;background:#161b22;border:1px solid #30363d;padding:2px 7px;border-radius:4px;color:#58a6ff;font-weight:bold;" title="Centang untuk hanya menampilkan 1 pola harmonic terbaru">
+        <input type="checkbox" id="hm-only-latest" ${customSettings.latestOnly ? "checked" : ""} style="cursor:pointer;accent-color:#fb8b1e;">
+        1 Terakhir
       </label>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-        Bear <input type="color" id="hm-col-bear" value="${customColors.bearColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
+        Bull <input type="color" id="hm-col-bull" value="${customSettings.bullColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
       </label>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-        PRZ <input type="color" id="hm-col-prz" value="${customColors.przColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
+        Bear <input type="color" id="hm-col-bear" value="${customSettings.bearColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
       </label>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-        Fibo <input type="color" id="hm-col-fibo" value="${customColors.fiboColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
+        PRZ <input type="color" id="hm-col-prz" value="${customSettings.przColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
       </label>
-      <button id="hm-col-reset" title="Reset Warna" style="background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Reset</button>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+        Fibo <input type="color" id="hm-col-fibo" value="${customSettings.fiboColor}" style="width:20px;height:18px;border:none;background:none;cursor:pointer;">
+      </label>
+      <button id="hm-col-reset" title="Reset Pengaturan" style="background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Reset</button>
     `;
     document.body.appendChild(box);
 
+    document.getElementById("hm-only-latest").addEventListener("change", (e) => {
+      customSettings.latestOnly = e.target.checked;
+      saveSettings();
+    });
+
     document.getElementById("hm-col-bull").addEventListener("input", (e) => {
-      customColors.bullColor = e.target.value;
-      saveColors();
+      customSettings.bullColor = e.target.value;
+      saveSettings();
     });
     document.getElementById("hm-col-bear").addEventListener("input", (e) => {
-      customColors.bearColor = e.target.value;
-      saveColors();
+      customSettings.bearColor = e.target.value;
+      saveSettings();
     });
     document.getElementById("hm-col-prz").addEventListener("input", (e) => {
-      customColors.przColor = e.target.value;
-      saveColors();
+      customSettings.przColor = e.target.value;
+      saveSettings();
     });
     document.getElementById("hm-col-fibo").addEventListener("input", (e) => {
-      customColors.fiboColor = e.target.value;
-      saveColors();
+      customSettings.fiboColor = e.target.value;
+      saveSettings();
     });
     document.getElementById("hm-col-reset").addEventListener("click", () => {
-      customColors = { ...defaultColors };
-      document.getElementById("hm-col-bull").value = customColors.bullColor;
-      document.getElementById("hm-col-bear").value = customColors.bearColor;
-      document.getElementById("hm-col-prz").value = customColors.przColor;
-      document.getElementById("hm-col-fibo").value = customColors.fiboColor;
-      saveColors();
+      customSettings = { ...defaultSettings };
+      document.getElementById("hm-only-latest").checked = customSettings.latestOnly;
+      document.getElementById("hm-col-bull").value = customSettings.bullColor;
+      document.getElementById("hm-col-bear").value = customSettings.bearColor;
+      document.getElementById("hm-col-prz").value = customSettings.przColor;
+      document.getElementById("hm-col-fibo").value = customSettings.fiboColor;
+      saveSettings();
     });
 
     setInterval(() => {
