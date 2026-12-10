@@ -2360,6 +2360,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   // Route to Secondary/Tertiary pane if user clicked Pane 2 or 3 (unless Sync Symbol is ON)
   if (targetPane > 0 && currentLayoutMode !== '1' && !layoutSync.symbol) {
     await loadSubPaneChart(targetPane, tkr, tf);
+    renderStockList();
     return;
   }
 
@@ -2370,6 +2371,20 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   deselectDrawing();
   refreshUndoRedoButtons();
   updateObjectTreeBadge();
+
+  // Sync highlight kuning tombol TF (1D / 1W / 1M) di chart
+  document.querySelectorAll('.tf-btn').forEach(b => {
+    b.classList.remove('t-accent-bg', 'font-bold');
+    b.classList.add('t-text-muted', 'font-semibold');
+  });
+  const activeTfBtn = document.getElementById(`btn-tf-${tf}`);
+  if (activeTfBtn) {
+    activeTfBtn.classList.remove('t-text-muted', 'font-semibold');
+    activeTfBtn.classList.add('t-accent-bg', 'font-bold');
+  }
+
+  // Sync highlight baris aktif pada tabel Screener kanan
+  renderStockList();
 
   document.getElementById('wm-ticker-0').textContent = tkr;
   document.getElementById('wm-tf-0').textContent = tf.toUpperCase();
