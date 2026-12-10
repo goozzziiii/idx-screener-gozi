@@ -37,13 +37,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Jalankan IDX Screener (839+ Saham)
+      - name: Jalankan IDX Screener, IHSG & WEI Macro
         run: python screener.py
+
+      - name: Jalankan Fundamental & Syariah Engine (FA/DES)
+        run: python fundamentals.py
 
       - name: Jalankan Harmonic & Institutional VWAP Engine
         run: python harmonic_vwap.py
 
-      - name: Jalankan Economic Calendar Feed
+      - name: Jalankan Economic Calendar & IDX News Feed (EVT/TOP)
         run: python calendar_feed.py
 
       - name: Simpan dan Publish hasil JSON terbaru
