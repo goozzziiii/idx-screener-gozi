@@ -14,9 +14,12 @@ CHARTS_DIR = os.path.join(OUTPUT_DIR, "charts")
 os.makedirs(CHARTS_DIR, exist_ok=True)
 
 
+# ==============================================================================
+# 1. LOADER DAFTAR EMITEN IDX
+# ==============================================================================
 def get_all_idx_tickers():
     """Mencari otomatis file Excel/CSV IDX di folder dan mengambil semua kode 4 huruf."""
-    files = [f for f in os.listdir(".") if f.endswith((".xlsx", ".xls", ".csv"))]
+    files = sorted([f for f in os.listdir(".") if f.endswith((".xlsx", ".xls", ".csv"))])
     if not files:
         print("PERINGATAN: Tidak ada file .xlsx atau .csv ditemukan! Pakai daftar fallback.")
         return ["BBCA.JK", "BBRI.JK", "BMRI.JK", "BBNI.JK", "TLKM.JK"]
@@ -51,6 +54,9 @@ def get_all_idx_tickers():
         return ["BBCA.JK", "BBRI.JK", "BMRI.JK", "BBNI.JK", "TLKM.JK"]
 
 
+# ==============================================================================
+# 2. DATA EXTRACTION & SANITIZATION HELPERS
+# ==============================================================================
 def _extract_close_series(df_or_panel, ticker=None):
     """Mengambil seri harga Close yang bersih (1D Series, index tz-naive, tanpa NaN)."""
     if df_or_panel is None or df_or_panel.empty:
@@ -133,49 +139,199 @@ def _extract_ohlcv_df(data_panel, ticker):
     return df
 
 
-def get_ihsg_benchmark():
-    """Mengunduh data IHSG (^JKSE) 1 tahun untuk kalkulasi Beta & return harian IHSG."""
+# ==============================================================================
+# 3. BLOOMBERG INSTITUTIONAL ANALYTICS (RV, CORR, YTD VWAP, FLOW Z-SCORE)
+# ==============================================================================
+def get_benchmark_and_macro_returns():
+    """Mengunduh IHSG 5Y + Makro 1Y untuk Beta, Alpha, Korelasi Lintas Aset, dan Chart IHSG."""
+    macro_map = {
+        "USDIDR": "USDIDR=X",
+        "DXY": "DX-Y.NYB",
+        "GOLD": "GC=F",
+        "OIL": "CL=F",
+        "BTC": "BTC-USD",
+    }
+    symbols = ["^JKSE"] + list(macro_map.values())
+    df_ihsg_5y = pd.DataFrame()
+    ihsg_ret = None
+    ihsg_chg = 0.0
+    ihsg_close = 0.0
+    macro_rets = {}
+
     try:
-        ihsg = yf.download("^JKSE", period="1y", interval="1d", progress=False, auto_adjust=False)
-        close_s = _extract_close_series(ihsg, "^JKSE")
-        if len(close_s) >= 2:
-            ret = close_s.pct_change().dropna()
+        raw = yf.download(
+            symbols,
+            period="5y",
+            interval="1d",
+            group_by="ticker",
+            threads=True,
+            progress=False,
+            auto_adjust=False,
+        )
+        df_ihsg_5y = _extract_ohlcv_df(raw, "^JKSE")
+        if len(df_ihsg_5y) >= 2:
+            close_s = df_ihsg_5y["Close"]
+            ihsg_ret = close_s.pct_change().dropna()
             c_now = float(close_s.iloc[-1])
             c_prev = float(close_s.iloc[-2])
             ihsg_chg = round(((c_now - c_prev) / c_prev) * 100, 2) if c_prev != 0 else 0.0
-            print(f"Data IHSG (^JKSE) berhasil dimuat ({len(ret)} return harian, last={ihsg_chg:+}%).")
-            return ret, ihsg_chg, round(c_now, 2)
+            ihsg_close = round(c_now, 2)
+            print(f"Data IHSG (^JKSE) 5Y berhasil dimuat ({len(df_ihsg_5y)} bar, last={ihsg_close} | {ihsg_chg:+}%).")
+
+        for label, sym in macro_map.items():
+            s = _extract_close_series(raw, sym)
+            if len(s) >= 30:
+                macro_rets[label] = s.pct_change().dropna()
     except Exception as e:
-        print(f"Gagal memuat data IHSG untuk Beta: {e}")
-    return None, 0.0, 0.0
+        print(f"Gagal memuat data benchmark & makro: {e}")
+
+    return df_ihsg_5y, ihsg_ret, ihsg_chg, ihsg_close, macro_rets
 
 
-def calculate_beta(df_daily, ihsg_ret):
-    """Menghitung Beta 1 tahun saham terhadap IHSG (^JKSE)."""
-    if ihsg_ret is None or len(df_daily) < 60:
-        return None
+def compute_institutional_metrics(df_daily, ihsg_ret, macro_rets):
+    """
+    Menghitung metrik institusional bergaya Bloomberg (RV, PORT, CORR, FLOW):
+    - Beta 1Y, Alpha 3M & 1Y (annualized vs IHSG), Sharpe Ratio 1Y, Max Drawdown 1Y
+    - 52-Week High/Low & % jarak dari 52W High
+    - YTD Anchored VWAP & jarak harga ke YTD VWAP (%)
+    - Institutional Volume Z-Score (20D) & Chaikin Money Flow (CMF 20D)
+    - Korelasi 90 hari terhadap USD/IDR, GOLD, OIL, DXY, BTC
+    """
+    metrics = {
+        "beta": None,
+        "alpha_3m": None,
+        "alpha_1y": None,
+        "sharpe_1y": None,
+        "max_dd_1y": None,
+        "high_52w": None,
+        "low_52w": None,
+        "pct_from_52w_high": None,
+        "ytd_vwap": None,
+        "pct_vs_ytd_vwap": None,
+        "vol_zscore": 0.0,
+        "cmf_20": 0.0,
+        "corr_usdidr": None,
+        "corr_gold": None,
+        "corr_oil": None,
+        "corr_dxy": None,
+        "corr_btc": None,
+    }
+
+    if df_daily is None or len(df_daily) < 30:
+        return metrics
+
     try:
-        stock_close = df_daily["Close"].tail(252).copy()
-        stock_close.index = pd.to_datetime(stock_close.index).tz_localize(None)
-        stock_ret = stock_close.pct_change().dropna()
-        aligned = pd.concat([stock_ret, ihsg_ret], axis=1, join="inner").dropna()
-        if len(aligned) < 40:
-            return None
-        cov = np.cov(aligned.iloc[:, 0], aligned.iloc[:, 1])[0][1]
-        var = np.var(aligned.iloc[:, 1])
-        if var == 0:
-            return None
-        return round(float(cov / var), 2)
+        df_1y = df_daily.tail(252).copy()
+        closes = df_1y["Close"]
+        highs = df_1y["High"]
+        lows = df_1y["Low"]
+        vols = df_1y["Volume"]
+        curr_close = float(closes.iloc[-1])
+
+        # 1. 52-Week High / Low
+        h52 = float(highs.max())
+        l52 = float(lows.min())
+        metrics["high_52w"] = round(h52, 2)
+        metrics["low_52w"] = round(l52, 2)
+        if h52 > 0:
+            metrics["pct_from_52w_high"] = round(((curr_close - h52) / h52) * 100, 2)
+
+        # 2. YTD Anchored VWAP (Cost basis institusi tahun berjalan)
+        curr_year = df_daily.index[-1].year
+        df_ytd = df_daily[df_daily.index.year == curr_year]
+        if len(df_ytd) >= 1 and df_ytd["Volume"].sum() > 0:
+            tp_ytd = (df_ytd["High"] + df_ytd["Low"] + df_ytd["Close"]) / 3.0
+            ytd_vwap = float((tp_ytd * df_ytd["Volume"]).sum() / df_ytd["Volume"].sum())
+            metrics["ytd_vwap"] = round(ytd_vwap, 2)
+            if ytd_vwap > 0:
+                metrics["pct_vs_ytd_vwap"] = round(((curr_close - ytd_vwap) / ytd_vwap) * 100, 2)
+
+        # 3. Institutional Volume Z-Score (20D) & Chaikin Money Flow (CMF 20D)
+        if len(df_1y) >= 21:
+            v_win = vols.iloc[-21:-1]
+            v_mean = float(v_win.mean())
+            v_std = float(v_win.std())
+            if v_std > 0:
+                metrics["vol_zscore"] = round((float(vols.iloc[-1]) - v_mean) / v_std, 2)
+
+            df_20 = df_1y.tail(20)
+            hl_range = (df_20["High"] - df_20["Low"]).replace(0, np.nan)
+            mf_mult = ((df_20["Close"] - df_20["Low"]) - (df_20["High"] - df_20["Close"])) / hl_range
+            mf_vol = (mf_mult.fillna(0.0) * df_20["Volume"]).sum()
+            tot_vol20 = df_20["Volume"].sum()
+            if tot_vol20 > 0:
+                metrics["cmf_20"] = round(float(mf_vol / tot_vol20), 3)
+
+        # 4. Risk-Adjusted Metrics: Sharpe Ratio 1Y & Max Drawdown 1Y
+        stock_ret = closes.pct_change().dropna()
+        if len(stock_ret) >= 40:
+            ann_ret = float(stock_ret.mean() * 252)
+            ann_vol = float(stock_ret.std() * np.sqrt(252))
+            if ann_vol > 0:
+                # Asumsi risk-free rate BI ~ 6.0% per tahun
+                metrics["sharpe_1y"] = round((ann_ret - 0.06) / ann_vol, 2)
+
+            cum_max = closes.cummax()
+            dd = (closes - cum_max) / cum_max
+            metrics["max_dd_1y"] = round(float(dd.min()) * 100, 2)
+
+        # 5. Beta & Alpha vs IHSG (1Y & 3M)
+        if ihsg_ret is not None and len(stock_ret) >= 40:
+            aligned = pd.concat([stock_ret, ihsg_ret], axis=1, join="inner").dropna()
+            if len(aligned) >= 40:
+                cov = np.cov(aligned.iloc[:, 0], aligned.iloc[:, 1])[0][1]
+                var = np.var(aligned.iloc[:, 1])
+                if var > 0:
+                    beta = float(cov / var)
+                    metrics["beta"] = round(beta, 2)
+
+                    # Jensen's Alpha 1Y (%)
+                    s_tot_1y = float((1 + aligned.iloc[:, 0]).prod() - 1) * 100
+                    m_tot_1y = float((1 + aligned.iloc[:, 1]).prod() - 1) * 100
+                    metrics["alpha_1y"] = round(s_tot_1y - (6.0 + beta * (m_tot_1y - 6.0)), 2)
+
+                    # Excess Alpha 3M (63 trading days)
+                    if len(aligned) >= 63:
+                        sub_3m = aligned.tail(63)
+                        s_3m = float((1 + sub_3m.iloc[:, 0]).prod() - 1) * 100
+                        m_3m = float((1 + sub_3m.iloc[:, 1]).prod() - 1) * 100
+                        metrics["alpha_3m"] = round(s_3m - (beta * m_3m), 2)
+
+        # 6. Cross-Asset Correlation (90 trading days)
+        if macro_rets and len(stock_ret) >= 45:
+            s_90 = stock_ret.tail(90)
+            corr_key_map = {
+                "USDIDR": "corr_usdidr",
+                "GOLD": "corr_gold",
+                "OIL": "corr_oil",
+                "DXY": "corr_dxy",
+                "BTC": "corr_btc",
+            }
+            for m_label, out_key in corr_key_map.items():
+                m_ret = macro_rets.get(m_label)
+                if m_ret is not None:
+                    pair = pd.concat([s_90, m_ret], axis=1, join="inner").dropna()
+                    if len(pair) >= 30:
+                        c_val = pair.iloc[:, 0].corr(pair.iloc[:, 1])
+                        if pd.notna(c_val):
+                            metrics[out_key] = round(float(c_val), 2)
+
     except Exception:
-        return None
+        pass
+
+    return metrics
 
 
-def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=12, beta_val=None, ihsg_chg=0.0):
-    """Memproses data OHLCV, metrik likuiditas, serta indikator dari indicators.py."""
+# ==============================================================================
+# 4. TIMEFRAME PROCESSOR (OHLCV + INDICATORS + SUMMARY)
+# ==============================================================================
+def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=12, inst_metrics=None, ihsg_chg=0.0):
+    """Memproses data OHLCV, metrik likuiditas, indikator teknikal, dan metrik institusional."""
     df = df_raw.dropna(subset=["Open", "High", "Low", "Close"]).copy()
     if len(df) < min_bars or len(df) < 2:
         return None, None
 
+    inst_metrics = inst_metrics or {}
     df["VOL_MA20"] = df["Volume"].rolling(window=20).mean()
 
     candles, volumes = [], []
@@ -245,7 +401,7 @@ def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=1
         "tx_miliar": tx_val_miliar,
         "avg_tx_miliar": avg_tx_miliar,
         "vol_ratio": vol_ratio,
-        "beta": beta_val,
+        **inst_metrics,
         **ind_summary,
         "outperform_ihsg": outperforming_ihsg,
         "tx_value_m": tx_val_miliar,
@@ -266,6 +422,9 @@ def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=1
     return chart_data, summary
 
 
+# ==============================================================================
+# 5. RELATIVE ROTATION GRAPH (RRG) & MULTI-TF SCREENER BUILDER
+# ==============================================================================
 def _compute_rrg_from_baskets(raw_panel, ihsg_weekly, baskets_dict):
     """Menghitung JdK RS-Ratio & RS-Momentum mingguan untuk kamus basket saham terhadap IHSG."""
     rrg_list = []
@@ -361,7 +520,7 @@ def _compute_rrg_from_baskets(raw_panel, ihsg_weekly, baskets_dict):
 
 
 def build_multi_tf_screener(results):
-    """Mengonversi results['1d'/'1w'/'1m']['all_data'] ke format data/screener_multi_tf.json untuk UI baru."""
+    """Mengonversi results['1d'/'1w'/'1m']['all_data'] ke format data/screener_multi_tf.json."""
     tf_map = {"1d": "1D", "1w": "1W", "1m": "1M"}
     multi_tf_out = {}
 
@@ -379,9 +538,13 @@ def build_multi_tf_screener(results):
             "patterns": [],
             "volume": [],
             "negative_beta": [],
+            "inst_flow": [],
         }
 
         for ticker, item in all_data.items():
+            if ticker == "IHSG":
+                continue
+
             base_row = {
                 "ticker": ticker,
                 "price": item.get("close", 0),
@@ -407,7 +570,7 @@ def build_multi_tf_screener(results):
                     "signals": [s for s in [item.get("crt_sig"), "Reclaim 50%" if item.get("mid50_reclaim") else ""] if s],
                 })
 
-            # 2. DIVERGENCE (RSI, StochRSI, MACD, OBV)
+            # 2. DIVERGENCE
             bull_divs, bear_divs = [], []
             for ind_label, key in [("RSI", "div_rsi"), ("STOCH", "div_stoch"), ("MACD", "div_macd"), ("OBV", "div_obv")]:
                 val = item.get(key, "")
@@ -470,7 +633,7 @@ def build_multi_tf_screener(results):
             if pat_sigs:
                 buckets["patterns"].append({**base_row, "signals": pat_sigs})
 
-            # 6. LOW BETA / NEGATIVE BETA
+            # 6. LOW / NEGATIVE BETA
             beta_val = item.get("beta")
             if beta_val is not None and beta_val <= 0.5:
                 label_beta = f"Negative Beta ({beta_val})" if beta_val < 0 else f"Low Beta ({beta_val})"
@@ -478,6 +641,29 @@ def build_multi_tf_screener(results):
                     **base_row,
                     "beta": beta_val,
                     "signals": [label_beta],
+                })
+
+            # 7. BLOOMBERG INSTITUTIONAL FLOW & ALPHA BUCKET
+            inst_sigs = []
+            vz = item.get("vol_zscore", 0.0)
+            cmf = item.get("cmf_20", 0.0)
+            a3m = item.get("alpha_3m")
+            vs_vwap = item.get("pct_vs_ytd_vwap")
+            if vz >= 2.0:
+                inst_sigs.append(f"Vol Spike {vz}σ")
+            if cmf >= 0.18:
+                inst_sigs.append(f"Strong CMF ({cmf})")
+            if a3m is not None and a3m >= 15.0:
+                inst_sigs.append(f"Alpha 3M +{a3m}%")
+            if vs_vwap is not None and 0 <= vs_vwap <= 3.0 and item.get("change_pct", 0) > 0:
+                inst_sigs.append("YTD VWAP Reclaim")
+            if inst_sigs:
+                buckets["inst_flow"].append({
+                    **base_row,
+                    "vol_zscore": vz,
+                    "cmf_20": cmf,
+                    "alpha_3m": a3m,
+                    "signals": inst_sigs,
                 })
 
         multi_tf_out[dst_tf] = buckets
@@ -488,9 +674,12 @@ def build_multi_tf_screener(results):
     print(f"Sukses menyimpan {out_path} (1D/1W/1M).")
 
 
+# ==============================================================================
+# 6. MAIN SCREENER PIPELINE
+# ==============================================================================
 def run_screener():
     all_tickers = get_all_idx_tickers()
-    ihsg_ret, ihsg_chg, ihsg_close = get_ihsg_benchmark()
+    df_ihsg_5y, ihsg_ret, ihsg_chg, ihsg_close, macro_rets = get_benchmark_and_macro_returns()
 
     results = {
         "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S WIB"),
@@ -541,7 +730,7 @@ def run_screener():
 
                 clean_ticker = ticker.replace(".JK", "")
                 last_daily_date = df_daily.index[-1]
-                beta_val = calculate_beta(df_daily, ihsg_ret)
+                inst_metrics = compute_institutional_metrics(df_daily, ihsg_ret, macro_rets)
 
                 # 1. Daily (1D - 320 bar terakhir)
                 chart_1d, sum_1d = process_timeframe(
@@ -550,7 +739,7 @@ def run_screener():
                     "1d",
                     last_daily_date,
                     min_bars=30,
-                    beta_val=beta_val,
+                    inst_metrics=inst_metrics,
                     ihsg_chg=ihsg_chg,
                 )
 
@@ -572,7 +761,7 @@ def run_screener():
                     "1w",
                     last_daily_date,
                     min_bars=20,
-                    beta_val=beta_val,
+                    inst_metrics=inst_metrics,
                     ihsg_chg=ihsg_chg,
                 )
 
@@ -594,7 +783,7 @@ def run_screener():
                     "1m",
                     last_daily_date,
                     min_bars=12,
-                    beta_val=beta_val,
+                    inst_metrics=inst_metrics,
                     ihsg_chg=ihsg_chg,
                 )
 
@@ -620,10 +809,80 @@ def run_screener():
 
         time.sleep(2)
 
+    # ==========================================================================
+    # PROSES CHART & INDIKATOR IHSG (^JKSE)
+    # ==========================================================================
+    print("\nMemproses chart & indikator IHSG (^JKSE)...")
+    try:
+        if len(df_ihsg_5y) >= 40:
+            last_ihsg_date = df_ihsg_5y.index[-1]
+            ihsg_inst = compute_institutional_metrics(df_ihsg_5y, ihsg_ret, macro_rets)
+            ihsg_inst["beta"] = 1.0
+
+            chart_i_1d, sum_i_1d = process_timeframe(
+                df_ihsg_5y.tail(320),
+                "IHSG",
+                "1d",
+                last_ihsg_date,
+                min_bars=30,
+                inst_metrics=ihsg_inst,
+                ihsg_chg=ihsg_chg,
+            )
+
+            df_ihsg_weekly = (
+                df_ihsg_5y.resample("W-FRI")
+                .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+                .dropna(subset=["Open", "High", "Low", "Close"])
+            )
+            chart_i_1w, sum_i_1w = process_timeframe(
+                df_ihsg_weekly,
+                "IHSG",
+                "1w",
+                last_ihsg_date,
+                min_bars=20,
+                inst_metrics=ihsg_inst,
+                ihsg_chg=ihsg_chg,
+            )
+
+            df_ihsg_monthly = (
+                df_ihsg_5y.resample("ME")
+                .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+                .dropna(subset=["Open", "High", "Low", "Close"])
+            )
+            chart_i_1m, sum_i_1m = process_timeframe(
+                df_ihsg_monthly,
+                "IHSG",
+                "1m",
+                last_ihsg_date,
+                min_bars=12,
+                inst_metrics=ihsg_inst,
+                ihsg_chg=ihsg_chg,
+            )
+
+            if chart_i_1d and sum_i_1d:
+                with open(os.path.join(CHARTS_DIR, "IHSG.json"), "w") as cf:
+                    json.dump(
+                        {"ticker": "IHSG", "1d": chart_i_1d, "1w": chart_i_1w, "1m": chart_i_1m},
+                        cf,
+                    )
+
+                for tf_key, s_obj in [("1d", sum_i_1d), ("1w", sum_i_1w), ("1m", sum_i_1m)]:
+                    if s_obj:
+                        s_obj["is_syariah"] = False
+                        s_obj["sector"] = "Composite Index"
+                        s_obj["theme"] = "Benchmark"
+                        s_obj["conglomerate"] = "BEI"
+                        results[tf_key]["all_data"]["IHSG"] = s_obj
+
+                print("Sukses menyimpan data/charts/IHSG.json lengkap dengan indikator SMC/CRT/Pattern.")
+    except Exception as e:
+        print(f"[IHSG CHART ERR]: {e}")
+
     for tf in ["1d", "1w", "1m"]:
         results[tf]["all_data"] = dict(sorted(results[tf]["all_data"].items()))
 
-    daily_items = list(results["1d"]["all_data"].values())
+    # Hitung breadth HANYA dari emiten saham (exclude IHSG)
+    daily_items = [v for k, v in results["1d"]["all_data"].items() if k != "IHSG"]
     total_d = len(daily_items)
     if total_d > 0:
         up_cnt = sum(1 for x in daily_items if x["change_pct"] > 0)
@@ -632,21 +891,25 @@ def run_screener():
         abv_20 = round((sum(1 for x in daily_items if x.get("above_ma20")) / total_d) * 100, 1)
         abv_50 = round((sum(1 for x in daily_items if x.get("above_ma50")) / total_d) * 100, 1)
         bear_crt_cnt = sum(1 for x in daily_items if x.get("crt_bear"))
+        net_adv_dec = up_cnt - down_cnt
+
         results["breadth"] = {
             "up": up_cnt,
             "down": down_cnt,
             "flat": flat_cnt,
+            "net_adv_dec": net_adv_dec,
             "above_ma20_pct": abv_20,
             "above_ma50_pct": abv_50,
             "bear_crt_count": bear_crt_cnt,
         }
-    
+
         results["1d"]["market_breadth"] = {
             "ihsg_close": ihsg_close,
             "ihsg_chg": ihsg_chg,
             "adv": up_cnt,
             "dec": down_cnt,
             "unch": flat_cnt,
+            "net_adv_dec": net_adv_dec,
             "above_ma20_pct": abv_20,
             "above_ma50_pct": abv_50,
             "bear_crt_count": bear_crt_cnt,
@@ -657,19 +920,29 @@ def run_screener():
 
     build_multi_tf_screener(results)
 
-    print(f"\nSELESAI TOTAL! Berhasil memindai {len(results['1d']['all_data'])} emiten aktif IDX.")
+    print(f"\nSELESAI TOTAL! Berhasil memindai {total_d} emiten aktif IDX + IHSG.")
     generate_macro_and_rrg(results["breadth"])
 
 
+# ==============================================================================
+# 7. WORLD EQUITY INDICES (WEI), MACRO & RRG ROTATION ENGINE
+# ==============================================================================
 def generate_macro_and_rrg(breadth_data):
-    """Menghasilkan data Makro (IHSG, DXY, USDIDR, GOLD, OIL, BTC) serta RRG Sektor, Konglomerasi & Tema."""
-    print("\nMengunduh data Makro & Basket RRG (Sektor, Konglomerasi, Tema IDX)...")
+    """Menghasilkan data WEI Global, Makro (IHSG, DXY, USDIDR, GOLD, OIL, BTC) serta RRG Sektor, Konglo & Tema."""
+    print("\nMengunduh data WEI Global, Makro & Basket RRG (Sektor, Konglomerasi, Tema IDX)...")
 
     macro_tickers = {
         "IHSG": "^JKSE",
-        "DXY": "DX-Y.NYB",
         "USDIDR": "USDIDR=X",
+        "DXY": "DX-Y.NYB",
+        "US10Y": "^TNX",
+        "SPX": "^GSPC",
+        "NDX": "^IXIC",
+        "N225": "^N225",
+        "HSI": "^HSI",
+        "STI": "^STI",
         "GOLD": "GC=F",
+        "SILVER": "SI=F",
         "OIL": "CL=F",
         "BTC": "BTC-USD",
     }
@@ -798,7 +1071,7 @@ def generate_macro_and_rrg(breadth_data):
         json.dump(payload, f)
     print(
         f"Sukses menyimpan data/market_macro.json "
-        f"(Sektor={len(rrg_out)}, Konglo={len(rrg_konglo_out)}, Tema={len(rrg_theme_out)})."
+        f"(WEI/Macro={len(macro_out)}, Sektor={len(rrg_out)}, Konglo={len(rrg_konglo_out)}, Tema={len(rrg_theme_out)})."
     )
 
 
