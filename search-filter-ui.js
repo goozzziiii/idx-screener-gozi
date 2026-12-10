@@ -1,21 +1,28 @@
 /**
  * search-filter-ui.js
- * Composable Search Filter, Dropdown, Watchlist & Syariah Sync,
- * Empty-State Guidance, Footer Counter & State Persistence
+ * Klasifikasi Indeks & Papan Bursa BEI + Syariah & Watchlist Sync
  * Terintegrasi langsung dengan #symbol-search-modal pada index.html
  */
 (function initGoziSearchFilterUI() {
-  const STORAGE_KEY = 'gozi_search_filter_state_v1';
+  const STORAGE_KEY = 'gozi_search_filter_state_v2';
 
   const CATEGORY_LABELS = {
     ALL: 'All Stocks',
-    LIQUID: 'Top Liquid (>10M)',
-    BULL_CRT: 'Bull CRT',
-    SMC: 'SMC / iFVG / CISD',
-    PATTERN: 'Chart Patterns',
+    LQ45_IDX30: 'LQ45 / IDX30',
+    PAPAN_UTAMA: 'Papan Utama',
+    PAPAN_PENGEMBANGAN: 'Papan Pengembangan',
+    AKSELERASI_FCA: 'Akselerasi / FCA',
   };
 
-  // 1. Load persisted filter state (query input intentionally excluded)
+  // Fallback daftar konstituen inti LQ45/IDX30 jika JSON screener belum menyertakan field index/board
+  const CORE_LQ45_SET = new Set([
+    'ACES','ADMR','ADRO','AKRA','AMMN','AMRT','ANTM','ARTO','ASII','BBCA',
+    'BBNI','BBRI','BBTN','BMRI','BRIS','BRPT','BUKA','CPIN','CTRA','ESSA',
+    'EXCL','GGRM','GOTO','HRUM','ICBP','INCO','INDF','INKP','INTP','ISAT',
+    'ITMG','JPFA','JSMR','KLBF','MAPI','MBMA','MDKA','MEDC','MTEL','MYOR',
+    'PGAS','PGEO','PTBA','SIDO','SMGR','SMRA','TLKM','TOWR','UNTR','UNVR'
+  ]);
+
   let filterState = {
     category: 'ALL',
     syariah: localStorage.getItem('gozi_syariah_only') === 'true',
@@ -41,7 +48,6 @@
     }
   }
 
-  // 2. Inject minimal scoped styles matching Gozi Terminal palette
   function injectStyles() {
     if (document.getElementById('gozi-search-filter-styles')) return;
     const style = document.createElement('style');
@@ -94,7 +100,7 @@
         position: absolute;
         top: calc(100% + 4px);
         left: 0;
-        min-width: 175px;
+        min-width: 195px;
         background: var(--bg-panel, #090b0f);
         border: 1px solid var(--border-main, #1f2633);
         border-radius: 2px;
@@ -197,12 +203,10 @@
     document.head.appendChild(style);
   }
 
-  // 3. Locate category bar inside #symbol-search-modal and mount composable controls
   function buildFilterBar() {
     const modal = document.getElementById('symbol-search-modal');
     if (!modal) return;
 
-    // Cari container tombol kategori bawaan (#sym-cat-ALL parent) dan beri id="searchCatBar"
     let catBar = document.getElementById('searchCatBar');
     if (!catBar) {
       const legacyBtn = document.getElementById('sym-cat-ALL');
@@ -222,14 +226,14 @@
         </button>
         <div class="gsf-dd-menu" id="gsfCatMenu" role="listbox">
           <button type="button" class="gsf-dd-item" data-val="ALL"><span>All Stocks</span><span class="gsf-check"></span></button>
-          <button type="button" class="gsf-dd-item" data-val="LIQUID"><span>Top Liquid (&gt;10M)</span><span class="gsf-check"></span></button>
-          <button type="button" class="gsf-dd-item" data-val="BULL_CRT"><span>Bull CRT</span><span class="gsf-check"></span></button>
-          <button type="button" class="gsf-dd-item" data-val="SMC"><span>SMC / iFVG / CISD</span><span class="gsf-check"></span></button>
-          <button type="button" class="gsf-dd-item" data-val="PATTERN"><span>Chart Patterns</span><span class="gsf-check"></span></button>
+          <button type="button" class="gsf-dd-item" data-val="LQ45_IDX30"><span>LQ45 / IDX30</span><span class="gsf-check"></span></button>
+          <button type="button" class="gsf-dd-item" data-val="PAPAN_UTAMA"><span>Papan Utama</span><span class="gsf-check"></span></button>
+          <button type="button" class="gsf-dd-item" data-val="PAPAN_PENGEMBANGAN"><span>Papan Pengembangan</span><span class="gsf-check"></span></button>
+          <button type="button" class="gsf-dd-item" data-val="AKSELERASI_FCA"><span>Akselerasi / FCA</span><span class="gsf-check"></span></button>
         </div>
       </div>
 
-      <button type="button" class="gsf-toggle-btn" id="gsfBtnSyariah" title="Filter saham Syariah (ISSI / DES OJK)">
+      <button type="button" class="gsf-toggle-btn" id="gsfBtnSyariah" title="Filter saham Syariah (ISSI / JII)">
         ☪ Syariah
       </button>
 
@@ -242,7 +246,6 @@
       </button>
     `;
 
-    // Gunakan footer bawaan modal sebagai counter hasil
     const listEl = document.getElementById('sym-search-list');
     if (listEl && listEl.nextElementSibling) {
       const footerLeft = listEl.nextElementSibling.querySelector('span:first-child');
@@ -252,13 +255,57 @@
     bindBarEvents();
   }
 
-  // 4. Two-way Sync with Top Toolbar #btn-syariah-toggle & syariahOnly state
+  // Helper klasifikasi indeks & papan BEI (mendukung metadata JSON maupun heuristic fallback)
+  function matchesBoardOrIndex(s, category) {
+    if (category === 'ALL') return true;
+
+    const boardRaw = String(s.board || s.papan || s.listing_board || '').toUpperCase();
+    const indexRaw = Array.isArray(s.indices)
+      ? s.indices.join(' ').toUpperCase()
+      : String(s.index || s.idx_group || '').toUpperCase();
+    const statusRaw = String(s.status || s.notation || s.special_notation || '').toUpperCase();
+
+    if (category === 'LQ45_IDX30') {
+      if (s.is_lq45 || s.is_idx30 || indexRaw.includes('LQ45') || indexRaw.includes('IDX30')) {
+        return true;
+      }
+      return CORE_LQ45_SET.has(s.ticker);
+    }
+
+    if (category === 'PAPAN_UTAMA') {
+      if (boardRaw) return boardRaw.includes('UTAMA') || boardRaw === 'MAIN';
+      // Fallback jika metadata board belum tersedia di JSON: likuiditas tinggi / non-penny
+      return (s.tx_value_m || 0) >= 5 && (s.close || 0) >= 100;
+    }
+
+    if (category === 'PAPAN_PENGEMBANGAN') {
+      if (boardRaw) return boardRaw.includes('PENGEMBANGAN') || boardRaw === 'DEVELOPMENT';
+      return (s.tx_value_m || 0) < 5 && (s.close || 0) > 50;
+    }
+
+    if (category === 'AKSELERASI_FCA') {
+      if (
+        s.is_fca ||
+        s.is_uma ||
+        boardRaw.includes('AKSELERASI') ||
+        boardRaw.includes('PEMANTAUAN') ||
+        statusRaw.includes('FCA') ||
+        statusRaw.includes('X')
+      ) {
+        return true;
+      }
+      // Fallback: harga di bawah Rp 50 (karakteristik papan akselerasi / FCA)
+      return (s.close || 0) > 0 && (s.close || 0) < 50;
+    }
+
+    return true;
+  }
+
   function syncSyariahState(enabled, source) {
     filterState.syariah = Boolean(enabled);
     saveState();
     localStorage.setItem('gozi_syariah_only', filterState.syariah ? 'true' : 'false');
 
-    // Sinkronkan variabel global let syariahOnly di index.html jika berbeda
     try {
       if (typeof syariahOnly !== 'undefined' && syariahOnly !== filterState.syariah) {
         if (source !== 'toolbar' && typeof window.toggleSyariahOnly === 'function') {
@@ -268,7 +315,7 @@
         }
       }
     } catch (e) {
-      // Fallback jika scope berbeda
+      // Ignore scope differences
     }
 
     const topBtn = document.getElementById('btn-syariah-toggle');
@@ -286,7 +333,6 @@
     renderFilteredSearchResults();
   }
 
-  // Hook toggleSyariahOnly() di index.html
   const origToggleSyariahOnly = window.toggleSyariahOnly;
   if (typeof origToggleSyariahOnly === 'function') {
     window.toggleSyariahOnly = function patchedToggleSyariahOnly() {
@@ -304,7 +350,6 @@
     }
   }
 
-  // 5. Update Dropdown, Toggles, and Conditional Reset Button UI
   function updateControlsUI() {
     const trigger = document.getElementById('gsfCatTrigger');
     const label = document.getElementById('gsfCatLabel');
@@ -397,7 +442,6 @@
     }
   }
 
-  // 6. Composable Filter Pipeline + Empty State Guidance + Footer Counter
   function getActiveFilterLabels() {
     const labels = [];
     if (filterState.category !== 'ALL') labels.push(CATEGORY_LABELS[filterState.category]);
@@ -420,35 +464,29 @@
     }
 
     const q = (inp ? inp.value : '').trim().toUpperCase();
-    const wlList = Array.isArray(pinnedTickers) ? pinnedTickers : (JSON.parse(localStorage.getItem('gozi_pinned_tickers') || '[]'));
+    const wlList = Array.isArray(pinnedTickers)
+      ? pinnedTickers
+      : JSON.parse(localStorage.getItem('gozi_pinned_tickers') || '[]');
     const wlSet = new Set(wlList);
 
     let items = Object.values(tfData.all_data);
 
-    // Step 1: Category filter
-    if (filterState.category === 'LIQUID') {
-      items = items.filter((s) => (s.tx_value_m || 0) >= 10);
-    } else if (filterState.category === 'BULL_CRT') {
-      items = items.filter((s) => (s.crt || '').includes('BULL CRT'));
-    } else if (filterState.category === 'SMC') {
-      items = items.filter((s) => s.fvg || s.ifvg || s.sweep || s.mss_choch || s.ob_tap || s.cisd);
-    } else if (filterState.category === 'PATTERN') {
-      items = items.filter((s) => Boolean(s.pattern_name));
-    }
+    // 1. Filter Indeks / Papan Bursa BEI
+    items = items.filter((s) => matchesBoardOrIndex(s, filterState.category));
 
-    // Step 2: Syariah filter (composable AND)
+    // 2. Filter Syariah (ISSI / JII)
     if (filterState.syariah) {
       items = items.filter((s) =>
         typeof isSyariahTicker === 'function' ? isSyariahTicker(s) : Boolean(s.is_syariah)
       );
     }
 
-    // Step 3: Watchlist filter (composable AND)
+    // 3. Filter Watchlist
     if (filterState.watchlist) {
       items = items.filter((s) => wlSet.has(s.ticker));
     }
 
-    // Step 4: Ephemeral query filter + relevance sort
+    // 4. Filter query pencarian + sorting likuiditas
     if (q) {
       items = items.filter((s) => s.ticker.includes(q));
       items.sort((a, b) => {
@@ -467,17 +505,15 @@
       symSearchMatches = matches;
     }
 
-    // Update footer counter & active filter summary
     const activeLabels = getActiveFilterLabels();
     if (footerEl) {
       const suffix = activeLabels.length > 0 ? ` · ${activeLabels.join(' · ')}` : '';
-      footerEl.innerHTML = `<b class="t-text-main">${totalMatched} hasil</b>${suffix}`;
+      footerEl.innerHTML = `<b class="t-text-main">${totalMatched} emiten</b>${suffix}`;
     }
 
     const targetPane = typeof activePaneIdx !== 'undefined' ? activePaneIdx : 0;
     const targetTf = (typeof paneStates !== 'undefined' && paneStates[targetPane]?.tf) || tf;
 
-    // Empty state with actionable guidance
     if (matches.length === 0) {
       let hintHtml = '';
       if (activeLabels.length > 0) {
@@ -505,6 +541,7 @@
         const isSel = idx === selIdx;
         const isPin = wlSet.has(s.ticker);
         const isSyr = typeof isSyariahTicker === 'function' ? isSyariahTicker(s) : Boolean(s.is_syariah);
+        const isLq45 = CORE_LQ45_SET.has(s.ticker) || s.is_lq45;
         const chgCol = s.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
         const priceTxt = typeof fmtIDXPrice === 'function' ? fmtIDXPrice(s.close) : s.close;
         const tags = [s.crt, s.pattern_name, s.ifvg || s.fvg, s.cisd].filter(Boolean).slice(0, 2);
@@ -512,10 +549,11 @@
         return `
         <div onclick="closeSymbolSearch(); loadHTFChart('${s.ticker}', '${targetTf}', ${targetPane})"
           class="px-4 py-2 flex items-center justify-between gap-2 cursor-pointer t-row ${isSel ? 't-row-active' : ''}">
-          <div class="flex items-center space-x-2.5 min-w-0">
+          <div class="flex items-center space-x-2 min-w-0">
             <button onclick="togglePinTicker(event, '${s.ticker}'); renderSymbolSearchList();" class="text-xs ${isPin ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isPin ? '★' : '☆'}</button>
             <span class="font-bold text-xs t-text-main w-14 shrink-0">${s.ticker}</span>
-            ${isSyr ? '<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/15 text-[#4af6c3] text-[9px] font-bold">☪</span>' : ''}
+            ${isSyr ? '<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/15 text-[#4af6c3] text-[9px] font-bold" title="Saham Syariah">☪</span>' : ''}
+            ${isLq45 ? '<span class="px-1 py-0.2 rounded-xs bg-[#fb8b1e]/15 text-[#fb8b1e] text-[9px] font-bold" title="Konstituen LQ45">LQ45</span>' : ''}
             <div class="flex flex-wrap gap-1 truncate">
               ${tags.map((t) => `<span class="px-1.5 py-0.2 rounded-xs bg-white/5 border t-border text-[9px] t-text-muted">${t}</span>`).join('')}
             </div>
@@ -530,7 +568,6 @@
       .join('');
   }
 
-  // Override renderSymbolSearchList & hook openSymbolSearch
   window.renderSymbolSearchList = renderFilteredSearchResults;
 
   const origOpenSymbolSearch = window.openSymbolSearch;
