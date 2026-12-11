@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GOZI TERMINAL | IDX Workspace</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        borderRadius: {
+          xs: '2px'
+        }
+      }
+    }
+  };
+</script>
 <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -20,6 +32,7 @@
     --blue: #0068ff;
     --bull: #4af6c3;
     --bear: #ff433d;
+    --cyan: #38bdf8;
     --accent-soft: rgba(251, 139, 30, 0.14);
   }
   html.light {
@@ -34,6 +47,7 @@
     --blue: #0055d4;
     --bull: #059669;
     --bear: #dc2626;
+    --cyan: #0284c7;
     --accent-soft: rgba(224, 112, 0, 0.12);
   }
   body {
@@ -62,7 +76,7 @@
   .tool-btn { color: var(--text-muted); transition: all 0.12s; }
   .tool-btn:hover { background-color: var(--bg-hover); color: var(--text-main); }
   .tool-btn.active { background-color: var(--accent-soft); color: var(--accent); outline: 1px solid var(--accent); }
-  .tool-btn.blue-active { background-color: rgba(0, 104, 255, 0.18); color: #38bdf8; outline: 1px solid #0068ff; }
+  .tool-btn.blue-active { background-color: rgba(0, 104, 255, 0.18); color: var(--cyan); outline: 1px solid var(--blue); }
 
   input, select, textarea { background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-main); outline: none; }
   input:focus, select:focus, textarea:focus { border-color: var(--accent); }
@@ -70,6 +84,9 @@
   .pane-resizer { height: 5px; background: var(--bg-panel); border-top: 1px solid var(--border-main); border-bottom: 1px solid var(--border-main); cursor: row-resize; display: flex; align-items: center; justify-content: center; transition: background 0.15s; z-index: 25; flex-shrink: 0; }
   .pane-resizer:hover, .pane-resizer.dragging { background: rgba(251, 139, 30, 0.28); }
   .pane-resizer::after { content: ""; width: 32px; height: 2px; background: var(--text-muted); opacity: 0.45; border-radius: 1px; }
+
+  .drawer-resizer { width: 4px; cursor: col-resize; background: transparent; transition: background 0.15s; z-index: 25; flex-shrink: 0; }
+  .drawer-resizer:hover, .drawer-resizer.dragging { background: var(--accent); }
 
   .pane-box { border: 1px solid transparent; transition: border-color 0.15s; }
   .pane-box.pane-active { border-color: rgba(251, 139, 30, 0.75); }
@@ -94,8 +111,9 @@
 <!-- ========================================================= -->
 <div id="terminal-workspace" class="h-full w-full flex flex-col overflow-hidden">
 
-  <!-- 1. TOP CLEAN BLOOMBERG TERMINAL BAR -->
+  <!-- 1. TOP CLEAN BLOOMBERG TERMINAL BAR (3 ZONA) -->
   <header id="terminal-top-header" class="h-10 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 z-30 overflow-x-auto">
+    <!-- Zona Kiri -->
     <div class="flex items-center space-x-2 shrink-0">
       <div class="flex items-center space-x-1.5 shrink-0">
         <span class="px-1.5 py-0.5 t-accent-bg font-bold text-[11px] tracking-wider rounded-xs">GOZI</span>
@@ -105,7 +123,7 @@
       <!-- Symbol Search + Compare -->
       <div class="flex items-center space-x-1">
         <button onclick="openSymbolSearch('')" class="flex items-center space-x-1.5 bg-black/40 border t-border hover:border-[#fb8b1e] rounded-xs px-2 py-0.5 transition" title="Cari Emiten (Atau langsung ketik di chart)">
-          <svg class="w-3 h-3 t-accent-text" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <svg class="w-3 h-3 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span id="top-ticker-lbl" class="text-[11px] font-bold uppercase t-text-main">BBCA</span>
           <span class="text-[9px] t-text-muted hidden md:inline">[Type]</span>
         </button>
@@ -117,89 +135,83 @@
       <!-- Undo / Redo -->
       <div class="flex items-center space-x-0.5">
         <button onclick="undoDrawing()" id="btn-undo" class="p-1.5 rounded-xs t-bg-sub border t-border t-text-muted hover:text-white disabled:opacity-35" title="Undo Gambar (Ctrl+Z)">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
         </button>
         <button onclick="redoDrawing()" id="btn-redo" class="p-1.5 rounded-xs t-bg-sub border t-border t-text-muted hover:text-white disabled:opacity-35" title="Redo Gambar (Ctrl+Y)">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
         </button>
       </div>
+    </div>
 
-      <!-- Bar Replay Button -->
+    <!-- Zona Tengah -->
+    <div class="flex items-center space-x-1.5 shrink-0">
       <button onclick="toggleReplayMode()" id="btn-replay-mode" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition" title="Bar Replay Mode">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
         <span>Replay</span>
       </button>
 
-      <!-- Syariah Only Global Toggle -->
-      <button onclick="toggleSyariahOnly()" id="btn-syariah-toggle" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition" title="Filter khusus saham Syariah (ISSI / DES OJK)">
-        <span>☪</span>
-        <span>SYARIAH</span>
+      <button onclick="toggleSyariahOnly()" id="btn-syariah-toggle" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-bold tracking-wider flex items-center space-x-1 transition" title="Filter khusus saham Syariah (ISSI / DES OJK)">
+        <span>[SYARIAH]</span>
       </button>
 
-      <!-- Object Tree Button -->
       <button onclick="toggleObjectTreeModal()" id="btn-object-tree" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition" title="Object Tree (Kelola Gambar & Indikator)">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="hidden lg:inline">Objects</span>
         <span id="obj-tree-count" class="px-1 rounded-xs bg-black/40 text-[9.5px] t-accent-text">0</span>
       </button>
 
-      <!-- Custom Script Editor Button -->
       <button onclick="openScriptModal()" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition" title="Custom Strategy Script Editor">
         <span class="t-accent-text font-mono">&lt;/&gt;</span>
         <span class="hidden md:inline">Script</span>
       </button>
 
-      <!-- Backtest Studio Switcher -->
       <button onclick="openBacktestStudio()" class="px-2.5 py-1 rounded-xs border border-[#0068ff]/60 bg-[#0068ff]/15 text-[#38bdf8] hover:bg-[#0068ff]/25 text-[10.5px] font-bold flex items-center space-x-1 transition" title="Buka Workspace Backtest Studio">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Backtest</span>
       </button>
     </div>
 
-    <!-- Right Controls -->
+    <!-- Zona Kanan -->
     <div class="flex items-center space-x-1.5 shrink-0">
       <span id="last-updated" class="text-[10px] t-text-muted hidden xl:inline">Update: -</span>
 
       <!-- Multi-Layout Selector (Max 3 Panes + Sync in Layout) -->
       <div class="relative">
         <button onclick="toggleLayoutPopover(event)" id="btn-layout-menu" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-main hover:border-[#fb8b1e] text-[10.5px] font-bold flex items-center space-x-1 transition" title="Multi-Chart Layout (Max 3) & Sync">
-          <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
           <span id="layout-mode-badge">1</span>
         </button>
 
         <!-- Layout & Sync Popover -->
-        <div id="layout-popover" class="hidden fixed right-4 top-11 z-50 w-64 t-bg-panel border t-border rounded-sm p-3 shadow-2xl space-y-3 text-xs" onclick="event.stopPropagation()">
+        <div id="layout-popover" class="hidden fixed right-4 top-11 z-50 w-64 t-bg-panel border t-border rounded-xs p-3 shadow-2xl space-y-3 text-xs" onclick="event.stopPropagation()">
           <div>
             <div class="text-[10px] font-bold t-text-muted uppercase tracking-wider mb-1.5">MULTI-CHART LAYOUT (MAX 3)</div>
             <div class="space-y-1.5">
-              <!-- Row 1 -->
               <div class="flex items-center space-x-2">
                 <span class="w-4 text-[10px] font-bold t-text-muted">1</span>
                 <button onclick="setChartLayout('1')" id="lay-opt-1" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="Single Chart">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
                 </button>
               </div>
-              <!-- Row 2 -->
               <div class="flex items-center space-x-2">
                 <span class="w-4 text-[10px] font-bold t-text-muted">2</span>
                 <button onclick="setChartLayout('2v')" id="lay-opt-2v" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="2 Kolom (Kiri - Kanan)">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
                 </button>
                 <button onclick="setChartLayout('2h')" id="lay-opt-2h" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="2 Baris (Atas - Bawah)">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
                 </button>
               </div>
-              <!-- Row 3 -->
               <div class="flex items-center space-x-2">
                 <span class="w-4 text-[10px] font-bold t-text-muted">3</span>
                 <button onclick="setChartLayout('3v')" id="lay-opt-3v" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="3 Kolom Vertikal">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
                 </button>
                 <button onclick="setChartLayout('3h')" id="lay-opt-3h" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="3 Baris Horizontal">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
                 </button>
                 <button onclick="setChartLayout('3l')" id="lay-opt-3l" class="lay-opt-btn p-1.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e]" title="1 Besar Kiri + 2 Tumpuk Kanan">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="12" y1="12" x2="21" y2="12"/></svg>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="12" y1="12" x2="21" y2="12"/></svg>
                 </button>
               </div>
             </div>
@@ -236,8 +248,8 @@
 
       <!-- Theme Dark/Light -->
       <button onclick="toggleTheme()" class="p-1.5 rounded-xs t-bg-sub border t-border t-text-muted hover:opacity-80" title="Mode Gelap / Terang">
-        <svg id="icon-sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-        <svg id="icon-moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="icon-sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="icon-moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
 
       <!-- Screener Drawer Button -->
@@ -258,13 +270,15 @@
       <span>UNCH: <b id="brd-flat" class="t-text-muted">0</b></span>
       <span class="hidden sm:inline border-l t-border pl-3">&gt;MA20: <b id="brd-ma20" class="t-text-main">0%</b></span>
       <span class="hidden md:inline">&gt;MA50: <b id="brd-ma50" class="t-text-main">0%</b></span>
-      <span class="hidden lg:inline border-l t-border pl-3 text-red-400">⚠️ BEAR CRT: <b id="brd-bear-crt">0</b></span>
+      <span class="hidden lg:inline border-l t-border pl-3" style="color:var(--bear)"><span class="font-bold">[BEAR CRT]</span> <b id="brd-bear-crt">0</b></span>
     </div>
     <div class="flex items-center space-x-2 text-[10px] t-text-muted">
       <span>BEI Tick Auto-Snap</span>
-      <span>•</span>
+      <span>|</span>
       <span>Shift+Click: Measure</span>
-      <span>•</span>
+      <span>|</span>
+      <span>DblClick Chart: Settings</span>
+      <span>|</span>
       <span>Esc: Exit Full / Cancel</span>
     </div>
   </div>
@@ -276,7 +290,7 @@
     <main id="chart-section" class="flex-1 flex flex-col min-w-0 t-bg-main">
 
       <!-- Chart Top Toolbar -->
-      <div id="chart-top-toolbar" class="h-9 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+      <div id="chart-top-toolbar" class="h-8 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
         <div class="flex items-center space-x-2 shrink-0">
           <!-- Timeframes -->
           <div class="flex items-center space-x-0.5 t-bg-sub p-0.5 rounded-xs border t-border">
@@ -286,29 +300,33 @@
           </div>
 
           <!-- fx Indicators -->
-          <button onclick="openIndicatorsCatalog()" id="btn-fx-indicators" class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e] transition">
+          <button onclick="openIndicatorsCatalog()" id="btn-fx-indicators" class="flex items-center space-x-1.5 px-2 py-0.5 rounded-xs border t-border t-bg-sub hover:border-[#fb8b1e] transition">
             <span class="italic font-bold t-accent-text text-[11px]">fx</span>
             <span class="font-semibold text-[11px] t-text-main">Indicators</span>
             <span id="active-ind-badge" class="px-1.5 py-0.2 rounded-xs bg-[#fb8b1e]/20 t-accent-text text-[9.5px] font-bold">0</span>
           </button>
 
           <!-- Save Layout -->
-          <button onclick="saveGlobalPresetAsDefault()" class="px-2 py-1 text-[10px] font-semibold rounded-xs border t-border t-bg-sub t-text-muted hover:text-white" title="Simpan konfigurasi indikator & layout sebagai Default">
+          <button onclick="saveGlobalPresetAsDefault()" class="px-2 py-0.5 text-[10px] font-semibold rounded-xs border t-border t-bg-sub t-text-muted hover:text-white" title="Simpan konfigurasi indikator & layout sebagai Default">
             Save Layout
           </button>
         </div>
 
-        <!-- Right Side Controls: Candlestick Palette (Hex + Save/Save As), Screenshot, Full Screen -->
+        <!-- Right Side Controls -->
         <div class="flex items-center space-x-1.5 shrink-0">
-          <button onclick="toggleAppearanceModal()" class="flex items-center space-x-1 px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-semibold" title="Pengaturan Warna Candlestick (#HEX + Save / Save As)">
-            <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <button onclick="openChartSettingsModal('symbol')" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-semibold" title="Chart Settings (Double-Click Chart)">
+            <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="hidden sm:inline">Chart Settings</span>
+          </button>
+          <button onclick="toggleAppearanceModal()" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-semibold" title="Pengaturan Warna Candlestick (#HEX + Save / Save As)">
+            <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
             <span id="active-theme-name-lbl" class="hidden sm:inline">Theme</span>
           </button>
-          <button onclick="captureChartScreenshot()" class="p-1.5 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white" title="Screenshot Chart ke Clipboard">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <button onclick="captureChartScreenshot()" class="p-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white" title="Screenshot Chart ke Clipboard">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           </button>
-          <button onclick="toggleChartFullscreen()" id="btn-chart-fullscreen" class="flex items-center space-x-1 px-2.5 py-1 rounded-xs border t-border t-bg-sub t-text-main hover:border-[#fb8b1e] font-semibold text-[10.5px]" title="Full Screen Chart Only">
-            <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <button onclick="toggleChartFullscreen()" id="btn-chart-fullscreen" class="flex items-center space-x-1 px-2 py-0.5 rounded-xs border t-border t-bg-sub t-text-main hover:border-[#fb8b1e] font-semibold text-[10.5px]" title="Full Screen Chart Only">
+            <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             <span>Full Screen</span>
           </button>
         </div>
@@ -323,10 +341,10 @@
           <span id="chart-price-lbl" class="font-semibold text-xs t-text-main tabular-nums">-</span>
           <span id="chart-chg-lbl" class="font-bold text-xs tabular-nums">-</span>
           <span id="chart-tick-lbl" class="text-[10px] t-text-muted hidden sm:inline">Tick: -</span>
-          <span id="chart-beta-lbl" class="text-[10px] t-text-muted hidden md:inline">β: -</span>
+          <span id="chart-beta-lbl" class="text-[10px] t-text-muted hidden md:inline">Beta: -</span>
         </div>
         <div class="flex items-center space-x-2">
-          <span id="chart-smc-status" class="hidden px-2 py-0.5 rounded-xs text-[10px] font-bold bg-blue-500/20 text-blue-300"></span>
+          <span id="chart-smc-status" class="hidden px-2 py-0.5 rounded-xs text-[10px] font-bold bg-[#38bdf8]/15 text-[#38bdf8]"></span>
           <span id="chart-crt-status" class="hidden px-2 py-0.5 rounded-xs text-[10px] font-bold tracking-wide"></span>
         </div>
       </div>
@@ -337,38 +355,38 @@
         <!-- Left Drawing Sidebar -->
         <aside id="left-drawing-bar" class="w-10 t-bg-panel border-r t-border flex flex-col items-center py-1.5 space-y-1 shrink-0 z-20 overflow-y-auto">
           <button onclick="setDrawTool('cursor')" id="tool-cursor" class="tool-btn active p-1.5 rounded-xs" title="Kursor / Pilih Objek">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
           </button>
           <button onclick="setDrawTool('measure')" id="tool-measure" class="tool-btn p-1.5 rounded-xs" title="Penggaris Ukur % & Bars">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21.3 8.7l-6-6a1 1 0 0 0-1.4 0l-11.2 11.2a1 1 0 0 0 0 1.4l6 6a1 1 0 0 0 1.4 0l11.2-11.2a1 1 0 0 0 0-1.4z"/><path d="M7.5 10.5l2 2M10.5 7.5l2 2M13.5 4.5l2 2"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21.3 8.7l-6-6a1 1 0 0 0-1.4 0l-11.2 11.2a1 1 0 0 0 0 1.4l6 6a1 1 0 0 0 1.4 0l11.2-11.2a1 1 0 0 0 0-1.4z"/><path d="M7.5 10.5l2 2M10.5 7.5l2 2M13.5 4.5l2 2"/></svg>
           </button>
           <button onclick="toggleMagnetMode()" id="tool-magnet" class="tool-btn p-1.5 rounded-xs" title="Magnet Mode (Snap ke OHLC)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 15v-5a6 6 0 1 1 12 0v5"/><path d="M6 15h4v4H6zM14 15h4v4h-4z"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M6 15v-5a6 6 0 1 1 12 0v5"/><path d="M6 15h4v4H6zM14 15h4v4h-4z"/></svg>
           </button>
           <div class="w-6 border-t t-border my-0.5"></div>
           <button onclick="setDrawTool('trendline')" id="tool-trendline" class="tool-btn p-1.5 rounded-xs" title="Trendline">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
           </button>
           <button onclick="setDrawTool('extline')" id="tool-extline" class="tool-btn p-1.5 rounded-xs" title="Extended Ray Line">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="3" y1="21" x2="21" y2="3"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="11" r="2"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="3" y1="21" x2="21" y2="3"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="11" r="2"/></svg>
           </button>
           <button onclick="setDrawTool('hline')" id="tool-hline" class="tool-btn p-1.5 rounded-xs" title="Horizontal Level (Auto Tick BEI)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/></svg>
           </button>
           <button onclick="setDrawTool('vline')" id="tool-vline" class="tool-btn p-1.5 rounded-xs" title="Vertical Time Line">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21"/><circle cx="12" cy="12" r="2"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21"/><circle cx="12" cy="12" r="2"/></svg>
           </button>
           <button onclick="setDrawTool('rect')" id="tool-rect" class="tool-btn p-1.5 rounded-xs" title="Kotak Zone (OB / FVG / SnD)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
           </button>
           <button onclick="setDrawTool('fib')" id="tool-fib" class="tool-btn p-1.5 rounded-xs" title="Fibonacci Retracement">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="3" y1="5" x2="21" y2="5"/><line x1="3" y1="10" x2="21" y2="10" stroke-dasharray="2 2"/><line x1="3" y1="15" x2="21" y2="15" stroke-dasharray="2 2"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="3" y1="5" x2="21" y2="5"/><line x1="3" y1="10" x2="21" y2="10" stroke-dasharray="2 2"/><line x1="3" y1="15" x2="21" y2="15" stroke-dasharray="2 2"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
           </button>
           <button onclick="setDrawTool('rr')" id="tool-rr" class="tool-btn p-1.5 rounded-xs" title="Long Position & Position Sizer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" fill="rgba(74,246,195,0.22)" stroke="#4af6c3"/><rect x="4" y="11" width="16" height="9" fill="rgba(255,67,61,0.22)" stroke="#ff433d"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" fill="rgba(74,246,195,0.22)" stroke="#4af6c3"/><rect x="4" y="11" width="16" height="9" fill="rgba(255,67,61,0.22)" stroke="#ff433d"/></svg>
           </button>
           <button onclick="setDrawTool('text')" id="tool-text" class="tool-btn p-1.5 rounded-xs" title="Catatan Teks">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           </button>
 
           <div class="w-6 border-t t-border my-1"></div>
@@ -377,13 +395,13 @@
             <input type="color" id="draw-color-picker" value="#fb8b1e" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" onchange="updateDefaultDrawColor(this.value)">
           </label>
           <button onclick="toggleHideDrawings()" id="tool-hide-draw" class="tool-btn p-1.5 rounded-xs" title="Sembunyikan Semua Gambar">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
-          <button onclick="deleteSelectedDrawing()" id="tool-del-selected" class="tool-btn hidden p-1.5 rounded-xs text-red-400" title="Hapus Objek Terpilih (Del)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          <button onclick="deleteSelectedDrawing()" id="tool-del-selected" class="tool-btn hidden p-1.5 rounded-xs" style="color:var(--bear)" title="Hapus Objek Terpilih (Del)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
-          <button onclick="clearAllDrawings()" class="tool-btn p-1.5 rounded-xs hover:text-red-400" title="Hapus Semua Gambar">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <button onclick="clearAllDrawings()" class="tool-btn p-1.5 rounded-xs" title="Hapus Semua Gambar">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           </button>
         </aside>
 
@@ -401,9 +419,10 @@
               <option value="">Solid</option><option value="5 3">Dash</option><option value="2 2">Dot</option>
             </select>
             <button id="sel-obj-edit-text" onclick="editSelectedObjText()" class="hidden px-1.5 py-0.5 t-bg-sub rounded-xs text-[10px]">Edit</button>
-            <button id="sel-obj-edit-fib" onclick="openFibObjModal()" class="hidden px-1.5 py-0.5 t-bg-sub border t-border t-accent-text rounded-xs font-bold text-[10px]">⚙ Fib</button>
-            <button onclick="deleteSelectedDrawing()" class="px-1.5 py-0.5 bg-red-600/20 text-red-400 rounded-xs font-bold text-[10px]">Del</button>
-            <button onclick="deselectDrawing()" class="t-text-muted px-1">✕</button>
+            <button id="sel-obj-edit-fib" onclick="openUniversalDrawingModal()" class="hidden px-1.5 py-0.5 t-bg-sub border t-border t-accent-text rounded-xs font-bold text-[10px]">Settings</button>
+            <button onclick="openUniversalDrawingModal()" class="px-1.5 py-0.5 t-bg-sub border t-border t-text-main rounded-xs text-[10px]">More</button>
+            <button onclick="deleteSelectedDrawing()" class="px-1.5 py-0.5 rounded-xs font-bold text-[10px]" style="background:rgba(255,67,61,0.16);color:var(--bear)">Del</button>
+            <button onclick="deselectDrawing()" class="t-text-muted px-1 font-bold">X</button>
           </div>
 
           <!-- Hint Bar Menggambar -->
@@ -415,18 +434,18 @@
           <!-- Bar Replay Control Floating Bar -->
           <div id="replay-control-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 t-bg-panel border border-[#fb8b1e] rounded-xs px-3 py-1.5 flex items-center space-x-2 text-[11px] shadow-2xl">
             <button onclick="armReplayCutPoint()" id="btn-replay-pick" class="px-2 py-0.5 rounded-xs t-accent-bg font-bold text-[10px]" title="Klik candle di chart sebagai titik potong">
-              📍 Cut Point
+              Cut Point
             </button>
-            <button onclick="stepReplayBar(-1)" class="px-1.5 py-0.5 rounded-xs t-bg-sub border t-border hover:text-white font-bold" title="Mundur 1 Bar">◀</button>
-            <button onclick="toggleReplayPlay()" id="btn-replay-play" class="px-2 py-0.5 rounded-xs t-bg-sub border t-border t-accent-text font-bold text-[10px]">▶ Play</button>
-            <button onclick="stepReplayBar(1)" class="px-1.5 py-0.5 rounded-xs t-bg-sub border t-border hover:text-white font-bold" title="Maju 1 Bar">▶</button>
+            <button onclick="stepReplayBar(-1)" class="px-1.5 py-0.5 rounded-xs t-bg-sub border t-border hover:text-white font-bold" title="Mundur 1 Bar">&lt;</button>
+            <button onclick="toggleReplayPlay()" id="btn-replay-play" class="px-2 py-0.5 rounded-xs t-bg-sub border t-border t-accent-text font-bold text-[10px]">Play</button>
+            <button onclick="stepReplayBar(1)" class="px-1.5 py-0.5 rounded-xs t-bg-sub border t-border hover:text-white font-bold" title="Maju 1 Bar">&gt;</button>
             <select id="replay-speed" onchange="updateReplaySpeed()" class="px-1.5 py-0.5 rounded-xs text-[10px]">
               <option value="800">0.8s</option>
               <option value="400" selected>0.4s</option>
               <option value="150">0.15s</option>
             </select>
             <span id="replay-progress-lbl" class="text-[10px] t-text-muted tabular-nums">-/-</span>
-            <button onclick="exitReplayMode()" class="px-1.5 py-0.5 rounded-xs bg-red-600/20 text-red-400 font-bold text-[10px]">✕ Exit</button>
+            <button onclick="exitReplayMode()" class="px-1.5 py-0.5 rounded-xs font-bold text-[10px]" style="background:rgba(255,67,61,0.16);color:var(--bear)">Exit</button>
           </div>
 
           <!-- PANE 1..3 MULTI-CHART GRID CONTAINER -->
@@ -434,13 +453,11 @@
 
             <!-- CHART PANE 0 (PRIMARY) -->
             <div id="chart-slot-0" onclick="setActivePane(0)" class="pane-box pane-active relative w-full h-full overflow-hidden">
-              <!-- Watermark -->
               <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.06] select-none z-0">
                 <div id="wm-ticker-0" class="text-5xl sm:text-6xl font-bold tracking-widest">BBCA</div>
                 <div id="wm-tf-0" class="text-xl font-bold tracking-widest mt-1">1D</div>
               </div>
 
-              <!-- Multi-Pane Mini Header (Visible when Layout > 1) -->
               <div id="pane-mini-hdr-0" class="hidden absolute top-1 right-16 z-20 flex items-center space-x-1.5 px-2 py-0.5 rounded-xs t-bg-panel/90 border t-border text-[10px]">
                 <span class="font-bold t-accent-text" id="pane-lbl-ticker-0">BBCA</span>
                 <span class="t-text-muted" id="pane-lbl-tf-0">1D</span>
@@ -455,10 +472,10 @@
                   <span id="fs-price" class="font-bold text-xs t-text-main tabular-nums">-</span>
                   <span id="fs-chg" class="font-bold text-xs tabular-nums">-</span>
                   <span id="fs-tick" class="text-[10px] t-text-muted">Tick: -</span>
-                  <span id="fs-beta" class="text-[10px] t-text-muted">β: -</span>
+                  <span id="fs-beta" class="text-[10px] t-text-muted">Beta: -</span>
                   <span id="fs-crt" class="hidden text-[10px] font-bold"></span>
                   <button onclick="toggleChartFullscreen()" class="ml-1 px-2 py-0.5 rounded-xs border border-[#fb8b1e]/70 t-accent-text text-[10px] font-bold hover:bg-[#fb8b1e]/20">
-                    ✕ Exit Full
+                    Exit Full
                   </button>
                 </div>
 
@@ -467,7 +484,7 @@
                   <span class="t-text-muted">H:<b id="leg-h" style="color:var(--bull)" class="font-normal ml-0.5">-</b></span>
                   <span class="t-text-muted">L:<b id="leg-l" style="color:var(--bear)" class="font-normal ml-0.5">-</b></span>
                   <span class="t-text-muted">C:<b id="leg-c" class="t-text-main font-normal ml-0.5">-</b></span>
-                  <span id="flow-proxy-badge" class="hidden text-purple-400">Flow:<b id="leg-flow" class="ml-0.5">-</b></span>
+                  <span id="flow-proxy-badge" class="hidden" style="color:var(--cyan)">Flow:<b id="leg-flow" class="ml-0.5">-</b></span>
                 </div>
 
                 <div id="active-indicators-legend" class="flex flex-col space-y-1 pointer-events-auto w-fit"></div>
@@ -521,9 +538,9 @@
             <div ondblclick="openIndSettingsModal('rsi')" class="absolute top-1 left-2.5 z-10 flex items-center space-x-2 text-[10px] t-bg-panel/90 px-1.5 py-0.5 rounded-xs border t-border cursor-pointer" title="Double-click untuk Settings RSI">
               <span class="font-bold t-text-muted">RSI (<span id="pane-rsi-len">14</span>)</span>
               <span id="pane-rsi-val" class="t-text-main font-semibold">-</span>
-              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('rsi')" class="t-text-muted hover:text-white" title="Hide/Show">👁</button>
-              <button onclick="event.stopPropagation(); openIndSettingsModal('rsi')" class="t-text-muted hover:text-white" title="Settings">⚙</button>
-              <button onclick="event.stopPropagation(); setIndicatorActive('rsi', false)" class="t-text-muted hover:text-red-400" title="Remove">✕</button>
+              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('rsi')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Hide/Show">[VIS]</button>
+              <button onclick="event.stopPropagation(); openIndSettingsModal('rsi')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Settings">[CFG]</button>
+              <button onclick="event.stopPropagation(); setIndicatorActive('rsi', false)" class="t-text-muted text-[9px] font-bold" style="color:var(--bear)" title="Remove">[X]</button>
             </div>
             <div id="rsi-chart-container" class="w-full h-full"></div>
             <svg id="rsi-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
@@ -537,9 +554,9 @@
             <div ondblclick="openIndSettingsModal('stoch')" class="absolute top-1 left-2.5 z-10 flex items-center space-x-2 text-[10px] t-bg-panel/90 px-1.5 py-0.5 rounded-xs border t-border cursor-pointer" title="Double-click untuk Settings StochRSI">
               <span class="font-bold t-text-muted">STOCH RSI (<span id="pane-stoch-params">10,10,5,5</span>)</span>
               <span id="pane-stoch-val" class="t-text-main font-semibold">-</span>
-              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('stoch')" class="t-text-muted hover:text-white" title="Hide/Show">👁</button>
-              <button onclick="event.stopPropagation(); openIndSettingsModal('stoch')" class="t-text-muted hover:text-white" title="Settings">⚙</button>
-              <button onclick="event.stopPropagation(); setIndicatorActive('stoch', false)" class="t-text-muted hover:text-red-400" title="Remove">✕</button>
+              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('stoch')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Hide/Show">[VIS]</button>
+              <button onclick="event.stopPropagation(); openIndSettingsModal('stoch')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Settings">[CFG]</button>
+              <button onclick="event.stopPropagation(); setIndicatorActive('stoch', false)" class="t-text-muted text-[9px] font-bold" style="color:var(--bear)" title="Remove">[X]</button>
             </div>
             <div id="stoch-chart-container" class="w-full h-full"></div>
             <svg id="stoch-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
@@ -553,9 +570,9 @@
             <div ondblclick="openIndSettingsModal('macd')" class="absolute top-1 left-2.5 z-10 flex items-center space-x-2 text-[10px] t-bg-panel/90 px-1.5 py-0.5 rounded-xs border t-border cursor-pointer" title="Double-click untuk Settings MACD">
               <span class="font-bold t-text-muted">MACD (12,26,9)</span>
               <span id="pane-macd-val" class="t-text-main font-semibold">-</span>
-              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('macd')" class="t-text-muted hover:text-white" title="Hide/Show">👁</button>
-              <button onclick="event.stopPropagation(); openIndSettingsModal('macd')" class="t-text-muted hover:text-white" title="Settings">⚙</button>
-              <button onclick="event.stopPropagation(); setIndicatorActive('macd', false)" class="t-text-muted hover:text-red-400" title="Remove">✕</button>
+              <button onclick="event.stopPropagation(); toggleIndicatorVisibility('macd')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Hide/Show">[VIS]</button>
+              <button onclick="event.stopPropagation(); openIndSettingsModal('macd')" class="t-text-muted hover:text-white text-[9px] font-bold" title="Settings">[CFG]</button>
+              <button onclick="event.stopPropagation(); setIndicatorActive('macd', false)" class="t-text-muted text-[9px] font-bold" style="color:var(--bear)" title="Remove">[X]</button>
             </div>
             <div id="macd-chart-container" class="w-full h-full"></div>
             <svg id="macd-div-svg" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></svg>
@@ -564,6 +581,9 @@
         </div>
       </div>
     </main>
+
+    <!-- VERTICAL DRAG-RESIZER FOR SCREENER DRAWER -->
+    <div id="screener-drawer-resizer" class="drawer-resizer hidden md:block" title="Tarik untuk mengubah lebar Screener"></div>
 
     <!-- RIGHT: SCREENER & ALL STOCKS DRAWER -->
     <aside id="screener-drawer" class="w-full sm:w-[540px] t-bg-panel border-l t-border flex flex-col shrink-0 z-20 transition-all duration-150">
@@ -586,7 +606,7 @@
           <button onclick="toggleScreenerFullscreen()" id="btn-scr-full" class="px-2 py-0.5 text-[10px] font-semibold rounded-xs border t-border t-bg-sub t-text-muted hover:text-white">
             <span id="lbl-scr-full">Full</span>
           </button>
-          <button onclick="toggleScreenerDrawer()" class="p-1 t-text-muted hover:text-white">✕</button>
+          <button onclick="toggleScreenerDrawer()" class="p-1 t-text-muted hover:text-white font-bold">X</button>
         </div>
       </div>
 
@@ -601,17 +621,38 @@
       </div>
 
       <div id="panel-screener-filters" class="hidden border-b t-border shrink-0 flex flex-col">
-        <div class="p-2 grid grid-cols-3 gap-1 border-b t-border">
+        <div class="p-2 grid grid-cols-4 gap-1 border-b t-border">
+          <button onclick="selectSection('confluence')" id="sec-btn-confluence" class="sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-bg-sub t-accent-text text-left truncate border border-[#fb8b1e]/40">[CONF]</button>
           <button onclick="selectSection('crt')" id="sec-btn-crt" class="sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-accent-bg text-left truncate">1. CRT</button>
-          <button onclick="selectSection('div')" id="sec-btn-div" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">2. DIVERGENCE</button>
-          <button onclick="selectSection('smc')" id="sec-btn-smc" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">3. SMC / ICT</button>
-          <button onclick="selectSection('vol')" id="sec-btn-vol" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">4. VOL &amp; FLOW</button>
-          <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">5. PATTERNS &amp; MA</button>
-          <button onclick="selectSection('hedge')" id="sec-btn-hedge" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">6. LOW BETA</button>
+          <button onclick="selectSection('div')" id="sec-btn-div" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">2. DIV</button>
+          <button onclick="selectSection('smc')" id="sec-btn-smc" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">3. SMC/ICT</button>
+          <button onclick="selectSection('vol')" id="sec-btn-vol" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">4. VOL</button>
+          <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">5. PAT/MA</button>
+          <button onclick="selectSection('hedge')" id="sec-btn-hedge" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate col-span-2">6. LOW BETA</button>
         </div>
+
+        <!-- Confluence Filter Bar (Visible when CONFLUENCE active) -->
+        <div id="confluence-filter-bar" class="hidden px-2 py-1.5 border-b t-border bg-black/25 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+          <div class="flex items-center space-x-1">
+            <span class="t-text-muted font-bold">MIN:</span>
+            <button onclick="setConfluenceMin(2)" id="conf-min-2" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-accent-bg font-bold">2+</button>
+            <button onclick="setConfluenceMin(3)" id="conf-min-3" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">3+</button>
+            <button onclick="setConfluenceMin(4)" id="conf-min-4" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">4+</button>
+          </div>
+          <div class="flex items-center space-x-1">
+            <button onclick="setConfluenceBias('ALL')" id="conf-bias-ALL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-main font-bold">ALL</button>
+            <button onclick="setConfluenceBias('BULL')" id="conf-bias-BULL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bull)">[BULL]</button>
+            <button onclick="setConfluenceBias('BEAR')" id="conf-bias-BEAR" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bear)">[BEAR]</button>
+          </div>
+          <label class="flex items-center space-x-1 cursor-pointer t-text-muted">
+            <input type="checkbox" id="conf-auto-overlay" checked class="accent-[#fb8b1e]">
+            <span>Auto-Overlay</span>
+          </label>
+        </div>
+
         <div id="section-sub-pills" class="px-2 py-1.5 flex flex-wrap gap-1 border-b t-border bg-black/20"></div>
-        <div id="vol-proxy-note" class="hidden px-2.5 py-1 bg-purple-950/30 border-b t-border text-[9.5px] text-purple-300">
-          ℹ️ <b>Volume Flow Proxy:</b> Akumulasi/distribusi dari posisi close bar, RVOL &amp; OBV.
+        <div id="vol-proxy-note" class="hidden px-2.5 py-1 border-b t-border text-[9.5px]" style="background:rgba(56,189,248,0.08);color:var(--cyan)">
+          <b>Volume Flow Proxy:</b> Akumulasi/distribusi dari posisi close bar, RVOL &amp; OBV.
         </div>
         <div class="p-1.5 grid grid-cols-4 gap-1.5">
           <input type="text" id="flt-ticker" oninput="renderStockList()" placeholder="Ticker" class="rounded-xs px-2 py-1 text-[10px] uppercase">
@@ -619,6 +660,7 @@
           <input type="number" id="flt-min-tx" oninput="renderStockList()" placeholder="Min Tx (M)" class="rounded-xs px-2 py-1 text-[10px]">
           <select id="flt-sort" onchange="renderStockList()" class="rounded-xs px-1.5 py-1 text-[10px]">
             <option value="DEFAULT">Urutan Default</option>
+            <option value="CONF_DESC">Confluence Score</option>
             <option value="TX_DESC">Tx Tertinggi</option>
             <option value="VOL_DESC">RVOL Tertinggi</option>
             <option value="FLOW_DESC">Flow Score</option>
@@ -628,25 +670,51 @@
       </div>
 
       <div id="table-header-row" class="grid grid-cols-12 px-3 py-1.5 text-[10px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0"></div>
-      <div id="stock-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60"></div>
+      <div id="stock-list" class="flex-1 overflow-y-auto divide-y t-border"></div>
+
+      <!-- Sticky Ticker Summary Footer -->
+      <div id="sticky-ticker-footer" class="h-16 border-t t-border t-bg-sub px-3 py-1.5 flex flex-col justify-between shrink-0 text-[10px]">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span id="ftr-ticker" class="font-bold text-xs t-accent-text">BBCA</span>
+            <span id="ftr-price" class="font-bold tabular-nums t-text-main">-</span>
+            <span id="ftr-chg" class="font-bold tabular-nums">-</span>
+          </div>
+          <div class="flex items-center space-x-2.5 t-text-muted tabular-nums">
+            <span>Beta: <b id="ftr-beta" class="t-text-main">-</b></span>
+            <span>RVOL: <b id="ftr-rvol" class="t-text-main">-</b></span>
+            <span>Flow: <b id="ftr-flow" class="t-text-main">-</b></span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center space-x-1.5 flex-1 min-w-0">
+            <span id="ftr-low" class="t-text-muted tabular-nums text-[9px]">L:-</span>
+            <div class="flex-1 h-1.5 bg-black/40 rounded-xs overflow-hidden border t-border relative">
+              <div id="ftr-range-fill" class="h-full t-accent-bg" style="width: 50%"></div>
+            </div>
+            <span id="ftr-high" class="t-text-muted tabular-nums text-[9px]">H:-</span>
+          </div>
+          <div id="ftr-signals" class="truncate max-w-[190px] font-semibold t-accent-text text-[9.5px]">-</div>
+        </div>
+      </div>
     </aside>
   </div>
 
   <!-- MOBILE FLOATING "BACK TO SCREENER" BUTTON -->
   <button id="mobile-back-screener-btn" onclick="mobileSwitchView('screener')"
     class="hidden md:hidden fixed bottom-14 right-3 z-30 px-3 py-1.5 rounded-full t-accent-bg font-bold text-[11px] shadow-xl flex items-center space-x-1.5 border border-black/30 active:scale-95 transition">
-    <span>← Screener</span>
+    <span>&lt;- Screener</span>
     <span id="mob-back-scr-badge" class="px-1.5 py-0.2 bg-black/25 rounded-full text-[9.5px]"></span>
   </button>
 
   <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav id="mobile-bottom-nav" class="md:hidden h-11 t-bg-panel border-t t-border flex items-center justify-around shrink-0 z-30">
     <button onclick="mobileSwitchView('chart')" id="mob-nav-chart" class="flex-1 h-full flex flex-col items-center justify-center t-accent-text font-bold text-[10px]">
-      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
       <span>Chart</span>
     </button>
     <button onclick="openSymbolSearch('')" id="mob-nav-search" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
-      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       <span>Search</span>
     </button>
     <button onclick="openIndicatorsCatalog()" id="mob-nav-ind" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
@@ -654,7 +722,7 @@
       <span>Indicators</span>
     </button>
     <button onclick="mobileSwitchView('screener')" id="mob-nav-screener" class="flex-1 h-full flex flex-col items-center justify-center t-text-muted font-semibold text-[10px]">
-      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
       <span>Screener</span>
     </button>
   </nav>
@@ -668,7 +736,7 @@
   <header class="h-11 t-bg-panel border-b t-border px-3 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
     <div class="flex items-center space-x-2.5 shrink-0">
       <button onclick="closeBacktestStudio()" class="px-2.5 py-1 rounded-xs t-bg-sub border t-border hover:border-[#fb8b1e] text-[11px] font-bold t-text-main flex items-center space-x-1">
-        <span>← Terminal</span>
+        <span>&lt;- Terminal</span>
       </button>
       <div class="flex items-center space-x-1.5">
         <span class="px-1.5 py-0.5 bg-[#0068ff] text-white font-bold text-[10px] rounded-xs">STUDIO</span>
@@ -706,7 +774,7 @@
         <span class="t-text-muted text-[10px]">%</span>
       </div>
       <button onclick="runBacktestEngine()" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px] shadow hover:opacity-95">
-        ▶ Run Backtest
+        Run Backtest
       </button>
     </div>
   </header>
@@ -734,7 +802,7 @@
 
       <textarea id="bt-script-code" spellcheck="false" class="flex-1 w-full p-3 font-mono text-[11px] leading-relaxed bg-[#05070a] text-[#e2e8f0] border-0 resize-none focus:ring-0"></textarea>
 
-      <div id="bt-script-error" class="hidden px-3 py-1.5 bg-red-950/60 border-t border-red-500/40 text-[10px] text-red-300 font-mono"></div>
+      <div id="bt-script-error" class="hidden px-3 py-1.5 border-t text-[10px] font-mono" style="background:rgba(255,67,61,0.14);border-color:rgba(255,67,61,0.4);color:var(--bear)"></div>
     </aside>
 
     <!-- Right Column: Metrics, Chart + Equity Curve, and Trade Log -->
@@ -763,7 +831,7 @@
         </div>
         <div class="p-2 rounded-xs t-bg-sub border t-border">
           <div class="text-[9.5px] t-text-muted">MAX DRAWDOWN</div>
-          <div id="bt-kpi-dd" class="text-sm font-bold text-red-400 mt-0.5">0%</div>
+          <div id="bt-kpi-dd" class="text-sm font-bold mt-0.5" style="color:var(--bear)">0%</div>
         </div>
       </div>
 
@@ -793,7 +861,7 @@
           <div class="col-span-1 text-right">R-Mult</div>
           <div class="col-span-1 text-right">Status</div>
         </div>
-        <div id="bt-trade-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60 text-[10.5px] tabular-nums"></div>
+        <div id="bt-trade-list" class="flex-1 overflow-y-auto divide-y t-border text-[10.5px] tabular-nums"></div>
       </div>
     </section>
   </div>
@@ -805,59 +873,53 @@
 
 <!-- MODAL 0: GLOBAL SYMBOL SEARCH -->
 <div id="symbol-search-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeSymbolSearch()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-2xl h-[480px] flex flex-col shadow-2xl overflow-hidden">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[480px] flex flex-col shadow-2xl overflow-hidden">
     <div class="px-4 py-3 border-b t-border flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-2">
         <h3 class="font-bold text-sm t-text-main tracking-wide">Symbol Search</h3>
         <span id="sym-search-pane-target" class="px-1.5 py-0.2 rounded-xs bg-[#fb8b1e]/20 t-accent-text text-[10px] font-bold">Pane 1</span>
       </div>
-      <button onclick="closeSymbolSearch()" class="t-text-muted hover:text-white text-sm px-1">✕</button>
+      <button onclick="closeSymbolSearch()" class="t-text-muted hover:text-white text-sm px-1 font-bold">X</button>
     </div>
 
     <div class="px-4 py-2.5 border-b t-border flex items-center gap-2 shrink-0">
       <div class="flex-1 flex items-center t-bg-sub border border-[#fb8b1e] rounded-xs px-3 py-1.5">
-        <svg class="w-4 h-4 t-accent-text mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <svg class="w-4 h-4 t-accent-text mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="sym-search-input" oninput="onSymbolSearchInput()" onkeydown="onSymbolSearchKeydown(event)"
           placeholder="Ketik kode saham (mis. BBCA, BUMI, DEWA, PTBA)..."
           class="w-full bg-transparent border-none text-xs font-bold uppercase t-text-main p-0 focus:ring-0">
       </div>
       <div class="px-3 py-1.5 rounded-xs border t-border t-bg-sub text-[11px] font-bold t-text-muted shrink-0">
-        IDX • BEI
+        IDX | BEI
       </div>
     </div>
 
-    <div class="px-4 py-2 border-b t-border flex items-center gap-1.5 overflow-x-auto shrink-0 text-[11px]">
-      <button onclick="setSymSearchCat('ALL')" id="sym-cat-ALL" class="sym-cat-btn px-2.5 py-1 rounded-xs font-bold t-accent-bg shrink-0">All Stocks</button>
-      <button onclick="setSymSearchCat('PIN')" id="sym-cat-PIN" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">★ Watchlist</button>
-      <button onclick="setSymSearchCat('LIQUID')" id="sym-cat-LIQUID" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Top Liquid (&gt;10M)</button>
-      <button onclick="setSymSearchCat('CRT')" id="sym-cat-CRT" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Bull CRT</button>
-      <button onclick="setSymSearchCat('SMC')" id="sym-cat-SMC" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">SMC / iFVG / CISD</button>
-      <button onclick="setSymSearchCat('PATTERN')" id="sym-cat-PATTERN" class="sym-cat-btn px-2.5 py-1 rounded-xs font-semibold t-bg-sub t-text-muted hover:text-white shrink-0">Chart Patterns</button>
-    </div>
+    <!-- Wadah filter satu baris yang dikontrol oleh search-filter-ui.js -->
+    <div id="sym-search-filter-bar" class="px-4 py-2 border-b t-border flex items-center justify-between gap-2 shrink-0 text-[11px]"></div>
 
-    <div id="sym-search-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/50"></div>
+    <div id="sym-search-list" class="flex-1 overflow-y-auto divide-y t-border"></div>
 
     <div class="px-4 py-1.5 border-t t-border t-bg-sub/50 flex items-center justify-between text-[10px] t-text-muted shrink-0">
       <span>Ketik langsung di chart kapan saja untuk membuka pencarian</span>
-      <span>↑↓ Pilih • Enter Buka • Esc Tutup</span>
+      <span>Up/Down Pilih | Enter Buka | Esc Tutup</span>
     </div>
   </div>
 </div>
 
 <!-- MODAL 1: INDICATORS CATALOG -->
 <div id="indicators-catalog-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeIndicatorsCatalog()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-2xl h-[500px] flex flex-col shadow-2xl overflow-hidden">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[500px] flex flex-col shadow-2xl overflow-hidden">
     <div class="px-4 py-3 border-b t-border flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-2">
         <span class="italic font-bold t-accent-text text-sm">fx</span>
         <h3 class="font-bold text-sm t-text-main tracking-wide">Indicators, Metrics &amp; Strategies</h3>
       </div>
-      <button onclick="closeIndicatorsCatalog()" class="t-text-muted hover:text-white text-sm px-1">✕</button>
+      <button onclick="closeIndicatorsCatalog()" class="t-text-muted hover:text-white text-sm px-1 font-bold">X</button>
     </div>
 
     <div class="px-4 py-2 border-b t-border shrink-0">
       <div class="flex items-center t-bg-sub border t-border rounded-xs px-2.5 py-1.5">
-        <svg class="w-3.5 h-3.5 t-text-muted mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <svg class="w-3.5 h-3.5 t-text-muted mr-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="ind-catalog-search" oninput="renderIndicatorsCatalogList()" placeholder="Search indicators (e.g., VWAP, Harmonic, RSI, Stochastic, Fibonacci)..."
           class="w-full bg-transparent border-none text-xs t-text-main p-0 focus:ring-0">
       </div>
@@ -866,7 +928,7 @@
     <div class="flex-1 flex overflow-hidden">
       <div class="w-40 border-r t-border t-bg-sub/40 p-2 flex flex-col space-y-1 shrink-0 text-[11px]">
         <button onclick="setCatalogCategory('ALL')" id="cat-btn-ALL" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-bold t-accent-bg">All Scripts</button>
-        <button onclick="setCatalogCategory('FAV')" id="cat-btn-FAV" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">★ Favorites</button>
+        <button onclick="setCatalogCategory('FAV')" id="cat-btn-FAV" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">[FAV] Favorites</button>
         <button onclick="setCatalogCategory('OVERLAY')" id="cat-btn-OVERLAY" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Overlays &amp; VWAP</button>
         <button onclick="setCatalogCategory('HARMONIC')" id="cat-btn-HARMONIC" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Harmonic &amp; Patterns</button>
         <button onclick="setCatalogCategory('OSCILLATOR')" id="cat-btn-OSCILLATOR" class="cat-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Oscillators</button>
@@ -877,7 +939,7 @@
           <span>Script Name</span>
           <span>Status / Settings</span>
         </div>
-        <div id="ind-catalog-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/50"></div>
+        <div id="ind-catalog-list" class="flex-1 overflow-y-auto divide-y t-border"></div>
       </div>
     </div>
   </div>
@@ -885,10 +947,10 @@
 
 <!-- MODAL 2: INDICATOR PARAMETER & COLOR SETTINGS -->
 <div id="indicator-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeIndSettingsModal()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-sm p-4 space-y-3 shadow-2xl">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-sm p-4 space-y-3 shadow-2xl">
     <div class="flex items-center justify-between border-b t-border pb-2">
       <h3 id="ind-modal-title" class="font-bold text-xs t-accent-text uppercase">Indicator Settings</h3>
-      <button onclick="closeIndSettingsModal()" class="t-text-muted hover:text-white">✕</button>
+      <button onclick="closeIndSettingsModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
     <div id="ind-modal-body" class="space-y-2.5 text-xs"></div>
     <div class="flex justify-between items-center pt-2 border-t t-border">
@@ -903,10 +965,10 @@
 
 <!-- MODAL 3: CANDLESTICK APPEARANCE (#HEX INPUT + SAVE / SAVE AS PRESETS) -->
 <div id="appearance-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) toggleAppearanceModal()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-md p-4 space-y-3 shadow-2xl">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-md p-4 space-y-3 shadow-2xl">
     <div class="flex items-center justify-between border-b t-border pb-2">
       <h3 class="font-bold text-xs t-accent-text uppercase">Pengaturan Warna Candlestick &amp; Tema</h3>
-      <button onclick="toggleAppearanceModal()" class="t-text-muted hover:text-white">✕</button>
+      <button onclick="toggleAppearanceModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
 
     <!-- Preset Theme Selector + Save / Save As -->
@@ -914,7 +976,7 @@
       <div class="flex items-center justify-between gap-2">
         <span class="text-[10px] font-bold t-text-muted uppercase">Tema Tersimpan:</span>
         <select id="appearance-preset-select" onchange="selectAppearancePreset(this.value)" class="flex-1 px-2 py-1 rounded-xs text-[11px] font-bold"></select>
-        <button onclick="deleteAppearancePreset()" id="btn-del-preset" class="px-2 py-1 rounded-xs bg-red-600/20 text-red-400 text-[10px] font-bold hover:bg-red-600/30" title="Hapus Tema Kustom">Hapus</button>
+        <button onclick="deleteAppearancePreset()" id="btn-del-preset" class="px-2 py-1 rounded-xs text-[10px] font-bold" style="background:rgba(255,67,61,0.16);color:var(--bear)" title="Hapus Tema Kustom">Hapus</button>
       </div>
       <div class="flex items-center justify-end space-x-1.5">
         <button onclick="saveCurrentAppearancePreset()" class="px-2.5 py-1 rounded-xs t-bg-panel border t-border hover:border-[#fb8b1e] text-[10.5px] font-bold t-text-main">Save</button>
@@ -979,17 +1041,17 @@
 
 <!-- MODAL 4: OBJECT TREE MODAL -->
 <div id="object-tree-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) toggleObjectTreeModal()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-md h-[420px] flex flex-col shadow-2xl overflow-hidden">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-md h-[420px] flex flex-col shadow-2xl overflow-hidden">
     <div class="px-4 py-3 border-b t-border flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-2">
         <span class="font-bold text-xs t-accent-text uppercase">Object Tree</span>
-        <span id="obj-tree-subtitle" class="text-[10px] t-text-muted">BBCA • 1D</span>
+        <span id="obj-tree-subtitle" class="text-[10px] t-text-muted">BBCA | 1D</span>
       </div>
-      <button onclick="toggleObjectTreeModal()" class="t-text-muted hover:text-white">✕</button>
+      <button onclick="toggleObjectTreeModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
-    <div id="object-tree-list" class="flex-1 overflow-y-auto divide-y divide-[#1f2633]/60 text-xs"></div>
+    <div id="object-tree-list" class="flex-1 overflow-y-auto divide-y t-border text-xs"></div>
     <div class="px-4 py-2 border-t t-border flex items-center justify-between shrink-0">
-      <button onclick="clearAllDrawings(); renderObjectTree();" class="px-2.5 py-1 rounded-xs bg-red-600/20 text-red-400 text-[10.5px] font-bold">Hapus Semua</button>
+      <button onclick="clearAllDrawings(); renderObjectTree();" class="px-2.5 py-1 rounded-xs text-[10.5px] font-bold" style="background:rgba(255,67,61,0.16);color:var(--bear)">Hapus Semua</button>
       <button onclick="toggleObjectTreeModal()" class="px-3 py-1 rounded-xs t-accent-bg text-[10.5px] font-bold">Tutup</button>
     </div>
   </div>
@@ -997,13 +1059,13 @@
 
 <!-- MODAL 5: QUICK SCRIPT LAUNCHER -->
 <div id="script-quick-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeScriptModal()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-xl h-[460px] flex flex-col shadow-2xl overflow-hidden">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-xl h-[460px] flex flex-col shadow-2xl overflow-hidden">
     <div class="px-4 py-3 border-b t-border flex items-center justify-between shrink-0">
       <div class="flex items-center space-x-2">
         <span class="t-accent-text font-bold">&lt;/&gt;</span>
         <h3 class="font-bold text-xs t-text-main uppercase">Custom Strategy Script Editor</h3>
       </div>
-      <button onclick="closeScriptModal()" class="t-text-muted hover:text-white">✕</button>
+      <button onclick="closeScriptModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
     <div class="px-4 py-2 border-b t-border flex items-center justify-between gap-2 shrink-0 text-[11px]">
       <select id="quick-script-preset" onchange="syncQuickScriptPreset(this.value)" class="px-2 py-1 rounded-xs">
@@ -1019,7 +1081,7 @@
       <span class="text-[10px] t-text-muted">Script otomatis tersinkron ke Backtest Studio</span>
       <div class="flex space-x-2">
         <button onclick="closeScriptModal()" class="px-3 py-1 rounded-xs t-bg-sub t-text-muted text-[11px]">Tutup</button>
-        <button onclick="saveQuickScript(); closeScriptModal(); openBacktestStudio(true);" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px]">Simpan &amp; Run Backtest ▶</button>
+        <button onclick="saveQuickScript(); closeScriptModal(); openBacktestStudio(true);" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px]">Simpan &amp; Run Backtest</button>
       </div>
     </div>
   </div>
@@ -1027,10 +1089,10 @@
 
 <!-- MODAL 6: FIBONACCI RETRACEMENT SETTINGS -->
 <div id="fib-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeFibObjModal()">
-  <div class="t-bg-panel border t-border rounded-sm w-full max-w-sm p-4 space-y-3 shadow-2xl">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-sm p-4 space-y-3 shadow-2xl">
     <div class="flex items-center justify-between border-b t-border pb-2">
       <h3 class="font-bold text-xs t-accent-text uppercase">Fibonacci Retracement Levels</h3>
-      <button onclick="closeFibObjModal()" class="t-text-muted hover:text-white">✕</button>
+      <button onclick="closeFibObjModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
     <div class="space-y-2 text-xs">
       <label class="block t-text-muted text-[10.5px]">Level Rasio (pisahkan dengan koma):</label>
@@ -1051,6 +1113,323 @@
   </div>
 </div>
 
+<!-- MODAL 7: CHART SETTINGS (DOUBLE-CLICK CHART) -->
+<div id="chart-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeChartSettingsModal()">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[460px] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-2.5 border-b t-border flex items-center justify-between shrink-0">
+      <span class="font-bold text-xs t-accent-text uppercase tracking-wider">Chart Settings</span>
+      <button onclick="closeChartSettingsModal()" class="t-text-muted hover:text-white font-bold">X</button>
+    </div>
+
+    <div class="flex-1 flex overflow-hidden text-xs">
+      <!-- Sidebar Navigasi Kiri -->
+      <div class="w-40 border-r t-border t-bg-sub/40 p-2 flex flex-col space-y-1 shrink-0 text-[11px]">
+        <button onclick="switchChartSettingsTab('symbol')" id="cs-tab-symbol" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-bold t-accent-bg">Symbol</button>
+        <button onclick="switchChartSettingsTab('status')" id="cs-tab-status" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Status line</button>
+        <button onclick="switchChartSettingsTab('scales')" id="cs-tab-scales" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Scales and lines</button>
+        <button onclick="switchChartSettingsTab('canvas')" id="cs-tab-canvas" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Canvas</button>
+      </div>
+
+      <!-- Konten Dua Kolom Kanan -->
+      <div class="flex-1 p-4 overflow-y-auto space-y-3">
+        <!-- Tab Symbol -->
+        <div id="cs-panel-symbol" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="t-text-muted">Color theme</span>
+            <select id="cs-color-theme" onchange="applyChartSettingsPreset(this.value)" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="gozi_dark">Gozi Institutional Dark</option>
+              <option value="classic_green_red">Classic Bull/Bear</option>
+              <option value="mono_amber">Monochrome Amber</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-12 text-[10px] font-bold t-text-muted pt-1">
+            <div class="col-span-6">Candle Layer</div>
+            <div class="col-span-3 text-center">Bull</div>
+            <div class="col-span-3 text-center">Bear</div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
+              <input type="checkbox" id="cs-show-body" checked class="accent-[#fb8b1e]">
+              <span>Body</span>
+            </label>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-body-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-body-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
+              <input type="checkbox" id="cs-show-border" checked class="accent-[#fb8b1e]">
+              <span>Borders</span>
+            </label>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-bdr-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-bdr-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
+              <input type="checkbox" id="cs-show-wick" checked class="accent-[#fb8b1e]">
+              <span>Wick</span>
+            </label>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-wick-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+            <div class="col-span-3 flex justify-center">
+              <input type="color" id="cs-wick-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
+            </div>
+          </div>
+
+          <div class="border-t t-border pt-2.5 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>Color bars based on previous close</span>
+              <input type="checkbox" id="cs-prev-close" class="accent-[#fb8b1e]">
+            </label>
+            <div class="flex items-center justify-between">
+              <span>Precision</span>
+              <select id="cs-precision" class="px-2 py-1 rounded-xs text-[11px]">
+                <option value="0">0 (Default IDX)</option>
+                <option value="1">1 Decimal</option>
+                <option value="2">2 Decimals</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>Timezone</span>
+              <select id="cs-timezone" class="px-2 py-1 rounded-xs text-[11px]">
+                <option value="Asia/Jakarta">UTC+7 (Jakarta)</option>
+                <option value="UTC">UTC+0</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Status line -->
+        <div id="cs-panel-status" class="hidden space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>OHLC values</span>
+            <input type="checkbox" id="cs-show-ohlc" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Bar change values</span>
+            <input type="checkbox" id="cs-show-change" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Indicator titles &amp; legends</span>
+            <input type="checkbox" id="cs-show-ind-leg" checked class="accent-[#fb8b1e]">
+          </label>
+        </div>
+
+        <!-- Tab Scales and lines -->
+        <div id="cs-panel-scales" class="hidden space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Last price label</span>
+            <input type="checkbox" id="cs-last-price" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>Previous close line</span>
+            <input type="checkbox" id="cs-prev-close-line" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>High and low price line</span>
+            <input type="checkbox" id="cs-hl-line" class="accent-[#fb8b1e]">
+          </label>
+        </div>
+
+        <!-- Tab Canvas -->
+        <div id="cs-panel-canvas" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span>Background</span>
+            <select id="cs-bg-type" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="solid">Solid</option>
+              <option value="gradient">Gradient</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Background color</span>
+            <input type="color" id="cs-bg-color" value="#000000" class="w-8 h-6 p-0 border-0 bg-transparent cursor-pointer">
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Grid lines opacity</span>
+            <input type="range" id="cs-grid-opacity" min="0" max="100" value="25" class="w-28 accent-[#fb8b1e]">
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Crosshair mode</span>
+            <select id="cs-crosshair-mode" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="normal">Normal</option>
+              <option value="magnet">Magnet</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Aksi -->
+    <div class="px-4 py-2.5 border-t t-border t-bg-sub/50 flex items-center justify-between shrink-0">
+      <button type="button" onclick="applyChartSettingsTemplate()" class="px-2.5 py-1 rounded-xs t-bg-panel border t-border text-[10.5px] font-bold t-text-main hover:border-[#fb8b1e]">
+        Template: Apply Defaults
+      </button>
+      <div class="flex space-x-2">
+        <button type="button" onclick="closeChartSettingsModal()" class="px-3 py-1 rounded-xs t-bg-sub t-text-muted text-[11px]">Cancel</button>
+        <button type="button" onclick="saveChartSettingsModal()" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px]">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 8: UNIVERSAL DRAWING SETTINGS (DOUBLE-CLICK DRAWING) -->
+<div id="universal-drawing-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeUniversalDrawingModal()">
+  <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[470px] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-2.5 border-b t-border flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-2">
+        <span id="ud-title-type" class="font-bold text-xs t-accent-text uppercase">DRAWING SETTINGS</span>
+        <span id="ud-subtitle" class="text-[10px] t-text-muted">Object</span>
+      </div>
+      <button onclick="closeUniversalDrawingModal()" class="t-text-muted hover:text-white font-bold">X</button>
+    </div>
+
+    <div class="flex-1 flex overflow-hidden text-xs">
+      <!-- Tab Kiri -->
+      <div class="w-36 border-r t-border t-bg-sub/40 p-2 flex flex-col space-y-1 shrink-0 text-[11px]">
+        <button onclick="switchUniversalTab('style')" id="ud-tab-style" class="ud-tab-btn px-2.5 py-1.5 rounded-xs text-left font-bold t-accent-bg">Style</button>
+        <button onclick="switchUniversalTab('text')" id="ud-tab-text" class="ud-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Text</button>
+        <button onclick="switchUniversalTab('coordinates')" id="ud-tab-coordinates" class="ud-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Coordinates</button>
+        <button onclick="switchUniversalTab('visibility')" id="ud-tab-visibility" class="ud-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Visibility</button>
+      </div>
+
+      <!-- Konten Tab Kanan -->
+      <div class="flex-1 p-4 overflow-y-auto space-y-3">
+        <!-- Tab Style -->
+        <div id="ud-panel-style" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span>Stroke / Line Color</span>
+            <input type="color" id="ud-color" value="#fb8b1e" class="w-8 h-6 p-0 border-0 bg-transparent cursor-pointer">
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Line Thickness</span>
+            <select id="ud-width" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="1">1px</option>
+              <option value="1.5">1.5px</option>
+              <option value="2.5">2.5px</option>
+              <option value="4">4px</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Line Style</span>
+            <select id="ud-dash" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="">Solid</option>
+              <option value="5 3">Dashed</option>
+              <option value="2 2">Dotted</option>
+            </select>
+          </div>
+          <div id="ud-fill-row" class="space-y-2 border-t t-border pt-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>Background / Fill</span>
+              <input type="checkbox" id="ud-fill-enabled" checked class="accent-[#fb8b1e]">
+            </label>
+            <div class="flex items-center justify-between">
+              <span>Fill Opacity (%)</span>
+              <input type="range" id="ud-fill-opacity" min="0" max="100" value="18" class="w-28 accent-[#fb8b1e]">
+            </div>
+          </div>
+          <div id="ud-fib-row" class="hidden space-y-2 border-t t-border pt-2">
+            <label class="block t-text-muted text-[10.5px]">Fibonacci Levels (comma separated):</label>
+            <input type="text" id="ud-fib-levels" class="w-full px-2.5 py-1 rounded-xs font-mono text-[11px]" placeholder="0, 0.236, 0.382, 0.5, 0.618, 0.786, 1">
+          </div>
+        </div>
+
+        <!-- Tab Text -->
+        <div id="ud-panel-text" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span>Text Style</span>
+            <div class="flex items-center space-x-1.5">
+              <input type="color" id="ud-text-color" value="#f0f4f8" class="w-7 h-6 p-0 border-0 bg-transparent cursor-pointer">
+              <select id="ud-font-size" class="px-2 py-1 rounded-xs text-[11px]">
+                <option value="10">10px</option>
+                <option value="12" selected>12px</option>
+                <option value="14">14px</option>
+                <option value="16">16px</option>
+              </select>
+              <button type="button" id="ud-btn-bold" onclick="this.classList.toggle('t-accent-bg')" class="px-2 py-0.5 rounded-xs border t-border font-bold text-[11px]">B</button>
+              <button type="button" id="ud-btn-italic" onclick="this.classList.toggle('t-accent-bg')" class="px-2 py-0.5 rounded-xs border t-border italic text-[11px]">I</button>
+            </div>
+          </div>
+          <div>
+            <label class="block t-text-muted text-[10.5px] mb-1">Note / Label Text</label>
+            <textarea id="ud-text-value" rows="3" class="w-full p-2 rounded-xs font-mono text-[11px]" placeholder="Tulis catatan pada objek gambar..."></textarea>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>Horizontal Alignment</span>
+            <select id="ud-text-align" class="px-2 py-1 rounded-xs text-[11px]">
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tab Coordinates -->
+        <div id="ud-panel-coordinates" class="hidden space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block t-text-muted text-[10px] mb-1">Price 1</label>
+              <input type="number" id="ud-p1-price" class="w-full px-2 py-1 rounded-xs text-[11px]">
+            </div>
+            <div>
+              <label class="block t-text-muted text-[10px] mb-1">Price 2</label>
+              <input type="number" id="ud-p2-price" class="w-full px-2 py-1 rounded-xs text-[11px]">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block t-text-muted text-[10px] mb-1">Time 1</label>
+              <input type="text" id="ud-p1-time" class="w-full px-2 py-1 rounded-xs text-[11px]">
+            </div>
+            <div>
+              <label class="block t-text-muted text-[10px] mb-1">Time 2</label>
+              <input type="text" id="ud-p2-time" class="w-full px-2 py-1 rounded-xs text-[11px]">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Visibility -->
+        <div id="ud-panel-visibility" class="hidden space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>1D Timeframe</span>
+            <input type="checkbox" id="ud-vis-1d" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>1W Timeframe</span>
+            <input type="checkbox" id="ud-vis-1w" checked class="accent-[#fb8b1e]">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>1M Timeframe</span>
+            <input type="checkbox" id="ud-vis-1m" checked class="accent-[#fb8b1e]">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Aksi -->
+    <div class="px-4 py-2.5 border-t t-border t-bg-sub/50 flex items-center justify-between shrink-0">
+      <button type="button" onclick="applyUniversalDrawingTemplate()" class="px-2.5 py-1 rounded-xs t-bg-panel border t-border text-[10.5px] font-bold t-text-main hover:border-[#fb8b1e]">
+        Template: Apply Default
+      </button>
+      <div class="flex space-x-2">
+        <button type="button" onclick="closeUniversalDrawingModal()" class="px-3 py-1 rounded-xs t-bg-sub t-text-muted text-[11px]">Cancel</button>
+        <button type="button" onclick="saveUniversalDrawingModal()" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px]">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
 
@@ -1061,6 +1440,7 @@
 let screenerData = null, fullTickerJson = null, currentChartData = null;
 let currentTicker = 'BBCA', activeChartTF = '1d', screenerTF = '1d';
 let activeScreenerTab = 'all', activeSection = 'crt', activeSubFilter = 'ALL';
+let confluenceMinScore = 2, confluenceBiasFilter = 'ALL';
 let isScreenerFullscreen = false, isChartFullscreen = false;
 let renderedTickersList = [];
 
@@ -1107,8 +1487,10 @@ function syncSyariahToggleUI() {
   const btn = document.getElementById('btn-syariah-toggle');
   if (!btn) return;
   btn.className = syariahOnly
-    ? 'px-2 py-1 rounded-xs border border-[#4af6c3] bg-[#4af6c3]/20 text-[#4af6c3] text-[10.5px] font-bold flex items-center space-x-1 transition'
-    : 'px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition';
+    ? 'px-2 py-1 rounded-xs border border-[#4af6c3] bg-[#4af6c3]/15 text-[10px] font-bold tracking-wider flex items-center space-x-1 transition'
+    : 'px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-bold tracking-wider flex items-center space-x-1 transition';
+  if (syariahOnly) btn.style.color = 'var(--bull)';
+  else btn.style.color = '';
 }
 
 function toggleSyariahOnly() {
@@ -1116,10 +1498,10 @@ function toggleSyariahOnly() {
   localStorage.setItem('gozi_syariah_only', syariahOnly ? 'true' : 'false');
   syncSyariahToggleUI();
   renderStockList();
-  if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) {
+  if (!document.getElementById('symbol-search-modal').classList.contains('hidden') && typeof renderSymbolSearchList === 'function') {
     renderSymbolSearchList();
   }
-  showToast(syariahOnly ? '☪ Filter Syariah Only (ISSI): AKTIF' : 'Filter Syariah Only: NONAKTIF (Semua Saham)');
+  showToast(syariahOnly ? '[SYARIAH] Filter ISSI: AKTIF' : 'Filter Syariah: NONAKTIF');
 }
 syncSyariahToggleUI();
 
@@ -1163,7 +1545,7 @@ let favoriteIndicators = JSON.parse(localStorage.getItem('gozi_fav_indicators'))
 let activeCatalogCategory = 'ALL';
 
 const INDICATOR_CATALOG_META = [
-  { key: 'instVwap', title: 'Institutional Anchored VWAP (Calendar + ±σ)', cat: 'OVERLAY', author: 'Gozi Inst.', desc: 'VWAP berbasis kalender (WTD/MTD/QTD/YTD) dengan pita deviasi standar ±1σ, ±2σ, ±3σ' },
+  { key: 'instVwap', title: 'Institutional Anchored VWAP (Calendar + +-sigma)', cat: 'OVERLAY', author: 'Gozi Inst.', desc: 'VWAP berbasis kalender (WTD/MTD/QTD/YTD) dengan pita deviasi standar +-1, +-2, +-3' },
   { key: 'autoHarmonic', title: 'Auto Harmonic Patterns & PRZ Engine', cat: 'HARMONIC', author: 'Gozi Engine', desc: 'Gartley, Bat, Alt Bat, Butterfly, Crab, Deep Crab, Cypher, Shark (OXABC), 5-0 + PRZ & TP/SL' },
   { key: 'ma1', title: 'Moving Average #1 (EMA / SMA)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Moving Average cepat untuk struktur tren & momentum' },
   { key: 'ma2', title: 'Moving Average #2 (EMA / SMA)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Moving Average sekunder untuk konfirmasi crossover' },
@@ -1214,7 +1596,7 @@ function renderAppearancePresetDropdown() {
   if (!all[activeAppearancePresetName]) activeAppearancePresetName = 'Bloomberg Mint/Red';
   sel.innerHTML = Object.keys(all).map(name => {
     const isBuiltIn = Boolean(DEFAULT_APPEARANCE_PRESETS[name]);
-    return `<option value="${name}" ${name === activeAppearancePresetName ? 'selected' : ''}>${name}${isBuiltIn ? '' : ' ★'}</option>`;
+    return `<option value="${name}" ${name === activeAppearancePresetName ? 'selected' : ''}>${name}${isBuiltIn ? '' : ' [CUSTOM]'}</option>`;
   }).join('');
   if (lbl) lbl.textContent = activeAppearancePresetName;
   if (delBtn) delBtn.disabled = Boolean(DEFAULT_APPEARANCE_PRESETS[activeAppearancePresetName]);
@@ -1242,7 +1624,7 @@ function saveCurrentAppearancePreset() {
   localStorage.setItem('gozi_custom_themes_v1', JSON.stringify(customAppearancePresets));
   localStorage.setItem('gozi_bbg_appearance_v3', JSON.stringify(appearance));
   renderAppearancePresetDropdown();
-  showToast(`Perubahan disimpan ke tema "${activeAppearancePresetName}"!`);
+  showToast(`Perubahan disimpan ke tema "${activeAppearancePresetName}".`);
 }
 
 function saveAsAppearancePreset() {
@@ -1259,7 +1641,7 @@ function saveAsAppearancePreset() {
   localStorage.setItem('gozi_active_theme_name_v1', cleanName);
   localStorage.setItem('gozi_bbg_appearance_v3', JSON.stringify(appearance));
   renderAppearancePresetDropdown();
-  showToast(`Tema baru "${cleanName}" berhasil disimpan!`);
+  showToast(`Tema baru "${cleanName}" berhasil disimpan.`);
 }
 
 function deleteAppearancePreset() {
@@ -1270,13 +1652,14 @@ function deleteAppearancePreset() {
 }
 
 const SECTION_CONFIG = {
+  confluence: { defaultSort: 'CONF_DESC', pills: [] },
   crt: { defaultSort: 'TX_DESC', pills: [
-    { id: 'ALL', label: 'Semua CRT' }, { id: 'BULL_CRT', label: 'Bullish CRT' }, { id: 'BEAR_CRT', label: '⚠️ Bearish CRT' },
+    { id: 'ALL', label: 'Semua CRT' }, { id: 'BULL_CRT', label: 'Bullish CRT' }, { id: 'BEAR_CRT', label: '[BEAR] Bearish CRT' },
     { id: 'POTENTIAL', label: 'Potential' }, { id: 'CONFIRMED', label: 'Confirmed' }, { id: 'MID50_RECLAIM', label: 'Reclaim 50%' }
   ]},
   div: { defaultSort: 'TX_DESC', pills: [
     { id: 'ALL', label: 'Semua Divergence' }, { id: 'RSI_DIV', label: 'RSI Div' }, { id: 'MACD_DIV', label: 'MACD Div' },
-    { id: 'STOCH_DIV', label: 'StochRSI Div' }, { id: 'OBV_DIV', label: 'OBV Div' }, { id: 'BULL_DIV', label: 'Bullish Div' }, { id: 'BEAR_DIV', label: '⚠️ Bearish Div' }
+    { id: 'STOCH_DIV', label: 'StochRSI Div' }, { id: 'OBV_DIV', label: 'OBV Div' }, { id: 'BULL_DIV', label: 'Bullish Div' }, { id: 'BEAR_DIV', label: '[BEAR] Bearish Div' }
   ]},
   smc: { defaultSort: 'TX_DESC', pills: [
     { id: 'ALL', label: 'Semua SMC/ICT' }, { id: 'SWEEP', label: 'Liquidity Sweep' }, { id: 'FVG', label: 'FVG' },
@@ -1287,7 +1670,7 @@ const SECTION_CONFIG = {
     { id: 'LOW_VOL_PB', label: 'Low-Vol Pullback' }, { id: 'BO_RVOL', label: 'Breakout + RVOL' }, { id: 'DIP_ABSORP', label: 'Dip Absorption' }, { id: 'ACC_DIV', label: 'Accumulation Div' }
   ]},
   trend: { defaultSort: 'TX_DESC', pills: [
-    { id: 'ALL', label: 'Semua Trend/Pola' }, { id: 'HAS_PATTERN', label: '📐 Auto Chart Pattern' }, { id: 'PERFECT', label: 'MA20>50>200' },
+    { id: 'ALL', label: 'Semua Trend/Pola' }, { id: 'HAS_PATTERN', label: '[PAT] Auto Chart Pattern' }, { id: 'PERFECT', label: 'MA20>50>200' },
     { id: 'GOLDEN', label: 'Golden Cross' }, { id: 'PB_MA20', label: 'Pullback MA20' }, { id: 'OS_UP', label: 'Oversold Uptrend' }
   ]},
   hedge: { defaultSort: 'BETA_ASC', pills: [
@@ -1339,7 +1722,7 @@ function saveGlobalPresetAsDefault() {
   localStorage.setItem('gozi_bbg_ind_v6', JSON.stringify(indConfig));
   localStorage.setItem('gozi_bbg_appearance_v3', JSON.stringify(appearance));
   localStorage.setItem('gozi_fav_indicators', JSON.stringify(favoriteIndicators));
-  showToast('Default Layout & Warna Indikator tersimpan permanen!');
+  showToast('Default Layout & Warna Indikator tersimpan permanen.');
 }
 
 // ==========================================
@@ -1369,6 +1752,7 @@ function toggleChartFullscreen() {
   const chartToolbar = document.getElementById('chart-top-toolbar');
   const infoStrip = document.getElementById('ticker-info-strip');
   const scrDrawer = document.getElementById('screener-drawer');
+  const scrResizer = document.getElementById('screener-drawer-resizer');
   const fsHud = document.getElementById('fs-ticker-hud');
   const ohlcBox = document.getElementById('ohlc-legend-box');
 
@@ -1378,6 +1762,7 @@ function toggleChartFullscreen() {
     chartToolbar.classList.add('hidden');
     infoStrip.classList.add('hidden');
     scrDrawer.classList.add('hidden');
+    scrResizer?.classList.add('hidden');
     fsHud.classList.remove('hidden');
     ohlcBox.classList.remove('t-bg-panel/80', 't-border');
     ohlcBox.classList.add('fs-transparent-hud');
@@ -1387,6 +1772,7 @@ function toggleChartFullscreen() {
     chartToolbar.classList.remove('hidden');
     infoStrip.classList.remove('hidden');
     scrDrawer.classList.remove('hidden');
+    scrResizer?.classList.remove('hidden');
     fsHud.classList.add('hidden');
     ohlcBox.classList.add('t-bg-panel/80', 't-border');
     ohlcBox.classList.remove('fs-transparent-hud');
@@ -1400,7 +1786,7 @@ function toggleChartFullscreen() {
 // ==========================================
 // 3. MULTI-CHART LAYOUT (MAX 3 EMITEN) & SYNC IN LAYOUT
 // ==========================================
-let currentLayoutMode = '1'; // '1', '2v', '2h', '3v', '3h', '3l'
+let currentLayoutMode = '1';
 let activePaneIdx = 0;
 let layoutSync = { symbol: false, interval: true, daterange: true, crosshair: true };
 let paneStates = [
@@ -1461,7 +1847,7 @@ function setActivePane(idx) {
     chgEl.textContent = `${summary.change_pct > 0 ? '+' : ''}${summary.change_pct}%`;
     chgEl.style.color = summary.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
     document.getElementById('chart-tick-lbl').textContent = 'Tick: Rp ' + getIDXTickSize(summary.close);
-    document.getElementById('chart-beta-lbl').textContent = summary.beta !== null && summary.beta !== undefined ? `β: ${summary.beta}` : 'β: -';
+    document.getElementById('chart-beta-lbl').textContent = summary.beta !== null && summary.beta !== undefined ? `Beta: ${summary.beta}` : 'Beta: -';
   }
 }
 
@@ -1577,7 +1963,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
 }
 
 // ==========================================
-// 4. MAIN CHARTS & RESIZERS (NO .00 DECIMALS)
+// 4. MAIN CHARTS & RESIZERS
 // ==========================================
 let mainChart, candleSeries, volumeSeries, ma1Series, ma2Series, flowProxySeries;
 let vwapMainSeries, vwapU1Series, vwapL1Series, vwapU2Series, vwapL2Series, vwapU3Series, vwapL3Series;
@@ -1711,12 +2097,61 @@ function initCharts() {
     if (ml && mh) document.getElementById('pane-macd-val').textContent = `Line ${ml.value} / Hist ${mh.value}`;
   });
 
+  // Double-click pada chart membuka Chart Settings
+  mainEl.addEventListener('dblclick', () => {
+    openChartSettingsModal('symbol');
+  });
+
   renderAppearancePresetDropdown();
   syncAppearanceInputs();
   syncAllIndicatorStates();
   initPaneResizers();
+  initScreenerDrawerResizer();
+  initPriceScaleSyncLoop();
   window.addEventListener('resize', resizeAllCharts);
   setTimeout(resizeAllCharts, 60);
+}
+
+function initScreenerDrawerResizer() {
+  const resizer = document.getElementById('screener-drawer-resizer');
+  const drawer = document.getElementById('screener-drawer');
+  if (!resizer || !drawer) return;
+
+  resizer.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    resizer.classList.add('dragging');
+    const startX = e.clientX;
+    const startW = drawer.getBoundingClientRect().width;
+    const onMove = (mv) => {
+      const nextW = Math.max(320, Math.min(window.innerWidth * 0.65, startW - (mv.clientX - startX)));
+      drawer.style.width = `${nextW}px`;
+      resizeAllCharts();
+    };
+    const onUp = () => {
+      resizer.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+}
+
+// Price Scale Y-Sync via requestAnimationFrame + priceToCoordinate probe
+let _lastPriceCoordProbe = null;
+function initPriceScaleSyncLoop() {
+  const probeStep = () => {
+    if (candleSeries && currentChartData?.candles?.length) {
+      const lastBar = currentChartData.candles[currentChartData.candles.length - 1];
+      const coord = candleSeries.priceToCoordinate(lastBar.close);
+      if (coord !== null && coord !== _lastPriceCoordProbe) {
+        _lastPriceCoordProbe = coord;
+        if (typeof renderDrawings === 'function') renderDrawings();
+      }
+    }
+    requestAnimationFrame(probeStep);
+  };
+  requestAnimationFrame(probeStep);
 }
 
 function resizeAllCharts() {
@@ -1779,7 +2214,12 @@ function zoomChart(bars) {
     renderAllOverlays();
   });
 }
+</script>
+  
+<!-- TOAST -->
+<div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
 
+<script>
 // ==========================================
 // 5. INDICATOR MATH (MA, RSI, STOCH, MACD, VWAP, HARMONIC)
 // ==========================================
@@ -2033,7 +2473,7 @@ function renderIndicatorsCatalogList() {
     return `
     <div onclick="toggleIndicatorActiveFromCatalog('${item.key}')" class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer t-row ${isAct ? 'bg-[#fb8b1e]/10' : ''}">
       <div class="flex items-start space-x-2.5 min-w-0">
-        <button onclick="toggleFavoriteIndicator(event, '${item.key}')" class="mt-0.5 text-sm ${isFav ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isFav ? '★' : '☆'}</button>
+        <button onclick="toggleFavoriteIndicator(event, '${item.key}')" class="mt-0.5 text-xs font-bold ${isFav ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isFav ? '[FAV]' : '[+]'}</button>
         <div class="min-w-0">
           <div class="font-bold text-xs t-text-main flex items-center space-x-2">
             <span>${item.title}</span>
@@ -2044,7 +2484,7 @@ function renderIndicatorsCatalogList() {
       </div>
       <div class="flex items-center space-x-2 shrink-0">
         <span class="text-[10px] t-text-muted hidden sm:inline">${item.author}</span>
-        <button onclick="event.stopPropagation(); openIndSettingsModal('${item.key}')" class="p-1.5 rounded-xs t-bg-sub border t-border t-text-muted hover:text-white">⚙</button>
+        <button onclick="event.stopPropagation(); openIndSettingsModal('${item.key}')" class="px-1.5 py-1 rounded-xs t-bg-sub border t-border text-[10px] font-bold t-text-muted hover:text-white" title="Settings">CFG</button>
       </div>
     </div>`;
   }).join('');
@@ -2070,7 +2510,7 @@ function toggleIndicatorVisibility(key) {
 function getIndicatorSummaryLabel(key) {
   const c = indConfig[key];
   if (key === 'instVwap') {
-    const devs = [c.showDev1 ? '±1σ' : '', c.showDev2 ? '±2σ' : '', c.showDev3 ? '±3σ' : ''].filter(Boolean).join('/');
+    const devs = [c.showDev1 ? '+-1s' : '', c.showDev2 ? '+-2s' : '', c.showDev3 ? '+-3s' : ''].filter(Boolean).join('/');
     return `Inst. VWAP [${c.anchor}${devs ? ' · ' + devs : ''}]`;
   }
   if (key === 'autoHarmonic') return `Auto Harmonic (Min ${c.minScore})`;
@@ -2118,9 +2558,9 @@ function renderActiveIndicatorsLegend() {
       <span class="font-semibold ${isVis ? 't-text-main' : 't-text-muted line-through'}">${title}</span>
       ${valSpan}
       <div class="legend-actions flex items-center space-x-1 pl-1.5 ml-1 border-l t-border opacity-85">
-        <button onclick="event.stopPropagation(); toggleIndicatorVisibility('${key}')" class="p-0.5 t-text-muted hover:text-white" title="Hide/Show">👁</button>
-        <button onclick="event.stopPropagation(); openIndSettingsModal('${key}')" class="p-0.5 t-text-muted hover:text-white" title="Settings">⚙</button>
-        <button onclick="event.stopPropagation(); setIndicatorActive('${key}', false)" class="p-0.5 t-text-muted hover:text-red-400" title="Remove">✕</button>
+        <button onclick="event.stopPropagation(); toggleIndicatorVisibility('${key}')" class="px-1 py-0.2 text-[9px] font-bold t-text-muted hover:text-white" title="Hide/Show">${isVis ? 'VIS' : 'HID'}</button>
+        <button onclick="event.stopPropagation(); openIndSettingsModal('${key}')" class="px-1 py-0.2 text-[9px] font-bold t-text-muted hover:text-white" title="Settings">CFG</button>
+        <button onclick="event.stopPropagation(); setIndicatorActive('${key}', false)" class="px-1 py-0.2 text-[9px] font-bold t-text-muted hover:text-red-400" title="Remove">X</button>
       </div>
     </div>`;
   }).join('');
@@ -2176,9 +2616,9 @@ function openIndSettingsModal(key) {
         </select>
       </div>
       <div class="flex items-center justify-between border-t t-border pt-2"><span>VWAP Color &amp; Width</span><div class="flex items-center space-x-2"><input type="number" id="inp-vw-width" value="${c.widthVwap || 2}" min="1" max="4" step="0.5" class="w-14 px-1.5 py-0.5 rounded-xs text-right"><input type="color" id="inp-vw-col" value="${c.colorVwap}"></div></div>
-      <div class="flex items-center justify-between border-t t-border pt-2"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d1" ${c.showDev1?'checked':''}><span>Show ±1σ</span></label><input type="color" id="inp-vw-cold1" value="${c.colorDev1}"></div>
-      <div class="flex items-center justify-between"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d2" ${c.showDev2?'checked':''}><span>Show ±2σ</span></label><input type="color" id="inp-vw-cold2" value="${c.colorDev2}"></div>
-      <div class="flex items-center justify-between"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d3" ${c.showDev3?'checked':''}><span>Show ±3σ</span></label><input type="color" id="inp-vw-cold3" value="${c.colorDev3}"></div>
+      <div class="flex items-center justify-between border-t t-border pt-2"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d1" ${c.showDev1?'checked':''}><span>Show +-1 sigma</span></label><input type="color" id="inp-vw-cold1" value="${c.colorDev1}"></div>
+      <div class="flex items-center justify-between"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d2" ${c.showDev2?'checked':''}><span>Show +-2 sigma</span></label><input type="color" id="inp-vw-cold2" value="${c.colorDev2}"></div>
+      <div class="flex items-center justify-between"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d3" ${c.showDev3?'checked':''}><span>Show +-3 sigma</span></label><input type="color" id="inp-vw-cold3" value="${c.colorDev3}"></div>
     `;
   } else if (key === 'autoHarmonic') {
     title.textContent = 'Auto Harmonic Patterns & PRZ Settings';
@@ -2308,7 +2748,7 @@ function saveIndSettingsModal(shouldClose = true) {
   localStorage.setItem('gozi_bbg_ind_v6', JSON.stringify(indConfig));
   syncAllIndicatorStates();
   recomputeIndicators();
-  if (shouldClose) { closeIndSettingsModal(); showToast('Pengaturan indikator disimpan!'); }
+  if (shouldClose) { closeIndSettingsModal(); showToast('Pengaturan indikator disimpan.'); }
 }
 
 // ==========================================
@@ -2319,7 +2759,6 @@ async function fetchJsonWithFallback(relPath) {
   const withData = clean.startsWith('data/') ? clean : `data/${clean}`;
   const ghToken = localStorage.getItem('gozi_gh_pat') || '';
 
-  // 1. Coba dari server/worker yang sama dulu
   for (const p of [`/${withData}`, `/${clean}`]) {
     try {
       const res = await fetch(`${p}?t=${Date.now()}`);
@@ -2327,13 +2766,11 @@ async function fetchJsonWithFallback(relPath) {
     } catch (_) {}
   }
 
-  // 2. Coba GitHub Raw (kalau repo Public)
   try {
     const res = await fetch(`https://raw.githubusercontent.com/goozzziiii/idx-screener-gozi/main/${withData}?t=${Date.now()}`);
     if (res.ok) return await res.json();
   } catch (_) {}
 
-  // 3. Coba GitHub API (kalau repo Private + token tersimpan di browser)
   if (ghToken) {
     try {
       const res = await fetch(`https://api.github.com/repos/goozzziiii/idx-screener-gozi/contents/${withData}?ref=main`, {
@@ -2350,17 +2787,18 @@ async function fetchJsonWithFallback(relPath) {
 
 async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   const tkr = ticker.toUpperCase();
-  if (isReplayActive && targetPane === 0) exitReplayMode();
+  if (typeof isReplayActive !== 'undefined' && isReplayActive && targetPane === 0 && typeof exitReplayMode === 'function') {
+    exitReplayMode();
+  }
 
   if (window.innerWidth < 768) {
     const scrDrawer = document.getElementById('screener-drawer');
-    if (!scrDrawer.classList.contains('hidden')) mobileSwitchView('chart', true);
+    if (!scrDrawer.classList.contains('hidden') && typeof mobileSwitchView === 'function') mobileSwitchView('chart', true);
   }
 
-  // Route to Secondary/Tertiary pane if user clicked Pane 2 or 3 (unless Sync Symbol is ON)
   if (targetPane > 0 && currentLayoutMode !== '1' && !layoutSync.symbol) {
     await loadSubPaneChart(targetPane, tkr, tf);
-    renderStockList();
+    if (typeof renderStockList === 'function') renderStockList();
     return;
   }
 
@@ -2368,11 +2806,10 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   activeChartTF = tf;
   paneStates[0].ticker = tkr;
   paneStates[0].tf = tf;
-  deselectDrawing();
-  refreshUndoRedoButtons();
-  updateObjectTreeBadge();
+  if (typeof deselectDrawing === 'function') deselectDrawing();
+  if (typeof refreshUndoRedoButtons === 'function') refreshUndoRedoButtons();
+  if (typeof updateObjectTreeBadge === 'function') updateObjectTreeBadge();
 
-  // Sync highlight kuning tombol TF (1D / 1W / 1M) di chart
   document.querySelectorAll('.tf-btn').forEach(b => {
     b.classList.remove('t-accent-bg', 'font-bold');
     b.classList.add('t-text-muted', 'font-semibold');
@@ -2383,8 +2820,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     activeTfBtn.classList.add('t-accent-bg', 'font-bold');
   }
 
-  // Sync highlight baris aktif pada tabel Screener kanan
-  renderStockList();
+  if (typeof renderStockList === 'function') renderStockList();
 
   document.getElementById('wm-ticker-0').textContent = tkr;
   document.getElementById('wm-tf-0').textContent = tf.toUpperCase();
@@ -2405,7 +2841,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     const cTxt = `${summary.change_pct > 0 ? '+' : ''}${summary.change_pct}%`;
     const cCol = summary.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
     const tTxt = 'Tick: Rp ' + getIDXTickSize(summary.close);
-    const bTxt = summary.beta !== null && summary.beta !== undefined ? `β: ${summary.beta}` : 'β: -';
+    const bTxt = summary.beta !== null && summary.beta !== undefined ? `Beta: ${summary.beta}` : 'Beta: -';
 
     document.getElementById('chart-price-lbl').textContent = pTxt;
     document.getElementById('chart-tick-lbl').textContent = tTxt;
@@ -2522,7 +2958,7 @@ function recomputeIndicators() {
     const s = currentChartData.crt.latest_setup;
     if (s && !s.is_broken) {
       const isPot = s.status === 'POTENTIAL', col = isPot ? appearance.crtPot : (s.dir === 1 ? appearance.crtConf : '#ff433d');
-      const warnPrefix = s.dir === -1 ? '⚠️ AVOID: ' : '';
+      const warnPrefix = s.dir === -1 ? '[BEAR] AVOID: ' : '';
       const fullCrtTxt = `${warnPrefix}${s.signal} [${s.status}]`;
 
       badge.textContent = fullCrtTxt;
@@ -2555,7 +2991,10 @@ function timeToLogicalIdx(timeStr) {
   const idx = currentChartData.candles.findIndex(c => c.time === timeStr);
   return idx !== -1 ? idx : null;
 }
-function renderAllOverlays() { renderDrawings(); renderAutoAndDivergenceOverlays(); }
+function renderAllOverlays() {
+  if (typeof renderDrawings === 'function') renderDrawings();
+  renderAutoAndDivergenceOverlays();
+}
 
 function renderAutoAndDivergenceOverlays() {
   const autoSvg = document.getElementById('auto-drawing-svg');
@@ -2578,13 +3017,12 @@ function renderAutoAndDivergenceOverlays() {
       const col = isBull ? (hmCfg.bullColor || '#4af6c3') : (hmCfg.bearColor || '#ff433d');
       const przCol = hmCfg.przColor || '#fb8b1e';
       const pts = (hm.pivot_seq || []).map(p => {
-      const idx = timeToLogicalIdx(p.time);
+        const idx = timeToLogicalIdx(p.time);
         if (idx === null) return null;
         const x = mainChart.timeScale().logicalToCoordinate(idx);
         const y = candleSeries.priceToCoordinate(p.price);
         return (x !== null && y !== null) ? { ...p, x, y } : null;
       }).filter(Boolean);
-      if (typeof drawCustomHarmonicExtras === 'function') drawCustomHarmonicExtras(ctx, hm, pts, timeToLogicalIdx, mainChart, candleSeries);
 
       if (pts.length >= 5) {
         const [p0, p1, p2, p3, p4] = pts;
@@ -2616,7 +3054,7 @@ function renderAutoAndDivergenceOverlays() {
           drawLvl(hm.levels.tp1, 'TP1', '#4af6c3'); drawLvl(hm.levels.tp2, 'TP2', '#4af6c3'); drawLvl(hm.levels.tp3, 'TP3', '#38bdf8'); drawLvl(hm.levels.stop_loss, 'SL', '#ff433d', '');
         }
       }
-      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${col}66; color:${col}">🦋 ${hm.name.toUpperCase()} [${hm.state}] · ${hm.score}/100</span>`);
+      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${col}66; color:${col}">[HARM] ${hm.name.toUpperCase()} [${hm.state}] · ${hm.score}/100</span>`);
     });
   }
 
@@ -2641,7 +3079,7 @@ function renderAutoAndDivergenceOverlays() {
   if (isIndShown('autoPattern') && patterns.length > 0) {
     patterns.forEach(pat => {
       const mainCol = pat.bias === 'BULL' ? (indConfig.autoPattern.bullColor || '#4af6c3') : (pat.bias === 'BEAR' ? (indConfig.autoPattern.bearColor || '#ff433d') : '#06b6d4');
-      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${mainCol}66; color:${mainCol}">📐 ${pat.name.toUpperCase()} [${pat.status}] · ${pat.confidence}/100</span>`);
+      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${mainCol}66; color:${mainCol}">[PAT] ${pat.name.toUpperCase()} [${pat.status}] · ${pat.confidence}/100</span>`);
       (pat.primitives || []).forEach(prim => {
         const col = prim.color || mainCol;
         if (prim.type === 'line' && prim.p1 && prim.p2) {
@@ -2689,7 +3127,7 @@ function renderAutoAndDivergenceOverlays() {
           paneSvgEl.innerHTML += `<line x1="${px1}" y1="${py1}" x2="${px2}" y2="${py2}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/>`;
         }
       }
-      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${col}66; color:${col}">⚡ ${divObj.label}</span>`);
+      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${col}66; color:${col}">[DIV] ${divObj.label}</span>`);
     };
     if (divs.rsi) drawDivPair(divs.rsi, isPaneVisible('rsi') ? rsiChart : null, rsiSeries, rsiSvg, 0);
     if (divs.stoch) drawDivPair(divs.stoch, isPaneVisible('stoch') ? stochChart : null, stochKSeries, stochSvg, 4);
@@ -2697,7 +3135,7 @@ function renderAutoAndDivergenceOverlays() {
   }
   hudWrap.innerHTML = hudItems.join('');
 }
-
+  
 // ==========================================
 // 9. APPEARANCE (#HEX + SAVE / SAVE AS) & DRAWING ENGINE + UNDO/REDO + OBJECT TREE
 // ==========================================
@@ -2716,7 +3154,8 @@ function syncAppearanceInputs() {
     if (colEl) colEl.value = val;
     if (hexEl) hexEl.value = val;
   });
-  document.getElementById('chk-candle-border').checked = Boolean(appearance.showBorder);
+  const borderChk = document.getElementById('chk-candle-border');
+  if (borderChk) borderChk.checked = Boolean(appearance.showBorder);
 }
 
 function syncHexFromPicker(domId) {
@@ -2751,7 +3190,8 @@ function applyAppearance() {
     const colEl = document.getElementById(`col-${domId}`);
     if (colEl) appearance[prop] = colEl.value.toUpperCase();
   });
-  appearance.showBorder = document.getElementById('chk-candle-border').checked;
+  const borderChk = document.getElementById('chk-candle-border');
+  if (borderChk) appearance.showBorder = borderChk.checked;
   localStorage.setItem('gozi_bbg_appearance_v3', JSON.stringify(appearance));
 
   const cOpts = {
@@ -2759,13 +3199,88 @@ function applyAppearance() {
     wickUpColor: appearance.wickUp, wickDownColor: appearance.wickDown,
     borderVisible: appearance.showBorder, borderUpColor: appearance.bdrUp, borderDownColor: appearance.bdrDown
   };
-  candleSeries.applyOptions(cOpts);
+  if (candleSeries) candleSeries.applyOptions(cOpts);
   [1, 2].forEach(idx => subChartsMulti[idx]?.cSeries.applyOptions(cOpts));
   recomputeIndicators();
 }
 
 function resetAppearance() {
   selectAppearancePreset('Bloomberg Mint/Red');
+}
+
+// CHART SETTINGS MODAL (SYMBOL, STATUS LINE, SCALES, TRADING, EVENTS, TEMPLATE)
+let activeChartSettingsTab = 'symbol';
+function openChartSettingsModal(tab = 'symbol') {
+  const modal = document.getElementById('chart-settings-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  switchChartSettingsTab(tab);
+}
+function closeChartSettingsModal() {
+  document.getElementById('chart-settings-modal')?.classList.add('hidden');
+}
+function switchChartSettingsTab(tab) {
+  activeChartSettingsTab = tab;
+  document.querySelectorAll('.cs-tab-btn').forEach(btn => {
+    const isSel = btn.dataset.csTab === tab;
+    btn.className = isSel
+      ? 'cs-tab-btn px-3 py-1.5 text-left text-[11px] font-bold rounded-xs t-accent-bg'
+      : 'cs-tab-btn px-3 py-1.5 text-left text-[11px] font-semibold rounded-xs t-text-muted hover:text-white';
+  });
+  renderChartSettingsBody();
+}
+function renderChartSettingsBody() {
+  const body = document.getElementById('chart-settings-body');
+  if (!body) return;
+  if (activeChartSettingsTab === 'symbol') {
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">Candlestick &amp; Wick</div>
+        <div class="flex items-center justify-between"><span>Body Up / Down</span><div class="flex items-center space-x-2"><input type="color" value="${appearance.bodyUp}" onchange="appearance.bodyUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.bodyDown}" onchange="appearance.bodyDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
+        <div class="flex items-center justify-between"><span>Wick Up / Down</span><div class="flex items-center space-x-2"><input type="color" value="${appearance.wickUp}" onchange="appearance.wickUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.wickDown}" onchange="appearance.wickDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
+        <div class="flex items-center justify-between border-t t-border pt-2"><label class="flex items-center space-x-2"><input type="checkbox" ${appearance.showBorder ? 'checked' : ''} onchange="appearance.showBorder=this.checked; syncAppearanceInputs(); applyAppearance();"><span>Show Candle Border</span></label><div class="flex items-center space-x-2"><input type="color" value="${appearance.bdrUp}" onchange="appearance.bdrUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.bdrDown}" onchange="appearance.bdrDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
+      </div>`;
+  } else if (activeChartSettingsTab === 'status') {
+    const ohlcVis = !document.getElementById('ohlc-legend-box')?.classList.contains('hidden');
+    const indVis = !document.getElementById('active-indicators-legend')?.classList.contains('hidden');
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">Status Line &amp; HUD</div>
+        <label class="flex items-center justify-between cursor-pointer"><span>OHLC &amp; Bar Values</span><input type="checkbox" ${ohlcVis ? 'checked' : ''} onchange="document.getElementById('ohlc-legend-box')?.classList.toggle('hidden', !this.checked)"></label>
+        <label class="flex items-center justify-between cursor-pointer"><span>Active Indicators Legend</span><input type="checkbox" ${indVis ? 'checked' : ''} onchange="document.getElementById('active-indicators-legend')?.classList.toggle('hidden', !this.checked)"></label>
+      </div>`;
+  } else if (activeChartSettingsTab === 'scales') {
+    const leftVis = Boolean(isIndShown('flow'));
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">Scales &amp; Precision</div>
+        <div class="flex items-center justify-between"><span>IDX Price Precision</span><span class="font-bold t-text-main">Integer (0 Decimals, Tick Snap)</span></div>
+        <label class="flex items-center justify-between cursor-pointer"><span>Left Price Scale (Flow Proxy)</span><input type="checkbox" ${leftVis ? 'checked' : ''} onchange="mainChart?.applyOptions({ leftPriceScale: { visible: this.checked } })"></label>
+      </div>`;
+  } else if (activeChartSettingsTab === 'trading') {
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">IDX Execution Lot Size</div>
+        <div class="flex items-center justify-between"><span>Default Lot (1 Lot = 100 Lembar)</span><input type="number" min="1" value="${tradeLotSize}" onchange="updateLotSize(this.value)" class="w-24 px-2 py-1 rounded-xs text-right font-bold"></div>
+      </div>`;
+  } else if (activeChartSettingsTab === 'events') {
+    const crtVis = Boolean(isIndShown('crt'));
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">CRT &amp; Signal Markers</div>
+        <label class="flex items-center justify-between cursor-pointer"><span>Show CRT Levels &amp; Markers</span><input type="checkbox" ${crtVis ? 'checked' : ''} onchange="setIndicatorActive('crt', this.checked)"></label>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="space-y-2.5 text-[11px]">
+        <div class="font-bold t-accent-text uppercase tracking-wider">Theme &amp; Layout Template</div>
+        <div class="flex items-center justify-between"><span>Active Theme</span><span class="font-bold t-text-main">${activeAppearancePresetName}</span></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="saveGlobalPresetAsDefault()" class="px-3 py-1.5 rounded-xs t-accent-bg font-bold">Simpan Default Global</button>
+          <button onclick="resetAppearance()" class="px-3 py-1.5 rounded-xs t-bg-sub border t-border font-semibold">Reset Bloomberg Mint/Red</button>
+        </div>
+      </div>`;
+  }
 }
 
 // MANUAL DRAWING + UNDO/REDO STACK + OBJECT TREE
@@ -2786,7 +3301,8 @@ function saveDrawingsList(l, recordHistory = false) {
   localStorage.setItem(key, JSON.stringify(l));
   refreshUndoRedoButtons();
   updateObjectTreeBadge();
-  if (!document.getElementById('object-tree-modal').classList.contains('hidden')) renderObjectTree();
+  const objModal = document.getElementById('object-tree-modal');
+  if (objModal && !objModal.classList.contains('hidden')) renderObjectTree();
 }
 
 function refreshUndoRedoButtons() {
@@ -2834,7 +3350,7 @@ function toggleObjectTreeModal() {
 }
 
 function renderObjectTree() {
-  document.getElementById('obj-tree-subtitle').textContent = `${currentTicker} • ${activeChartTF.toUpperCase()}`;
+  document.getElementById('obj-tree-subtitle').textContent = `${currentTicker} · ${activeChartTF.toUpperCase()}`;
   const list = loadDrawingsList();
   const wrap = document.getElementById('object-tree-list');
   if (!list.length) {
@@ -2855,8 +3371,8 @@ function renderObjectTree() {
         </div>
       </div>
       <div class="flex items-center space-x-1.5 shrink-0">
-        <button onclick="event.stopPropagation(); toggleSingleDrawingVisibility('${obj.id}')" class="p-1 t-text-muted hover:text-white" title="Hide/Show">${isVis ? '👁' : '🚫'}</button>
-        <button onclick="event.stopPropagation(); deleteDrawingById('${obj.id}')" class="p-1 text-red-400 hover:text-red-300" title="Hapus">✕</button>
+        <button onclick="event.stopPropagation(); toggleSingleDrawingVisibility('${obj.id}')" class="px-1.5 py-0.5 text-[9px] font-bold t-text-muted hover:text-white" title="Hide/Show">${isVis ? 'VIS' : 'HID'}</button>
+        <button onclick="event.stopPropagation(); deleteDrawingById('${obj.id}')" class="px-1.5 py-0.5 text-[9px] font-bold text-red-400 hover:text-red-300" title="Hapus">DEL</button>
       </div>
     </div>`;
   }).join('');
@@ -2963,7 +3479,7 @@ function deleteSelectedDrawing() { if (!selectedDrawId) return; deleteDrawingByI
 function clearAllDrawings() { saveDrawingsList([], true); deselectDrawing(); }
 
 function pixelToChartCoord(x, y, applyTickSnap = false) {
-  if (!currentChartData?.candles?.length) return null;
+  if (!currentChartData?.candles?.length || !mainChart || !candleSeries) return null;
   const logical = mainChart.timeScale().coordinateToLogical(x);
   const rawPrice = candleSeries.coordinateToPrice(y);
   if (logical === null || rawPrice === null) return null;
@@ -2979,7 +3495,7 @@ function pixelToChartCoord(x, y, applyTickSnap = false) {
 }
 
 function chartCoordToPixel(pt) {
-  if (!currentChartData?.candles?.length || !pt) return null;
+  if (!currentChartData?.candles?.length || !pt || !mainChart || !candleSeries) return null;
   let targetLogical = pt.logical;
   if (pt.time) { const idx = currentChartData.candles.findIndex(c => c.time === pt.time); if (idx !== -1) targetLogical = idx; }
   if (targetLogical === undefined || targetLogical === null) return null;
@@ -3070,7 +3586,7 @@ document.getElementById('htf-chart-container').addEventListener('click', (e) => 
       isPickingReplayPoint = false;
       document.getElementById('btn-replay-pick').classList.remove('ring-2', 'ring-white');
       applyReplaySlice();
-      showToast('Titik replay diatur. Tekan Play atau ▶ untuk melangkah.');
+      showToast('Titik replay diatur. Tekan Play atau langkah maju untuk memutar.');
     }
     return;
   }
@@ -3102,6 +3618,7 @@ svgCanvas.addEventListener('click', (e) => {
 });
 
 function renderDrawings() {
+  if (!svgCanvas || !mainChart || !candleSeries) return;
   svgCanvas.innerHTML = ''; if (hideAllDrawings) return;
   const list = loadDrawingsList(), w = svgCanvas.clientWidth, h = svgCanvas.clientHeight, pe = activeDrawTool === 'cursor' ? 'auto' : 'none';
 
@@ -3205,7 +3722,7 @@ function armReplayCutPoint() {
   isPickingReplayPoint = true;
   stopReplayPlay();
   document.getElementById('btn-replay-pick').classList.add('ring-2', 'ring-white');
-  showToast('Klik salah satu candle di chart untuk memotong masa depan...');
+  showToast('Klik salah satu candle di chart untuk memotong masa depan.');
 }
 
 function applyReplaySlice() {
@@ -3245,7 +3762,7 @@ function stopReplayPlay() {
   clearInterval(replayTimer);
   replayTimer = null;
   const btn = document.getElementById('btn-replay-play');
-  if (btn) btn.textContent = '▶ Play';
+  if (btn) btn.textContent = 'PLAY';
 }
 
 function updateReplaySpeed() {
@@ -3258,13 +3775,14 @@ function toggleReplayPlay() {
   isReplayPlaying = true;
   isPickingReplayPoint = false;
   document.getElementById('btn-replay-pick').classList.remove('ring-2', 'ring-white');
-  document.getElementById('btn-replay-play').textContent = '⏸ Pause';
+  const btn = document.getElementById('btn-replay-play');
+  if (btn) btn.textContent = 'PAUSE';
 
   const ms = parseInt(document.getElementById('replay-speed').value, 10) || 400;
   replayTimer = setInterval(() => {
     if (replayCursorIdx + 1 >= replayFullSnapshot.candles.length) {
       exitReplayMode();
-      showToast('Replay selesai!');
+      showToast('Replay selesai.');
       return;
     }
     replayCursorIdx += 1;
@@ -3366,7 +3884,7 @@ function saveQuickScript() {
   savedUserScript = document.getElementById('quick-script-code').value;
   localStorage.setItem('gozi_user_custom_script_v1', savedUserScript);
   document.getElementById('bt-script-code').value = savedUserScript;
-  showToast('Script strategi tersimpan!');
+  showToast('Script strategi tersimpan.');
 }
 
 function loadScriptPresetToEditor(val) {
@@ -3376,7 +3894,7 @@ function loadScriptPresetToEditor(val) {
 function saveCustomScript() {
   savedUserScript = document.getElementById('bt-script-code').value;
   localStorage.setItem('gozi_user_custom_script_v1', savedUserScript);
-  showToast('Custom Script disimpan ke browser!');
+  showToast('Custom Script disimpan ke browser.');
 }
 
 function openBacktestStudio(autoRun = false) {
@@ -3461,7 +3979,6 @@ async function runBacktestEngine() {
   const volumes = json[tf].volume || [];
   const volMap = new Map(volumes.map(v => [v.time, v.value]));
 
-  // Precompute indicator arrays for fast bar-by-bar evaluation
   const toMapVal = (arr) => {
     const m = new Map(arr.map(x => [x.time, x.value]));
     return candles.map(c => m.get(c.time) ?? null);
@@ -3503,7 +4020,6 @@ async function runBacktestEngine() {
   for (let i = 0; i < candles.length; i++) {
     const bar = candles[i];
 
-    // Check exit on open position first (Conservative: SL checked first if both hit in same candle)
     if (openPos && i > openPos.entryIdx) {
       let exitPrice = null, status = null;
       if (bar.low <= openPos.sl) {
@@ -3554,7 +4070,6 @@ async function runBacktestEngine() {
       }
     }
 
-    // Evaluate entry if flat
     if (!openPos && i < candles.length - 1) {
       let sig = null;
       try {
@@ -3614,7 +4129,7 @@ function renderBacktestResults(candles, markers, equityCurve, trades, initCapita
   const winRate = trades.length ? ((wins.length / trades.length) * 100).toFixed(1) : '0.0';
   const grossWin = wins.reduce((s, t) => s + t.netPnL, 0);
   const grossLoss = Math.abs(losses.reduce((s, t) => s + t.netPnL, 0));
-  const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
+  const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? 'INF' : '0.00');
   const netR = trades.reduce((s, t) => s + t.rMult, 0);
   const netRp = finalEquity - initCapital;
 
@@ -3669,7 +4184,7 @@ function exportBacktestCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = `backtest_${document.getElementById('bt-ticker').value}_${document.getElementById('bt-tf').value}.csv`;
   a.click();
-  showToast('CSV hasil backtest berhasil diunduh!');
+  showToast('CSV hasil backtest berhasil diunduh.');
 }
 
 // ==========================================
@@ -3686,15 +4201,15 @@ async function captureChartScreenshot() {
     ctx.fillRect(0, 0, out.width, 34);
     ctx.fillStyle = '#fb8b1e';
     ctx.font = 'bold 13px JetBrains Mono, monospace';
-    ctx.fillText(`GOZI IDX TERMINAL • ${currentTicker} [${activeChartTF.toUpperCase()}] • ${document.getElementById('chart-price-lbl').textContent}`, 12, 22);
+    ctx.fillText(`GOZI IDX TERMINAL · ${currentTicker} [${activeChartTF.toUpperCase()}] · ${document.getElementById('chart-price-lbl').textContent}`, 12, 22);
     ctx.drawImage(mainCanvas, 0, 34);
     out.toBlob(async (blob) => {
       if (navigator.clipboard && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('Screenshot chart disalin ke Clipboard!');
+        showToast('Screenshot chart disalin ke Clipboard.');
       } else {
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${currentTicker}_${activeChartTF}.png`; a.click();
-        showToast('Screenshot chart diunduh!');
+        showToast('Screenshot chart diunduh.');
       }
     });
   } catch (e) { showToast('Gagal mengambil screenshot.'); }
@@ -3771,9 +4286,9 @@ function renderSymbolSearchList() {
     <div onclick="closeSymbolSearch(); loadHTFChart('${s.ticker}', '${paneStates[activePaneIdx].tf}', ${activePaneIdx})"
       class="px-4 py-2 flex items-center justify-between gap-2 cursor-pointer t-row ${isSel ? 't-row-active' : ''}">
       <div class="flex items-center space-x-2.5 min-w-0">
-        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs ${isPin ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isPin ? '★' : '☆'}</button>
+        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isPin ? '[PIN]' : '[ ]'}</button>
         <span class="font-bold text-xs t-text-main w-14 shrink-0">${s.ticker}</span>
-        ${isSyr ? '<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/15 text-[#4af6c3] text-[9px] font-bold">☪</span>' : ''}
+        ${isSyr ? '<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/15 text-[#4af6c3] text-[9px] font-bold">SYR</span>' : ''}
         <div class="flex flex-wrap gap-1 truncate">
           ${tags.map(t => `<span class="px-1.5 py-0.2 rounded-xs bg-white/5 border t-border text-[9px] t-text-muted">${t}</span>`).join('')}
         </div>
@@ -3796,6 +4311,8 @@ window.addEventListener('keydown', (e) => {
     if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) { closeSymbolSearch(); return; }
     if (!document.getElementById('indicators-catalog-modal').classList.contains('hidden')) { closeIndicatorsCatalog(); return; }
     if (!document.getElementById('indicator-modal').classList.contains('hidden')) { closeIndSettingsModal(); return; }
+    if (document.getElementById('chart-settings-modal') && !document.getElementById('chart-settings-modal').classList.contains('hidden')) { closeChartSettingsModal(); return; }
+    if (document.getElementById('fib-settings-modal') && !document.getElementById('fib-settings-modal').classList.contains('hidden')) { closeFibObjModal(); return; }
     if (!document.getElementById('appearance-modal').classList.contains('hidden')) { toggleAppearanceModal(); return; }
     if (!document.getElementById('object-tree-modal').classList.contains('hidden')) { toggleObjectTreeModal(); return; }
     if (!document.getElementById('script-quick-modal').classList.contains('hidden')) { closeScriptModal(); return; }
@@ -3826,11 +4343,14 @@ function togglePinTicker(e, ticker) {
 
 function toggleScreenerDrawer() {
   const drawer = document.getElementById('screener-drawer');
+  const resizer = document.getElementById('screener-drawer-resizer');
   if (drawer.classList.contains('hidden')) {
     drawer.classList.remove('hidden');
+    resizer?.classList.remove('hidden');
     if (window.innerWidth < 768) mobileSwitchView('screener', true);
   } else {
     drawer.classList.add('hidden');
+    resizer?.classList.add('hidden');
     if (window.innerWidth < 768) mobileSwitchView('chart', true);
   }
   setTimeout(resizeAllCharts, 40);
@@ -3875,6 +4395,7 @@ function toggleScreenerFullscreen() {
   } else {
     chartSec.classList.remove('hidden');
     drawer.classList.remove('w-full');
+    drawer.style.width = '';
     drawer.classList.add('sm:w-[540px]');
     lbl.textContent = 'Full';
   }
@@ -3905,21 +4426,70 @@ function setScreenerTF(tf) {
   renderStockList();
 }
 
+function getConfluenceScore(s) {
+  let bull = 0, bear = 0;
+  const reasons = [];
+  const crt = String(s.crt || '');
+  if (crt.includes('BULL CRT')) { bull++; reasons.push('BULL CRT'); }
+  if (crt.includes('BEAR CRT')) { bear++; reasons.push('BEAR CRT'); }
+
+  const divs = [s.rsi_div, s.macd_div, s.stoch_div, s.obv_div].filter(Boolean).join(' ');
+  if (divs.includes('BULL')) { bull++; reasons.push('BULL DIV'); }
+  if (divs.includes('BEAR')) { bear++; reasons.push('BEAR DIV'); }
+
+  if (s.fvg || s.ifvg || s.ob_tap || s.cisd || s.mss_choch) {
+    if (String(s.mss_choch || '').includes('BEAR') || String(s.cisd || '').includes('BEAR')) bear++;
+    else bull++;
+    reasons.push(s.ifvg || s.fvg || s.cisd || s.mss_choch || s.ob_tap);
+  }
+  if (s.sweep) { bull++; reasons.push('SWEEP'); }
+  if (s.vol_spike || s.breakout_rvol || s.dip_absorption || s.acc_div) { bull++; reasons.push('VOL FLOW'); }
+  if (s.perfect_ma || s.golden_cross || s.pattern_name) {
+    if (String(s.pattern_name || '').toUpperCase().includes('BEAR') || String(s.pattern_name || '').toUpperCase().includes('TOP')) bear++;
+    else bull++;
+    reasons.push(s.pattern_name || 'TREND');
+  }
+
+  const score = Math.max(bull, bear);
+  const bias = bull > bear ? 'BULL' : (bear > bull ? 'BEAR' : (score > 0 ? 'NEUTRAL' : 'NONE'));
+  return { score, bull, bear, bias, reasons };
+}
+
 function selectSection(sec) {
   activeSection = sec; activeSubFilter = 'ALL';
   document.querySelectorAll('.sec-btn').forEach(b => {
     const isSel = b.id === `sec-btn-${sec}`;
     b.className = isSel ? 'sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-accent-bg text-left truncate' : 'sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate';
   });
-  document.getElementById('flt-sort').value = SECTION_CONFIG[sec].defaultSort;
+  document.getElementById('flt-sort').value = SECTION_CONFIG[sec]?.defaultSort || 'TX_DESC';
   document.getElementById('vol-proxy-note').classList.toggle('hidden', sec !== 'vol');
+  document.getElementById('confluence-filter-bar')?.classList.toggle('hidden', sec !== 'confluence');
   renderSubPills();
+  renderStockList();
+}
+
+function setConfluenceFilter(minScore, bias) {
+  if (typeof minScore === 'number') confluenceMinScore = minScore;
+  if (typeof bias === 'string') confluenceBiasFilter = bias;
+  document.querySelectorAll('.conf-min-btn').forEach(btn => {
+    const v = parseInt(btn.dataset.confMin, 10);
+    btn.className = v === confluenceMinScore
+      ? 'conf-min-btn px-2 py-0.5 text-[10px] font-bold rounded-xs t-accent-bg'
+      : 'conf-min-btn px-2 py-0.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted hover:text-white';
+  });
+  document.querySelectorAll('.conf-bias-btn').forEach(btn => {
+    const v = btn.dataset.confBias;
+    btn.className = v === confluenceBiasFilter
+      ? 'conf-bias-btn px-2 py-0.5 text-[10px] font-bold rounded-xs t-accent-bg'
+      : 'conf-bias-btn px-2 py-0.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted hover:text-white';
+  });
   renderStockList();
 }
 
 function renderSubPills() {
   const wrap = document.getElementById('section-sub-pills');
-  wrap.innerHTML = SECTION_CONFIG[activeSection].pills.map(p => {
+  const pills = SECTION_CONFIG[activeSection]?.pills || [];
+  wrap.innerHTML = pills.map(p => {
     const isAct = activeSubFilter === p.id;
     const isBear = p.id.includes('BEAR');
     let cls = 'px-2 py-0.5 text-[10px] rounded-xs font-semibold ';
@@ -3930,6 +4500,12 @@ function renderSubPills() {
 }
 
 function matchScreenerSection(s) {
+  if (activeSection === 'confluence') {
+    const cf = getConfluenceScore(s);
+    if (cf.score < confluenceMinScore) return false;
+    if (confluenceBiasFilter !== 'ALL' && cf.bias !== confluenceBiasFilter) return false;
+    return true;
+  }
   if (activeSection === 'crt') {
     const c = s.crt || '';
     if (!c) return false;
@@ -4029,7 +4605,7 @@ function renderStockList() {
       const tags = [s.crt, s.pattern_name, s.ifvg || s.fvg, s.sweep, s.cisd].filter(Boolean);
       if (isWide) {
         return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-          <div class="col-span-2 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">☪</span>' : ''}</div>
+          <div class="col-span-2 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
           <div class="col-span-2 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
           <div class="col-span-1 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
           <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M</div>
@@ -4038,7 +4614,7 @@ function renderStockList() {
         </div>`;
       }
       return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-        <div class="col-span-3 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">☪</span>' : ''}</div>
+        <div class="col-span-3 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
         <div class="col-span-3 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
         <div class="col-span-2 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
         <div class="col-span-4 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M · <b class="${s.vol_ratio >= 2 ? 't-accent-text' : ''}">${s.vol_ratio}x</b></div>
@@ -4062,6 +4638,7 @@ function renderStockList() {
   });
 
   filtered.sort((a, b) => {
+    if (sortMode === 'CONF_DESC') return getConfluenceScore(b).score - getConfluenceScore(a).score || (b.tx_value_m || 0) - (a.tx_value_m || 0);
     if (sortMode === 'TX_DESC') return (b.tx_value_m || 0) - (a.tx_value_m || 0);
     if (sortMode === 'VOL_DESC') return (b.vol_ratio || 0) - (a.vol_ratio || 0);
     if (sortMode === 'FLOW_DESC') return (b.flow_score || 0) - (a.flow_score || 0);
@@ -4083,7 +4660,12 @@ function renderStockList() {
     const isSyr = isSyariahTicker(s);
     const chgCol = s.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
     let badges = [];
-    if (activeSection === 'crt' && s.crt) {
+    if (activeSection === 'confluence') {
+      const cf = getConfluenceScore(s);
+      const bCol = cf.bias === 'BEAR' ? 'bg-red-500/20 text-red-400' : 'bg-[#4af6c3]/20 text-[#4af6c3]';
+      badges.push(`<span class="px-1.5 py-0.2 rounded-xs font-bold text-[9px] ${bCol}">SCORE ${cf.score} [${cf.bias}]</span>`);
+      cf.reasons.slice(0, 2).forEach(r => badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-white/5 border t-border text-[9px] t-text-main">${r}</span>`));
+    } else if (activeSection === 'crt' && s.crt) {
       const isBear = s.crt.includes('BEAR');
       badges.push(`<span class="px-1.5 py-0.2 rounded-xs font-bold text-[9px] ${isBear ? 'bg-red-500/20 text-red-400' : 'bg-[#4af6c3]/20 text-[#4af6c3]'}">${s.crt}</span>`);
     } else if (activeSection === 'div') {
@@ -4095,21 +4677,21 @@ function renderStockList() {
       [s.sweep, s.ifvg, s.fvg, s.mss_choch, s.ob_tap, s.cisd].filter(Boolean).forEach(m => badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-blue-500/20 text-blue-300 font-bold text-[9px]">${m}</span>`));
     } else if (activeSection === 'vol') {
       badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-purple-500/20 text-purple-300 font-bold text-[9px]">RVOL ${s.vol_ratio}x · Tx ${s.tx_value_m}M</span>`);
-      if (s.dip_absorption) badges.push(`<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">ABSORP</span>`);
+      if (s.dip_absorption) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">ABSORP</span>`);
     } else if (activeSection === 'trend') {
-      if (s.pattern_name) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-cyan-500/20 text-cyan-300 font-bold text-[9px]">📐 ${s.pattern_name}</span>`);
-      if (s.perfect_ma) badges.push(`<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">MA20>50>200</span>`);
-      if (s.golden_cross) badges.push(`<span class="px-1 py-0.2 rounded-xs bg-amber-500/20 text-amber-300 text-[9px]">GOLDEN X</span>`);
-      if (s.pb_ma20) badges.push(`<span class="px-1 py-0.2 rounded-xs bg-blue-500/20 text-blue-300 text-[9px]">PB MA20</span>`);
+      if (s.pattern_name) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-cyan-500/20 text-cyan-300 font-bold text-[9px]">[PAT] ${s.pattern_name}</span>`);
+      if (s.perfect_ma) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">MA20>50>200</span>`);
+      if (s.golden_cross) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-amber-500/20 text-amber-300 text-[9px]">GOLDEN X</span>`);
+      if (s.pb_ma20) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-blue-500/20 text-blue-300 text-[9px]">PB MA20</span>`);
     } else if (activeSection === 'hedge') {
-      badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-emerald-500/20 text-emerald-300 font-bold text-[9px]">β: ${s.beta} | Rel IHSG: ${s.rel_ihsg > 0 ? '+' : ''}${s.rel_ihsg}%</span>`);
+      badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-emerald-500/20 text-emerald-300 font-bold text-[9px]">Beta: ${s.beta} | Rel IHSG: ${s.rel_ihsg > 0 ? '+' : ''}${s.rel_ihsg}%</span>`);
     }
 
     return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-2 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
       <div class="col-span-3 flex items-center space-x-1">
-        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button>
+        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button>
         <div>
-          <div class="font-bold t-text-main flex items-center space-x-1"><span>${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">☪</span>' : ''}</div>
+          <div class="font-bold t-text-main flex items-center space-x-1"><span>${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
           <div class="text-[9px] t-text-muted">Tx ${s.tx_value_m}M</div>
         </div>
       </div>
@@ -4149,7 +4731,6 @@ async function bootstrapTerminal() {
 }
 bootstrapTerminal();
 </script>
-<script src="harmonic-custom.js"></script>
 <script src="search-filter-ui.js"></script>
 </body>
 </html>
