@@ -8,7 +8,7 @@ document.getElementById('chart-slot-2').after(fourthSlot);
 paneStates.push({ticker:'TLKM',tf:'1d',data:null});
 for(let i=1;i<=3;i++) {
   const label=document.getElementById('pane-lbl-ticker-'+i);
-  action(label.parentNode,'↗',()=>newChartTab(paneStates[i].ticker,paneStates[i].tf)).title='Open in full chart tab';
+  iconAction(label.parentNode,'launch','Open in full chart tab',()=>newChartTab(paneStates[i].ticker,paneStates[i].tf));
 }
 const chartAt=i=>i?subChartsMulti[i]?.chart:mainChart;
 let linking=false;
@@ -138,15 +138,15 @@ function chooseList(index) {
 chooseList(lists.index);
 const stockRows=document.getElementById('stock-list');
 function enableListDrag() {
-  if(activeScreenerTab!=='watch' || document.getElementById('all-sort').value!=='CUSTOM') return;
+  if(tableState.sort || activeScreenerTab!=='watch' || document.getElementById('all-sort').value!=='CUSTOM') return;
   [...stockRows.children].forEach((row,i)=>{
     row.draggable=true;
-    row.ondragstart=e=>e.dataTransfer.setData('gozi-symbol',renderedTickersList[i]);
+    row.ondragstart=e=>e.dataTransfer.setData('gozi-symbol',renderedTickersList[tablePage*pageSize+i]);
     row.ondragover=e=>e.preventDefault();
     row.ondrop=e=>{
       const from=pinnedTickers.indexOf(e.dataTransfer.getData('gozi-symbol'));
       if(from<0) return;
-      moveItem(pinnedTickers,from,pinnedTickers.indexOf(renderedTickersList[i]));
+      moveItem(pinnedTickers,from,pinnedTickers.indexOf(renderedTickersList[tablePage*pageSize+i]));
       saveLists();renderStockList();
     };
   });

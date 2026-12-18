@@ -1,4 +1,8 @@
-# Arsitektur GOZI Terminal 1.2.3
+# Arsitektur GOZI Terminal 1.2.4
+
+## 1.2.4 — Screener & Research
+
+table.js menerima hasil dari filter screener.js, membatasi DOM ke 60 baris per halaman serta menyimpan table2 dan tableViews2. Header tetap di luar scroll vertikal. Pagination mempertahankan akses ke seluruh hasil tanpa menambah TanStack atau virtualisasi untuk 917 simbol. research.js membaca snapshot dan feed lokal dengan pemeriksaan revisi asinkron.
 
 ## 1.2.3 — Charting ergonomics
 

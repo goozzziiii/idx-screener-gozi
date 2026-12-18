@@ -230,6 +230,8 @@ function selectTimeframe(tf) {
 
 function switchScreenerTab(tab) {
   activeScreenerTab = tab;
+  tablePage=0;
+  if(tab==='watch') tableState.sort=null;
   document.getElementById('lists').hidden=tab!=='watch';
   if(tab==='watch') document.getElementById('all-sort').value='CUSTOM';
   document.getElementById('watch-only').setAttribute('aria-pressed',String(tab==='watch'));
@@ -408,25 +410,13 @@ function renderStockList() {
   if (activeScreenerTab!=='screener') {
     document.getElementById('count-filtered').textContent = '';
   }
-  const isWide = document.getElementById('screener-drawer').clientWidth>=455;
-  hdr.parentElement.dataset.columns = activeScreenerTab!=='screener' ? (isWide?'wide':'compact') : 'filters';
-
-  if (activeScreenerTab !== 'screener') {
-    hdr.innerHTML = isWide
-      ? `<div class="col-span-2">EMITEN</div><div class="col-span-2 text-right">HARGA</div><div class="col-span-1 text-right">%CHG</div><div class="col-span-2 text-right">TX (M)</div><div class="col-span-1 text-right">RVOL</div><div class="col-span-4 pl-2">SIGNALS</div>`
-      : `<div class="col-span-3">EMITEN</div><div class="col-span-3 text-right">HARGA</div><div class="col-span-2 text-right">%CHG</div><div class="col-span-4 text-right">TX / RVOL</div>`;
-
+  if(activeScreenerTab!=='screener') {
     const q = (document.getElementById('all-quick-search').value || '').trim().toUpperCase();
     const sortMode = document.getElementById('all-sort').value;
     const watch = activeScreenerTab === 'watch';
     const pool = watch ? visibleAllArr.filter(s=>pinnedTickers.includes(s.ticker)) : visibleAllArr;
     document.getElementById('count-all').textContent = pool.length;
     let items = pool.filter(s => !q || s.ticker.includes(q));
-    if (!items.length) {
-      renderedTickersList = [];
-      listEl.textContent = watch ? 'No matching pins. Use ★ in Symbols to pin a stock.' : 'No matches.';
-      return;
-    }
     items.sort((a, b) => {
       if(watch && sortMode==='CUSTOM') return pinnedTickers.indexOf(a.ticker)-pinnedTickers.indexOf(b.ticker);
       const aP = pinnedTickers.includes(a.ticker) ? 1 : 0, bP = pinnedTickers.includes(b.ticker) ? 1 : 0;
@@ -436,33 +426,8 @@ function renderStockList() {
       if (sortMode === 'CHG_DESC') return (b.change_pct || 0) - (a.change_pct || 0);
       return a.ticker.localeCompare(b.ticker);
     });
-    renderedTickersList = items.map(s => s.ticker);
-    listEl.innerHTML = items.slice(0, 260).map(s => {
-      const isAct = s.ticker === paneStates[activePaneIdx].ticker, isPin = pinnedTickers.includes(s.ticker);
-      const isSyr = isSyariahTicker(s);
-      const chgCol = s.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
-      const tags = [s.crt, s.pattern_name, s.ifvg || s.fvg, s.sweep, s.cisd].filter(Boolean);
-      if (isWide) {
-        return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-          <div class="col-span-2 flex items-center space-x-1"><button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
-          <div class="col-span-2 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
-          <div class="col-span-1 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
-          <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M</div>
-          <div class="col-span-1 text-right text-[10px] ${s.vol_ratio >= 2 ? 't-accent-text font-bold' : 't-text-muted'} tabular-nums">${s.vol_ratio}x</div>
-          <div class="col-span-4 pl-2 flex flex-wrap gap-1">${tags.slice(0, 2).map(t => `<span class="px-1 py-0.2 rounded-xs bg-white/5 border t-border text-[9px] t-text-main truncate">${t}</span>`).join('')}</div>
-        </div>`;
-      }
-      return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-        <div class="col-span-3 flex items-center space-x-1"><button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
-        <div class="col-span-3 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
-        <div class="col-span-2 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
-        <div class="col-span-4 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M · <b class="${s.vol_ratio >= 2 ? 't-accent-text' : ''}">${s.vol_ratio}x</b></div>
-      </div>`;
-    }).join('');
-    return;
+    return stockGrid(items);
   }
-
-  hdr.innerHTML = `<div class="col-span-3">EMITEN</div><div class="col-span-2 text-right">HARGA</div><div class="col-span-2 text-right">%CHG</div><div class="col-span-5 pl-2">SIGNAL &amp; METRICS</div>`;
   const qTkr = (document.getElementById('flt-ticker').value || '').trim().toUpperCase();
   const minP = parseFloat(document.getElementById('flt-min-price').value) || 0;
   const minTx = parseFloat(document.getElementById('flt-min-tx').value) || 0;
@@ -486,17 +451,7 @@ function renderStockList() {
   });
 
   document.getElementById('count-filtered').textContent = filtered.length;
-  renderedTickersList = filtered.map(s => s.ticker);
-
-  if (!filtered.length) {
-    listEl.innerHTML = `<div class="p-6 text-center text-xs t-text-muted">Tidak ada emiten yang cocok dengan filter ini.</div>`;
-    return;
-  }
-
-  listEl.innerHTML = filtered.map(s => {
-    const isAct = s.ticker === paneStates[activePaneIdx].ticker, isPin = pinnedTickers.includes(s.ticker);
-    const isSyr = isSyariahTicker(s);
-    const chgCol = s.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
+  stockGrid(filtered,s=>{
     let badges = [];
     if (activeSection === 'confluence') {
       const cf = getConfluenceScore(s);
@@ -525,17 +480,6 @@ function renderStockList() {
       badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-emerald-500/20 text-emerald-300 font-bold text-[9px]">Beta: ${s.beta} | Rel IHSG: ${s.rel_ihsg > 0 ? '+' : ''}${s.rel_ihsg}%</span>`);
     }
 
-    return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-2 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-      <div class="col-span-3 flex items-center space-x-1">
-        <button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button>
-        <div>
-          <div class="font-bold t-text-main flex items-center space-x-1"><span>${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
-          <div class="text-[9px] t-text-muted">Tx ${s.tx_value_m}M</div>
-        </div>
-      </div>
-      <div class="col-span-2 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
-      <div class="col-span-2 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
-      <div class="col-span-5 pl-2 flex flex-wrap gap-1">${badges.slice(0, 3).join('')}</div>
-    </div>`;
-  }).join('');
+    return badges.slice(0,3).join(' ');
+  });
 }

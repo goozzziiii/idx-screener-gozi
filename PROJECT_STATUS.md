@@ -1,4 +1,12 @@
-# GOZI Terminal · Status rilis 1.2.3
+# GOZI Terminal · Status rilis 1.2.4
+
+## 1.2.4 — Screener & Research
+
+Screener dan Symbols memakai tabel dengan kolom yang dapat diurutkan, digeser ukurannya, diatur dan disimpan melalui Columns. Klik ticker untuk chart aktif atau panah untuk tab baru. Overview memuat snapshot, kinerja, rasio dan berita. Financials mengelompokkan metrik dan News menelusuri judul serta sumber.
+
+Rasio historis dan narasi perusahaan tidak tersedia di snapshot. Profil menggunakan identitas dan klasifikasi industri. Berita pasar umum diberi label jika tidak ada kecocokan. Tangkapan tambahan ada di docs/screenshots/v1.2.4/overview.png.
+
+Pengujian lokal lulus untuk Python, registry, Fibonacci, build dan Chromium (browser.py dan sprint.py). Gunakan GOZI_TEST_URL untuk alamat server statis. Screenshot lokal [mobile](docs/screenshots/v1.2.4/390.png), [desktop](docs/screenshots/v1.2.4/1440.png) dan [lebar](docs/screenshots/v1.2.4/1920.png). Backup awal sprint `backup/master-sprint-bdecc5a1`.
 
 ## 1.2.3 — Charting ergonomics
 

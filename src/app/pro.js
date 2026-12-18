@@ -1,5 +1,6 @@
 // Compact actions share the same callbacks as menus and keyboard commands.
 const proPaths = {
+  launch:'M5 19 19 5M6 5h13v13',
   watch:'M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
   all:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
   screener:'M3 4h18l-7 9v6l-4 2v-8z',

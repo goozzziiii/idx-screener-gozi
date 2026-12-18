@@ -69,6 +69,35 @@ def studio(page):
     assert page.evaluate('loadDrawingsList().length===1')
 
 
+def research(page):
+    if page.viewport_size['width'] < 768:
+        page.click('#mob-nav-screener')
+    page.click('#tab-all')
+    page.click('#table-controls button:first-child')
+    dialog = page.locator('#column-editor')
+    dialog.locator('input').nth(6).check()
+    dialog.locator('footer>button:last-child').click()
+    assert page.locator('#table-header-row').get_by_text('Beta').count()
+    page.locator('#table-header-row').get_by_text('Price').click()
+    assert page.evaluate("tableState.sort==='close' && tableState.desc")
+    assert page.locator('.stock-row').count() <= 60
+    page.click('#table-controls button:last-child')
+    assert page.evaluate('tablePage===1')
+    page.fill('#all-quick-search','BBCA')
+    page.click('[title="New tab BBCA"]')
+    page.wait_for_function('session.tabs.length===2 && !switching')
+    page.click('#command-open')
+    page.wait_for_selector('#research .headlines a')
+    page.fill('#command-input','NEWS')
+    page.keyboard.press('Enter')
+    page.fill('#research section input','__nothing__')
+    assert 'Tidak ada hasil' in page.inner_text('#research section')
+    page.fill('#command-input','FA')
+    page.keyboard.press('Enter')
+    assert page.locator('#research dt[title]').count() >= 9
+    page.keyboard.press('Escape')
+
+
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path='/usr/bin/chromium')
     for width,height in [(1440,900),(390,844),(1920,1080)]:
@@ -82,6 +111,7 @@ with sync_playwright() as engine:
         page.wait_for_function('!!currentChartData && !switching')
         advanced(page)
         studio(page)
+        research(page)
         assert not errors,errors
         print('Sprint passed',width)
         page.close()
