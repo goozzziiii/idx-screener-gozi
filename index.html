@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GOZI TERMINAL | IDX Workspace</title>
 <link rel="icon" href="src/app/icon.svg">
 <link rel="stylesheet" href="vendor/utilities.css">
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="src/styles/graphite.css">
 <link rel="stylesheet" href="src/styles/pro.css">
 <script src="vendor/charts.js"></script>
+<link rel="stylesheet" href="src/styles/sprint.css">
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
 
@@ -35,21 +36,21 @@
       <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 5 5 5-5 5m7-1h7"/></svg>
       <span>Commands</span><kbd>Ctrl K</kbd>
     </button>
-      <!-- Multi-Layout Selector (Max 3 Panes + Sync in Layout) -->
+      <!-- Multi-Layout Selector (Max 4 Panes + Sync in Layout) -->
       <div class="relative">
-        <button onclick="toggleLayoutPopover(event)" title="Chart layout and sync" id="btn-layout-menu" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-main hover:border-[#fb8b1e] text-[10.5px] font-bold flex items-center space-x-1 transition" title="Multi-Chart Layout (Max 3) & Sync">
+        <button onclick="toggleLayoutPopover(event)" title="Chart layout and sync" id="btn-layout-menu" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-main hover:border-[#fb8b1e] text-[10.5px] font-bold flex items-center space-x-1 transition">
           <svg class="w-3.5 h-3.5 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
-          <span id="layout-mode-badge">1</span>
+          <span id="workspace-label"></span><span id="layout-mode-badge">1</span>
         </button>
 
         <!-- Layout & Sync Popover -->
         <div id="layout-popover" class="hidden fixed right-4 top-11 z-50 w-64 t-bg-panel border t-border rounded-xs p-3 shadow-2xl space-y-3 text-xs" onclick="event.stopPropagation()">
           <button id="layouts" class="mini">Workspace · Charting</button>
-          <button id="lay-opt-4" class="mini lay-opt-btn" onclick="setChartLayout('4')">2 × 2</button>
+          <button title="Four charts" id="lay-opt-4" class="mini lay-opt-btn" onclick="setChartLayout('4')">2 × 2</button>
 
-          <button class="md:hidden t-accent-text" onclick="saveGlobalPresetAsDefault()">Save Layout</button>
+          <button class="md:hidden t-accent-text" onclick="saveGlobalPresetAsDefault()">Save defaults</button>
           <div>
-            <div class="text-[10px] font-bold t-text-muted uppercase tracking-wider mb-1.5">MULTI-CHART LAYOUT (MAX 3)</div>
+            <div class="text-[10px] font-bold t-text-muted uppercase tracking-wider mb-1.5">MULTI-CHART LAYOUT (MAX 4)</div>
             <div class="space-y-1.5">
               <div class="flex items-center space-x-2">
                 <span class="w-4 text-[10px] font-bold t-text-muted">1</span>
@@ -115,6 +116,7 @@
         <button data-research="NEWS">News</button>
       </div>
       <strong>Workspace</strong>
+      <button id="density-toggle">Density</button>
       <button onclick="toggleReplayMode()" id="btn-replay-mode" class="px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10.5px] font-bold flex items-center space-x-1 transition" title="Bar Replay Mode">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
         <span>Replay</span>
@@ -241,6 +243,7 @@
         </div>
       </div>
 
+      <button hidden id="edit-comparison"></button>
       <!-- Chart Body + Left Drawing Toolbar -->
       <div class="flex-1 flex overflow-hidden relative">
 
@@ -985,7 +988,7 @@
 
 <script src="src/core/registry.js"></script>
 <!-- TOAST -->
-<div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
+<div id="toast-banner" role="status" aria-live="polite" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
 <script src="src/core/state.js"></script>
 <script src="src/core/geometry.js"></script>
 <script src="src/core/editor.js"></script>
@@ -1015,7 +1018,6 @@
 <script src="src/app/workspace.js"></script>
 <script src="src/app/pro.js"></script>
 <script src="src/app/shortcuts.js"></script>
-<link rel="stylesheet" href="src/styles/sprint.css">
 <script src="src/app/tabs.js"></script>
 <script src="src/features/table.js"></script>
 <script src="src/app/layouts.js"></script>

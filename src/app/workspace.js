@@ -43,6 +43,7 @@ function showChart() {
   else if (!sidebar.classList.contains('hidden')) toggleScreenerDrawer();
 }
 function restoreWorkspace() {
+  identifyLayout('Charting');
   if (isScreenerFullscreen) toggleScreenerFullscreen();
   setChartLayout('1');
   toggleTools(true);
@@ -68,15 +69,6 @@ function initializeWorkspace() {
   const tab = preferences.read('sidebarTab');
   if (['screener','watch'].includes(tab)) switchScreenerTab(tab);
   syncSidebar();
-  let wide;
-  new ResizeObserver(() => {
-    if (!sidebar.clientWidth) return;
-    const next = sidebar.clientWidth >= 455;
-    if (wide !== next) {
-      wide = next;
-      renderStockList();
-    }
-  }).observe(sidebar);
   matchMedia('(min-width:768px)').addEventListener('change', event => {
     if (isScreenerFullscreen) toggleScreenerFullscreen();
     if (event.matches) {
@@ -126,3 +118,18 @@ function syncQuote() {
   const span = last.high-last.low;
   document.getElementById('ftr-range-fill').style.width = (span ? 100*(last.close-last.low)/span : 50)+'%';
 }
+
+const densityButton=document.getElementById('density-toggle');
+function setDensity(mode) {
+  document.body.dataset.density=mode;
+  densityButton.textContent='Density · '+mode;
+  densityButton.setAttribute('aria-pressed',String(mode==='Comfortable'));
+}
+setDensity(preferences.read('density2')==='Comfortable'?'Comfortable':'Compact');
+densityButton.onclick=()=>{
+  const mode=document.body.dataset.density==='Compact'?'Comfortable':'Compact';
+  preferences.write('density2',mode);
+  setDensity(mode);
+  resizeWorkspace();
+  showToast('Density · '+mode);
+};

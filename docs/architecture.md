@@ -1,4 +1,8 @@
-# Arsitektur GOZI Terminal 1.2.4
+# Arsitektur GOZI Terminal 1.2.5
+
+## 1.2.5 — Graphite Pro
+
+workspace.js menerapkan density2. layouts.js menyimpan comparison2 dan menyediakan jalur ke tab penuh dari pane pembanding. charts.js memakai satu rentang untuk harga dan panel indikator. WeakMap di settings.js membebaskan referensi seri setelah pane ditutup. Resize mengikuti animation frame, pencarian tabel memakai debounce 110 ms dan news menggabungkan permintaan bersamaan.
 
 ## 1.2.4 — Screener & Research
 
@@ -12,7 +16,7 @@ studio.js mengatur draf nama, grup, template dan daftar layer dari katalog. save
 
 tabs.js menyimpan metadata, konfigurasi indikator, tampilan dan rentang melalui tabs2. Satu chart utama dipakai ulang. layouts.js menyimpan layouts2 dan watchlists2 serta sinkronisasi timestamp. charts.js melepaskan instance pane yang ditutup dan membatalkan respons tertunda melalui requests. Grid dan resizer yang ada mencukupi kebutuhan split tetap sehingga Dockview ditunda.
 
-## Graphite Pro UX
+## Baseline 1.2.1 Graphite Pro UX
 
 `index.html` memuat `src/app/pro.js` dan `src/app/shortcuts.js` sesudah workspace dan sebelum bootstrap di `main.js`. Keduanya menggunakan helper DOM dan dialog native di `src/core/editor.js`. `src/styles/pro.css` memakai token Graphite dan breakpoint 768 px.
 

@@ -1,4 +1,18 @@
-# GOZI Terminal · Status rilis 1.2.4
+# GOZI Terminal · Status rilis 1.2.5
+
+## 1.2.5 — Graphite Pro
+
+Menu ⋯ → Density memilih Compact atau Comfortable. Header menampilkan workspace aktif. Resizer kolom mendukung tombol panah. Tab memulihkan rentang bersama panel indikator. Pengaturan sinkronisasi dan simbol pembanding dipulihkan saat reload.
+
+Pengujian menggunakan Chromium lokal, bukan perangkat sentuh fisik. Drawer dan tabel dapat digeser pada ukuran sempit. Tidak ada perubahan data, kalkulasi, strategi atau workflow terjadwal. Market Data Engine belum dimulai.
+
+Pengujian lokal lulus untuk Python, registry, Fibonacci, build dan Chromium (browser.py dan sprint.py). Gunakan GOZI_TEST_URL untuk alamat server statis. Screenshot lokal [mobile](docs/screenshots/v1.2.5/390.png), [desktop](docs/screenshots/v1.2.5/1440.png) dan [lebar](docs/screenshots/v1.2.5/1920.png). Backup awal sprint `backup/master-sprint-bdecc5a1`.
+
+### Pengukuran lokal
+
+- Pada 1440 × 900, jumlah elemen dari document.querySelectorAll('*') setelah chart awal siap turun dari 3.747 pada bdecc5a1 menjadi 1.788 pada 1.2.5. Pagination membatasi jumlah baris. Angka ini tidak mengukur latensi.
+- Jalankan `python tests/lifecycle.py` dengan server statis dan variabel GOZI_TEST_URL seperti tes browser. Setiap putaran membuka tab TLKM mingguan, membuat grid empat pane, kembali ke satu pane dan menutup tab. Chromium CDP mengukur sesudah garbage collection. Sebelum WeakMap, listener bertambah dari 735 ke 819 dalam empat putaran. Sesudah perbaikan, pengukuran lokal mencatat 714 listener dan 28 canvas sepanjang empat putaran. Heap dapat berubah karena cache dan kompilasi. Pengujian pendek ini tidak menjamin penggunaan memori jangka panjang.
+- Build memberi peringatan data Browserslist usang. Tidak ada perubahan provider atau dependensi.
 
 ## 1.2.4 — Screener & Research
 
@@ -26,7 +40,7 @@ Pengujian lokal lulus untuk Python, registry, Fibonacci, build dan Chromium (bro
 
 **Graphite Pro UX** · [Aplikasi](https://goozzziiii.github.io/idx-screener-gozi/) · [main](https://github.com/goozzziiii/idx-screener-gozi/commits/main/) · [Arsitektur](docs/architecture.md)
 
-## Checkpoint v1.2.1
+## Arsip checkpoint v1.2.1
 
 Backup GitHub `backup/v1.2.1-67c80a78` menunjuk ke baseline `67c80a78`. Commit terakhir yang mengubah aplikasi adalah `eb65bae6`. Commit dokumentasi tidak memicu workflow Terminal.
 

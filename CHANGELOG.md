@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.2.5 — Graphite Pro
+
+Menu ⋯ → Density memilih Compact atau Comfortable. Header menampilkan workspace aktif. Resizer kolom mendukung tombol panah. Tab memulihkan rentang bersama panel indikator. Pengaturan sinkronisasi dan simbol pembanding dipulihkan saat reload.
+
 ## 1.2.4 — Screener & Research
 
 Screener dan Symbols memakai tabel dengan kolom yang dapat diurutkan, digeser ukurannya, diatur dan disimpan melalui Columns. Klik ticker untuk chart aktif atau panah untuk tab baru. Overview memuat snapshot, kinerja, rasio dan berita. Financials mengelompokkan metrik dan News menelusuri judul serta sumber.

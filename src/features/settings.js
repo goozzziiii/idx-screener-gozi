@@ -10,7 +10,7 @@ function chartDefaults() {
 }
 const settingsKey = () => isDark ? 'chartDark' : 'chartLight';
 let chartStyle = {...chartDefaults(), ...preferences.read(settingsKey())};
-const extraLines = new Map();
+const extraLines = new WeakMap();
 function chartPrice(price) {
   const digits = Number(chartStyle.precision);
   return price.toLocaleString('id-ID', {minimumFractionDigits:digits, maximumFractionDigits:digits});

@@ -152,6 +152,7 @@ function togglePinTicker(e, ticker) {
   if (pinnedTickers.includes(ticker)) pinnedTickers = pinnedTickers.filter(t => t !== ticker);
   else pinnedTickers.push(ticker);
   saveLists();
+  showToast(ticker+(pinnedTickers.includes(ticker)?' pinned':' unpinned'));
   renderStockList();
   if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) renderSymbolSearchList();
 }
@@ -416,7 +417,7 @@ function renderStockList() {
     const watch = activeScreenerTab === 'watch';
     const pool = watch ? visibleAllArr.filter(s=>pinnedTickers.includes(s.ticker)) : visibleAllArr;
     document.getElementById('count-all').textContent = pool.length;
-    let items = pool.filter(s => !q || s.ticker.includes(q));
+    let items = pool.filter(s => !q || s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q));
     items.sort((a, b) => {
       if(watch && sortMode==='CUSTOM') return pinnedTickers.indexOf(a.ticker)-pinnedTickers.indexOf(b.ticker);
       const aP = pinnedTickers.includes(a.ticker) ? 1 : 0, bP = pinnedTickers.includes(b.ticker) ? 1 : 0;

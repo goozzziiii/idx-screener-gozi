@@ -4,7 +4,7 @@ const session = preferences.read('tabs2') || {active:0,tabs:[{ticker:'BBCA',tf:'
 const activeTab = ()=>session.tabs[session.active];
 let switching=false;
 function snapshotTab() {
-  if (!currentChartData || switching || isReplayActive) return;
+  if (!currentChartData || switching || isReplayActive || currentTicker!==activeTab().ticker) return;
   Object.assign(activeTab(),structuredClone({range:mainChart.timeScale().getVisibleLogicalRange(),
     indConfig,appearance,style:chartStyle,theme:isDark}));
   preferences.write('tabs2',session);
@@ -21,6 +21,7 @@ async function restoreTab() {
   switching=true;
   try {
     setActivePane(0);
+    if(innerWidth<768) mobileSwitchView('chart');
     if(tab.indConfig) {
       indConfig=structuredClone(tab.indConfig);
       if(tab.theme===isDark) {
@@ -29,9 +30,11 @@ async function restoreTab() {
       }
       syncAllIndicatorStates();
     }
-    await loadHTFChart(tab.ticker,tab.tf,0);
+    if(!await loadHTFChart(tab.ticker,tab.tf,0)) {
+      if(!currentChartData) await loadHTFChart('BBCA','1d',0);
+      else updateTab(currentTicker,activeChartTF);
+    }
     await new Promise(requestAnimationFrame);
-    if(tab.range && tab.ticker===currentTicker) mainChart.timeScale().setVisibleLogicalRange(tab.range);
     renderTabs();
   } finally { switching=false; }
 }
@@ -59,6 +62,7 @@ function moveTab(from,to) {
 }
 function closeTab(index) {
   if(session.tabs.length===1 || switching) return;
+  if(isReplayActive && index===session.active) exitReplayMode();
   const current=activeTab();
   session.tabs.splice(index,1);
   session.active=session.tabs.indexOf(current);

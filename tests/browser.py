@@ -195,6 +195,7 @@ def regression(page):
     page.evaluate("closeSymbolSearch();toggleSyariahOnly();toggleSyariahOnly()")
     assert page.evaluate("!isDark && renderedTickersList.length > 0")
     page.fill('#all-quick-search', 'TLKM')
+    page.wait_for_function("renderedTickersList.length===1 && renderedTickersList[0]==='TLKM'")
     assert 'TLKM' in page.locator('#stock-list').inner_text()
     assert 'BBCA' not in page.locator('#stock-list').inner_text()
     page.fill('#all-quick-search', '')

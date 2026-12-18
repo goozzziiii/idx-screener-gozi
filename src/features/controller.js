@@ -9,14 +9,23 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     if (!scrDrawer.classList.contains('hidden') && typeof mobileSwitchView === 'function') mobileSwitchView('chart', true);
   }
 
-  if (targetPane > 0 && currentLayoutMode !== '1' && !layoutSync.symbol) {
-    await loadSubPaneChart(targetPane, tkr, tf);
+  if (targetPane > 0 && currentLayoutMode !== '1') {
+    // A linked symbol and a linked interval are independent choices.
+    const master=paneStates[0];
+    const mainSymbol=layoutSync.symbol?tkr:master.ticker;
+    const mainFrame=layoutSync.interval?tf:master.tf;
+    if(mainSymbol!==master.ticker || mainFrame!==master.tf) {
+      await loadHTFChart(mainSymbol,mainFrame,0);
+    }
+    const target=paneStates[targetPane];
+    if(target.ticker!==tkr || target.tf!==tf) await loadSubPaneChart(targetPane,tkr,tf);
+    if(activePaneIdx===targetPane) setActivePane(targetPane);
     if (typeof renderStockList === 'function') renderStockList();
     return;
   }
 
   const json = await requestChart(0, tkr, tf);
-  if (!json) return;
+  if (!json) return false;
   dragState = null; pendingPoint = null; measurePreview = null; menu.hidden = true;
   currentTicker = tkr;
   updateTab(tkr,tf);
@@ -89,7 +98,9 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
       if (idx < Number(currentLayoutMode[0]) && (layoutSync.symbol || layoutSync.interval)) {
         const nextSym = layoutSync.symbol ? tkr : paneStates[idx].ticker;
         const nextTf = layoutSync.interval ? tf : paneStates[idx].tf;
-        linked.push(loadSubPaneChart(idx, nextSym, nextTf));
+        const pane=paneStates[idx];
+        if(!pane.data || nextSym!==pane.ticker || nextTf!==pane.tf)
+          linked.push(loadSubPaneChart(idx, nextSym, nextTf));
       }
     });
   }
@@ -106,8 +117,9 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     flowProxySeries.setData(Array.isArray(data.flow_proxy) ? data.flow_proxy : []);
 
     recomputeIndicators();
-    zoomChart(tf === '1m' ? 48 : (tf === '1w' ? 75 : 85));
+    zoomChart(tf === '1m' ? 48 : (tf === '1w' ? 75 : 85), switching ? activeTab().range : null);
     await Promise.all(linked);
+    return true;
   } catch (err) { console.error(err); }
 }
 

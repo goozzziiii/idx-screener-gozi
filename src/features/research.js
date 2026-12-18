@@ -51,10 +51,12 @@
     news(row,true);
   }
 
+  let pendingNews;
   async function news(row,preview=false) {
     const id=revision;
     const status=add('h3','Memuat berita…');
-    const feed=await market.getNews().catch(()=>null);
+    pendingNews??=market.getNews().catch(()=>null).finally(()=>{pendingNews=null;});
+    const feed=await pendingNews;
     if(id!==revision || !dialog.open) return;
     if(!Array.isArray(feed?.articles)) {status.textContent='Gagal memuat berita.';return;}
     const articles=feed.articles.filter(a=>a.title && /^https?:\/\//i.test(a.url));

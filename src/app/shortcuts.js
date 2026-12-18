@@ -35,7 +35,13 @@ function renderFavorites() {
   shortcuts.replaceChildren();
   for (const [key,title] of drawingChoices) {
     if (!favoriteTools.includes(key)) continue;
-    const button = action(shortcuts,'',()=>setDrawTool(activeDrawTool===key?'cursor':key));
+    const button = action(shortcuts,'',async()=>{
+      if(activePaneIdx) {
+        const {ticker,tf}=paneStates[activePaneIdx];
+        await newChartTab(ticker,tf);
+      }
+      setDrawTool(activeDrawTool===key?'cursor':key);
+    });
     button.dataset.tool = key;
     button.title = button.ariaLabel = title;
     button.append(document.querySelector('#tool-'+key+' svg').cloneNode(true));

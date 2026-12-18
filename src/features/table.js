@@ -1,7 +1,7 @@
 // Filtering and score calculations remain in screener.js. Page the result only.
 const stockColumns={
-  ticker:['Symbol',112],close:['Price',74],change_pct:['Chg %',70],tx_value_m:['Tx M',70],
-  vol_ratio:['RVOL',60],signals:['Signals',156],beta:['Beta',68],rsi14:['RSI',62],per:['PER',66],pbv:['PBV',66]
+  ticker:['Symbol',108],close:['Price',66],change_pct:['Chg %',64],tx_value_m:['Tx M',66],
+  vol_ratio:['RVOL',52],signals:['Signals',156],beta:['Beta',68],rsi14:['RSI',62],per:['PER',66],pbv:['PBV',66]
 };
 const baseColumns=()=>({order:Object.keys(stockColumns),hidden:['beta','rsi14','per','pbv'],widths:{}});
 let tableState=preferences.read('table2')||baseColumns();
@@ -63,12 +63,18 @@ function stockGrid(items,badges) {
   action(tableBar,'Columns',editColumns);
   element(tableBar,'span',items.length.toLocaleString('id-ID')+' symbols');
   const go=step=>{tablePage+=step;tableBody.scrollTop=0;renderStockList();};
-  action(tableBar,'‹',()=>go(-1)).disabled=!tablePage;
+  const previous=action(tableBar,'‹',()=>go(-1));
+  previous.disabled=!tablePage;previous.ariaLabel='Previous page';
   element(tableBar,'span',(tablePage+1)+' / '+pages);
-  action(tableBar,'›',()=>go(1)).disabled=tablePage===pages-1;
+  const next=action(tableBar,'›',()=>go(1));
+  next.disabled=tablePage===pages-1;next.ariaLabel='Next page';
   tableHeader.replaceChildren();
   function size() {
-    sidebar.style.setProperty('--columns',keys.map(k=>(tableState.widths[k]||stockColumns[k][1])+'px').join(' '));
+    const tracks=keys.map(k=>{
+      if(k==='signals' && !tableState.widths[k]) return 'minmax(92px,1fr)';
+      return (tableState.widths[k]||stockColumns[k][1])+'px';
+    });
+    sidebar.style.setProperty('--columns',tracks.join(' '));
   }
   size();
   for(const key of keys) {
@@ -81,6 +87,16 @@ function stockGrid(items,badges) {
     button.disabled=key==='signals';
     const grip=element(cell,'span');
     grip.title='Drag to resize';grip.className='column-grip';
+    grip.tabIndex=0;
+    grip.setAttribute('role','separator');
+    grip.setAttribute('aria-orientation','vertical');
+    grip.ariaLabel='Resize '+stockColumns[key][0];
+    grip.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      tableState.widths[key]=Math.max(key==='ticker'?108:56,Math.min(380,cell.offsetWidth+(e.key==='ArrowLeft'?-8:8)));
+      size();preferences.write('table2',tableState);
+    };
     grip.onpointerdown=e=>{
       grip.setPointerCapture(e.pointerId);
       const x=e.clientX,width=cell.offsetWidth;
@@ -103,8 +119,7 @@ function stockGrid(items,badges) {
         const pin=action(cell,pinnedTickers.includes(sym)?'★':'☆',e=>togglePinTicker(e,sym));
         pin.title='Pin / unpin '+sym;
         pin.classList.toggle('t-text-muted',!pinnedTickers.includes(sym));
-        const link=action(cell,sym,row.onclick);
-        link.onclick=e=>{e.stopPropagation();row.onclick();};
+        const link=action(cell,sym,e=>{e.stopPropagation();row.onclick();});
         link.className='ticker-link';
         if(isSyariahTicker(item)) element(cell,'small','S').title='Syariah';
         iconAction(cell,'launch','New tab '+sym,e=>{e.stopPropagation();newChartTab(sym,screenerTF);});
@@ -128,3 +143,14 @@ tableBody.addEventListener('scroll',()=>{tableHeader.scrollLeft=tableBody.scroll
 for(const id of ['all-sort','flt-sort']) document.getElementById(id).onchange=()=>{
   tableState.sort=null;tablePage=0;saveTable();
 };
+
+let filterTimer;
+for(const id of ['all-quick-search','flt-ticker','flt-min-price','flt-min-tx']) {
+  const input=document.getElementById(id);
+  input.ariaLabel=input.placeholder;
+  input.oninput=()=>{
+    clearTimeout(filterTimer);
+    tablePage=0;
+    filterTimer=setTimeout(renderStockList,110);
+  };
+}

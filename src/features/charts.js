@@ -25,12 +25,14 @@ function updateLayoutSync() {
   layoutSync.interval = document.getElementById('sync-interval').checked;
   layoutSync.daterange = document.getElementById('sync-daterange').checked;
   layoutSync.crosshair = document.getElementById('sync-crosshair').checked;
+  persistComparison();
   for (let idx = 1; idx < Number(currentLayoutMode[0]); idx++) {
     const pane = paneStates[idx];
     const ticker = layoutSync.symbol ? paneStates[0].ticker : pane.ticker;
     const tf = layoutSync.interval ? paneStates[0].tf : pane.tf;
     if (ticker !== pane.ticker || tf !== pane.tf) loadSubPaneChart(idx, ticker, tf);
   }
+  if(layoutSync.daterange) syncDates(activePaneIdx,chartAt(activePaneIdx)?.timeScale().getVisibleRange());
 }
 
 function setActivePane(idx) {
@@ -39,6 +41,12 @@ function setActivePane(idx) {
     document.getElementById(`chart-slot-${i}`)?.classList.toggle('pane-active', i === idx);
   });
   const st = paneStates[idx];
+  comparisonAction.hidden=!idx;
+  if(idx) comparisonAction.textContent=st.ticker+' · Open in a tab for drawing and full indicators';
+  document.getElementById('left-drawing-bar').inert=idx!==0;
+  if(idx && activeDrawTool!=='cursor') setDrawTool('cursor');
+  if(idx && selectedDrawId) deselectDrawing();
+  requestAnimationFrame(resizeAllCharts);
   document.getElementById('active-pane-badge').textContent = `PANE ${idx + 1}`;
   document.getElementById('top-ticker-lbl').textContent = st.ticker;
   document.getElementById('chart-ticker-lbl').textContent = st.ticker;
@@ -171,6 +179,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
   const total = candles.length;
   if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 8 });
   if (activePaneIdx === idx) setActivePane(idx);
+  persistComparison();
   requestAnimationFrame(()=>syncDates(activePaneIdx,chartAt(activePaneIdx)?.timeScale().getVisibleRange()));
 }
 
@@ -305,7 +314,11 @@ function initCharts() {
   initPaneResizers();
   initScreenerDrawerResizer();
   initPriceScaleSyncLoop();
-  window.addEventListener('resize', resizeAllCharts);
+  let resizeFrame;
+  window.addEventListener('resize',()=>{
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame=requestAnimationFrame(resizeAllCharts);
+  });
   setTimeout(resizeAllCharts, 60);
 }
 
@@ -329,9 +342,11 @@ function initScreenerDrawerResizer() {
       resizer.classList.remove('dragging');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   });
 }
 
@@ -391,14 +406,16 @@ function initPaneResizers() {
         resizer.classList.remove('dragging');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
   });
 }
 
-function zoomChart(bars) {
+function zoomChart(bars, restoredRange=null) {
   if (!currentChartData?.candles) return;
   const total = currentChartData.candles.length;
   if (total === 0) return;
@@ -408,7 +425,7 @@ function zoomChart(bars) {
   if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });
 
   requestAnimationFrame(() => {
-    const range = { from: Math.max(0, total - bars), to: total + 10 };
+    const range = restoredRange || { from: Math.max(0, total - bars), to: total + 10 };
     mainChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);

@@ -10,6 +10,7 @@ async function bootstrapTerminal() {
   }
   desktop.addEventListener('change', restoreWidth);
   restoreWidth();
+  restoreComparison();
   initCharts();
   if (preferences.read('tools')===false) toggleTools(false);
   for (const button of document.querySelectorAll('button[title]')) {

@@ -66,3 +66,46 @@ body[data-layout="4"] .pane-active {border-color:var(--accent)}
 #table-header-row>div:first-child button {text-align:left;padding-left:15px}
 #stock-list .stock-row>div.stock-signals {white-space:normal;overflow-wrap:anywhere}
 #stock-list .stock-row>div:has(.ticker-link) {flex-wrap:nowrap}
+
+/* The header and viewport share the same tracks, including the scrollbar gutter. */
+#screener-drawer #table-header-row {padding:0;scrollbar-gutter:stable}
+#screener-drawer #stock-list .stock-row {width:100%;padding:0}
+#screener-drawer #stock-list .stock-row>div {background:inherit}
+#screener-drawer #stock-list .stock-row>div.stock-signals {justify-content:flex-start;line-height:1.35}
+#table-header-row button {font-size:10px;font-weight:650;color:var(--text-muted)}
+#table-header-row button:hover:not(:disabled),#stock-list .ticker-link:hover {color:var(--accent)}
+#workspace-label {max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-weight:500;font-size:12px}
+#tab-strip [role=tab] {max-width:205px;overflow:hidden;text-overflow:ellipsis}
+#layout-popover {max-height:80dvh;overflow:auto}
+#layouts {max-width:165px;overflow:hidden;text-overflow:ellipsis}
+#toast-banner {max-width:90vw;bottom:54px;pointer-events:none}
+#screener-drawer-resizer:hover,.pane-resizer:hover {background:var(--accent-soft)}
+:where(a,[tabindex]):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+body[data-density=Comfortable] {--control:36px}
+body[data-density=Comfortable] #chart-top-toolbar {min-height:52px}
+body[data-density=Comfortable] #stock-list .stock-row {min-height:42px}
+body[data-density=Comfortable] #stock-list .stock-row>div {font-size:13px}
+body[data-density=Comfortable] #workspace-rail button {height:38px}
+body[data-density=Comfortable] #left-drawing-bar .tool-btn {padding:10px}
+body[data-density=Comfortable] :is(.gozi-editor,.mini-row) button {min-height:34px}
+@media(max-width:1100px) {#workspace-label {display:none}}
+@media(max-width:767px) {
+ #terminal-top-header:not(.hidden) {padding-top:4px}
+ #tab-strip>button,#table-controls button,#lists button {min-width:32px;min-height:32px}
+ #table-controls {padding-block:0}
+ #stock-list .stock-row {min-height:38px}
+ #lists {flex-wrap:wrap}
+ #lists select {min-width:92px}
+ #lists button {padding-inline:5px}
+ #left-drawing-bar .tool-btn {min-height:33px}
+ #indicators-catalog-modal .w-40 {width:104px}
+ #indicators-catalog-modal h3 {font-size:11px}
+ .column-grip {width:12px;right:-5px}
+ #layout-popover {top:76px}
+}
+#edit-comparison:not([hidden]) {display:block;background:var(--accent-soft);color:var(--accent);padding:4px;font-size:11px}
+#left-drawing-bar[inert] {opacity:.55}
+#table-header-row button:disabled {text-align:left}
+#table-header-row button {padding-inline:5px}
+#stock-list .stock-row>div {text-overflow:ellipsis}
+#stock-list .stock-row>div:not(:has(button)):not(.stock-signals) {display:block;align-self:center;white-space:nowrap}

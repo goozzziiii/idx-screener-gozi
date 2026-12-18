@@ -15,8 +15,11 @@ def advanced(page):
     page.click('#tab-editor footer > button:last-child')
     page.evaluate("zoomChart(54)")
     page.wait_for_timeout(200)
+    start = page.evaluate('mainChart.timeScale().getVisibleLogicalRange().from')
     page.reload()
     page.wait_for_function("currentTicker==='TLKM' && !!currentChartData && !switching")
+    page.wait_for_timeout(400)
+    assert abs(page.evaluate('mainChart.timeScale().getVisibleLogicalRange().from') - start) < 1
     assert page.evaluate("activeChartTF==='1w' && activeTab().name==='Weekly' && pinnedTickers.join()==='BBRI'")
     assert page.evaluate("lists.items[0].symbols.join()==='BBCA,TLKM'")
     page.locator('#chart-tabs [aria-selected=true]').press('ArrowLeft')
@@ -98,6 +101,32 @@ def research(page):
     page.keyboard.press('Escape')
 
 
+def polish(page):
+    page.click('#more-toggle')
+    page.click('#density-toggle')
+    assert page.evaluate("document.body.dataset.density==='Comfortable'")
+    page.click('#btn-layout-menu')
+    page.click('#layouts')
+    page.get_by_text('Save current layout',exact=True).click()
+    page.fill('#name-editor input','Saved desk')
+    page.click('#name-editor footer>button:last-child')
+    assert page.evaluate("preferences.read('layouts2').at(-1).name==='Saved desk'")
+    page.reload()
+    page.wait_for_function('!!currentChartData && !switching')
+    assert page.evaluate("document.body.dataset.density==='Comfortable' && preferences.read('layoutName')==='Saved desk'")
+    if page.viewport_size['width'] >= 768:
+        page.evaluate("setChartLayout('2h')")
+        page.wait_for_function('!!paneStates[1].data')
+        page.evaluate("setActivePane(1);document.getElementById('sync-interval').checked=false;updateLayoutSync()")
+        page.evaluate("loadHTFChart('BBCA','1w',1)")
+        assert page.evaluate("activeChartTF==='1d' && paneStates[1].tf==='1w' && layoutSync.symbol")
+        page.reload()
+        page.wait_for_function("!!paneStates[1].data")
+        assert page.evaluate("currentLayoutMode==='2h' && paneStates[1].tf==='1w' && !layoutSync.interval")
+        page.evaluate("setChartLayout('1')")
+    assert page.evaluate("document.body.scrollWidth<=innerWidth")
+
+
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path='/usr/bin/chromium')
     for width,height in [(1440,900),(390,844),(1920,1080)]:
@@ -112,6 +141,7 @@ with sync_playwright() as engine:
         advanced(page)
         studio(page)
         research(page)
+        polish(page)
         assert not errors,errors
         print('Sprint passed',width)
         page.close()

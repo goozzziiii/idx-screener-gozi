@@ -10,6 +10,11 @@ for(let i=1;i<=3;i++) {
   const label=document.getElementById('pane-lbl-ticker-'+i);
   iconAction(label.parentNode,'launch','Open in full chart tab',()=>newChartTab(paneStates[i].ticker,paneStates[i].tf));
 }
+const comparisonAction=document.getElementById('edit-comparison');
+comparisonAction.onclick=()=>{
+  const {ticker,tf}=paneStates[activePaneIdx];
+  newChartTab(ticker,tf);
+};
 const chartAt=i=>i?subChartsMulti[i]?.chart:mainChart;
 let linking=false;
 function syncDates(source,range) {
@@ -47,6 +52,7 @@ const layouts=preferences.read('layouts2')||[];
 function identifyLayout(name) {
   preferences.write('layoutName',name);
   layoutButton.textContent='Workspace · '+name;
+  document.getElementById('workspace-label').textContent=name;
   document.getElementById('btn-layout-menu').title=layoutButton.textContent;
 }
 identifyLayout(preferences.read('layoutName')||'Charting');
@@ -59,6 +65,7 @@ function captureLayout(name) {
 async function applyLayout(item) {
   identifyLayout(item.name);
   if(item.sync) Object.assign(layoutSync,item.sync);
+  persistComparison();
   for(const [key,val] of Object.entries(layoutSync)) document.getElementById('sync-'+key).checked=val;
   if(item.panes) {
     item.panes.slice(1).forEach((pane,i)=>Object.assign(paneStates[i+1],pane));
@@ -78,11 +85,12 @@ async function applyLayout(item) {
     if(Boolean(item.tab)===sidebar.classList.contains('hidden')) toggleScreenerDrawer();
   }
   resizeWorkspace();
+  showToast('Workspace · '+item.name);
 }
 function namedAction(label,value,save) {
   const draft={name:value};
   editor('name-editor',label,{Name:body=>fields(body,draft,[['name','Name','text',{required:true,maxLength:32,pattern:'.*\\S.*'}]])},
-    ()=>save(draft.name.trim()));
+    ()=>{save(draft.name.trim());showToast('Saved · '+draft.name.trim());});
 }
 layoutButton.onclick=()=>{
   document.getElementById('layout-popover').classList.add('hidden');
@@ -133,7 +141,7 @@ function chooseList(index) {
   if(lists.items.length>1) action(listBar,'Delete',()=>{
     if(confirm('Delete watchlist?')) {lists.items.splice(index,1);chooseList(0);}
   });
-  if(screenerData) renderStockList();
+  if(screenerData) {tablePage=0;renderStockList();}
 }
 chooseList(lists.index);
 const stockRows=document.getElementById('stock-list');
@@ -152,3 +160,17 @@ function enableListDrag() {
   });
 }
 new MutationObserver(enableListDrag).observe(stockRows,{childList:true});
+
+function persistComparison() {
+  preferences.write('comparison2',{
+    sync:layoutSync,
+    panes:paneStates.slice(1).map(({ticker,tf})=>({ticker,tf}))
+  });
+}
+function restoreComparison() {
+  const saved=preferences.read('comparison2');
+  if(!saved) return;
+  Object.assign(layoutSync,saved.sync);
+  for(const [key,val] of Object.entries(layoutSync)) document.getElementById('sync-'+key).checked=val;
+  saved.panes.forEach((pane,i)=>Object.assign(paneStates[i+1],pane));
+}
