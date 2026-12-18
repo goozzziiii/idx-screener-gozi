@@ -99,3 +99,66 @@
 #research dt { color:var(--text-muted); }
 #research dd { font-size:15px; font-weight:bold; }
 #research a { display:block; margin-top:12px; color:var(--cyan); }
+
+/* Compact workspace controls */
+:root.dark {--bg-panel:#0c1016;--bg-sub:#131922;--border-main:#26303b;--text-muted:#9caabc}
+#terminal-workspace {font-variant-numeric:tabular-nums}
+#terminal-top-header,#chart-top-toolbar,#ticker-info-strip {scrollbar-width:thin;scrollbar-color:var(--border-main) transparent}
+#terminal-top-header {gap:10px;padding-inline:10px}
+#terminal-top-header>div:last-child {margin-left:auto}
+#command-open {border:1px solid var(--border-main);background:var(--bg-sub);padding:3px 7px;border-radius:4px}
+#chart-top-toolbar {height:36px;padding-inline:7px}
+#chart-top-toolbar button,#terminal-top-header button {min-height:24px;border-radius:3px;white-space:nowrap}
+#tools-toggle {color:var(--text-muted);padding:4px}
+#tools-toggle[aria-expanded=true] {color:var(--accent);background:var(--accent-soft)}
+#ticker-info-strip {height:30px}
+#left-drawing-bar {width:38px;padding-block:6px;scrollbar-width:thin}
+#left-drawing-bar .tool-btn {border-radius:4px;flex-shrink:0}
+#left-drawing-bar svg {width:16px;height:16px;stroke-width:1.6}
+#floating-draw-toolbar {right:6px;max-width:calc(100% - 12px);flex-wrap:wrap;gap:4px;padding:5px;box-shadow:0 6px 16px #0005}
+#floating-draw-toolbar>* {margin:0;min-height:24px;font-size:11px}
+#floating-draw-toolbar button {padding-inline:6px}
+#status-info {color:var(--text-main);white-space:pre-wrap}
+#ohlc-legend-box:has(#status-info:empty):not(:has(span:not([hidden]):not(.hidden):not(#status-info))) {display:none}
+.pane-box>div:first-child:has([id^=wm-ticker]) {z-index:2;opacity:.085}
+#chart-slot-0>div:has(>#fs-ticker-hud) {z-index:12}
+#screener-drawer-resizer {transition:none}
+#chart-section.hidden + #screener-drawer-resizer,
+#screener-drawer-resizer:has(+ #screener-drawer.hidden),
+.chart-full :is(#mobile-bottom-nav,#mobile-back-screener-btn) {display:none}
+#screener-drawer {transition:none}
+#layout-popover,div[id$="-modal"].fixed>div,#research,dialog.gozi-editor,.draw-menu {border-radius:6px;box-shadow:0 12px 36px #0006}
+#layout-popover,div[id$="-modal"].fixed>div {max-height:92dvh;overflow:auto}
+#layout-popover button:hover,.draw-menu button:not(:disabled):hover,
+#terminal-top-header button:not(:disabled,.t-accent-bg):hover,
+#chart-top-toolbar button:not(.t-accent-bg):hover,
+#floating-draw-toolbar button:not(:disabled):hover {color:var(--accent);background:var(--accent-soft)}
+#research a[href="https://www.tradingview.com/"] {font-size:10px;color:var(--text-muted);border-top:1px solid var(--border-main);padding-top:8px}
+button:disabled {opacity:.4;cursor:not-allowed}
+:is(input,select,button,textarea,a):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+select {border-radius:3px;cursor:pointer}
+.draw-menu button {border:none;text-align:left;padding:8px 12px}
+.draw-menu button:last-child {color:var(--bear);border-top:1px solid var(--border-main)}
+.gozi-editor header {font-size:13px;letter-spacing:.02em}
+.gozi-editor nav {gap:3px;background:var(--bg-main)}
+.gozi-editor nav button {padding:6px 7px;font-size:11px}
+.gozi-editor input:invalid {border-color:var(--bear)}
+@media(max-width:767px) {
+  #chart-top-toolbar,#chart-top-toolbar>div {gap:3px;padding-inline:2px}
+  #chart-top-toolbar button {margin:0;min-height:28px;padding-inline:5px}
+  #chart-top-toolbar button[onclick="saveGlobalPresetAsDefault()"],#btn-chart-fullscreen span,#active-ind-badge {display:none}
+  #chart-top-toolbar>div:first-child>div {margin-left:2px}
+  #status-info {font-size:9px}
+  #floating-draw-toolbar {top:auto;bottom:2px}
+  #floating-draw-toolbar>* {min-height:28px}
+  #fs-ticker-hud {gap:4px}
+  #fs-ticker-hud :is(#fs-beta,#fs-tick) {display:none}
+  .gozi-editor {margin:auto}
+  .gozi-editor button {min-height:30px}
+  .gozi-editor .fib-row {grid-template-columns:52px 1fr 84px 26px}
+  .gozi-editor .fib-row label {font-size:10px}
+  .gozi-editor .fib-row input[type=number] {max-width:60%}
+}
+#active-indicators-legend>button {align-self:flex-start;padding:3px 7px;background:var(--bg-sub);color:var(--text-muted);font-size:10px;border:1px solid var(--border-main);border-radius:3px}
+#active-indicators-legend>button:hover {color:var(--accent)}
+#active-indicators-legend.folded .legend-row-item {display:none}

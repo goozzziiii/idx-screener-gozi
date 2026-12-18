@@ -43,7 +43,7 @@ function drawingMenu(id,x,y) {
     copy.locked = false;
     const tick = getIDXTickSize(copy.p1.price);
     for (const p of [copy.p1,copy.p2].filter(Boolean)) {
-      Object.assign(p,pointAt(resolveIndex(p)+2,p.price+tick));
+      Object.assign(p,pointAt((resolveIndex(p) ?? p.logical)+2,p.price+tick));
     }
     if (obj.type==='rr') for (const key of ['entryPrice','tpPrice','slPrice']) copy[key]+=tick;
     saveDrawingsList([...list,copy],true);

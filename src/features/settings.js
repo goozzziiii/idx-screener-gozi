@@ -29,7 +29,7 @@ function updateStatus(time) {
     label.parentElement.hidden = !s.ohlc;
   }
   const diff = bar.close - prev;
-  const volume = currentChartData.volume?.[index]?.value;
+  const volume = currentChartData.volume?.find(row=>row.time===bar.time)?.value;
   document.getElementById('status-info').textContent = [
     s.symbol && currentTicker, s.timeframe && activeChartTF.toUpperCase(),
     s.change && prev && 'Δ '+chartPrice(diff),
@@ -39,7 +39,7 @@ function updateStatus(time) {
   document.getElementById('active-indicators-legend').style.display = s.legend ? '' : 'none';
   // Daily bars are exchange dates. Only convert the actual snapshot timestamp.
   const stamp = screenerData?.last_updated?.replace(' ','T').replace(' WIB','+07:00');
-  if (stamp && Number.isFinite(Date.parse(stamp))) {
+  if (!time && stamp && Number.isFinite(Date.parse(stamp))) {
     document.getElementById('last-updated').textContent = 'Update: '+new Date(stamp).toLocaleString('id-ID',
       {timeZone:s.zone, timeZoneName:'short'});
   }
@@ -91,6 +91,7 @@ function refreshStyle(paint) {
 }
 function openChartSettingsModal() {
   const before = chartStyle;
+  const beforeRange = mainChart.timeScale().getVisibleLogicalRange();
   let draft = {...before,...appearance};
   const range = {min:0,max:45};
   const groups = {
@@ -134,7 +135,8 @@ function openChartSettingsModal() {
     preferences.write(settingsKey(),chartStyle);
     syncAppearanceInputs();
     recomputeIndicators();
-  },()=>{chartStyle=before;refreshStyle();});
+  },()=>{chartStyle=before;refreshStyle();
+    if (beforeRange) mainChart.timeScale().setVisibleLogicalRange(beforeRange);});
   action(ui.tools,'Reset defaults',()=>{
     draft = {...chartDefaults(),...DEFAULT_APPEARANCE_PRESETS['Bloomberg Mint/Red']};
     ui.render();

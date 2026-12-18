@@ -15,13 +15,19 @@ async function captureChartScreenshot() {
     ctx.fillText(`GOZI IDX TERMINAL · ${currentTicker} [${activeChartTF.toUpperCase()}] · ${document.getElementById('chart-price-lbl').textContent}`, 12, 22);
     ctx.drawImage(mainCanvas, 0, 34);
     out.toBlob(async (blob) => {
+      if (!blob) return showToast('Gagal mengambil screenshot.');
       if (navigator.clipboard && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('Screenshot chart disalin ke Clipboard.');
-      } else {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${currentTicker}_${activeChartTF}.png`; a.click();
-        showToast('Screenshot chart diunduh.');
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          return showToast('Screenshot chart disalin ke Clipboard.');
+        } catch { /* Clipboard permission is optional. */ }
       }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentTicker}_${activeChartTF}.png`;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      showToast('Screenshot chart diunduh.');
     });
   } catch (e) { showToast('Gagal mengambil screenshot.'); }
 }
@@ -151,6 +157,7 @@ function togglePinTicker(e, ticker) {
 }
 
 function toggleScreenerDrawer() {
+  if (isScreenerFullscreen) toggleScreenerFullscreen();
   const drawer = document.getElementById('screener-drawer');
   const resizer = document.getElementById('screener-drawer-resizer');
   if (drawer.classList.contains('hidden')) {
@@ -198,13 +205,15 @@ function toggleScreenerFullscreen() {
   const lbl = document.getElementById('lbl-scr-full');
   if (isScreenerFullscreen) {
     chartSec.classList.add('hidden');
+    drawer.dataset.splitWidth = drawer.style.width;
+    drawer.style.width = '100%';
     drawer.classList.remove('sm:w-[540px]');
     drawer.classList.add('w-full');
     lbl.textContent = 'Split View';
   } else {
     chartSec.classList.remove('hidden');
     drawer.classList.remove('w-full');
-    drawer.style.width = '';
+    drawer.style.width = drawer.dataset.splitWidth || '';
     drawer.classList.add('sm:w-[540px]');
     lbl.textContent = 'Full';
   }

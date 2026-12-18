@@ -311,7 +311,17 @@ function toggleTheme() {
 }
 applyThemeUI();
 
+function toggleTools(show = document.getElementById('left-drawing-bar').classList.contains('hidden')) {
+  if (!show) setDrawTool('cursor');
+  document.getElementById('left-drawing-bar').classList.toggle('hidden',!show);
+  document.getElementById('tools-toggle').setAttribute('aria-expanded',String(show));
+  preferences.write('tools',show);
+  resizeAllCharts();
+}
+
+let drawerWasClosed;
 function toggleChartFullscreen() {
+  const range = mainChart.timeScale().getVisibleLogicalRange();
   isChartFullscreen = !isChartFullscreen;
   const topHdr = document.getElementById('terminal-top-header');
   const brdStrip = document.getElementById('market-breadth-strip');
@@ -323,6 +333,7 @@ function toggleChartFullscreen() {
   const ohlcBox = document.getElementById('ohlc-legend-box');
 
   if (isChartFullscreen) {
+    drawerWasClosed = scrDrawer.classList.contains('hidden');
     topHdr.classList.add('hidden');
     brdStrip.classList.add('hidden');
     chartToolbar.classList.add('hidden');
@@ -337,8 +348,8 @@ function toggleChartFullscreen() {
     brdStrip.classList.remove('hidden');
     chartToolbar.classList.remove('hidden');
     infoStrip.classList.remove('hidden');
-    scrDrawer.classList.remove('hidden');
-    scrResizer?.classList.remove('hidden');
+    scrDrawer.classList.toggle('hidden',drawerWasClosed || innerWidth<768);
+    scrResizer?.classList.toggle('hidden',drawerWasClosed || innerWidth<768);
     fsHud.classList.add('hidden');
     ohlcBox.classList.add('t-bg-panel/80', 't-border');
     ohlcBox.classList.remove('fs-transparent-hud');
@@ -346,5 +357,7 @@ function toggleChartFullscreen() {
 
   renderActiveIndicatorsLegend();
   renderAllOverlays();
-  setTimeout(() => { resizeAllCharts(); zoomChart(85); }, 35);
+  document.getElementById('terminal-workspace').classList.toggle('chart-full',isChartFullscreen);
+  resizeAllCharts();
+  if (range) mainChart.timeScale().setVisibleLogicalRange(range);
 }

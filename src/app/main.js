@@ -11,6 +11,10 @@ async function bootstrapTerminal() {
   desktop.addEventListener('change', restoreWidth);
   restoreWidth();
   initCharts();
+  if (preferences.read('tools')===false) toggleTools(false);
+  for (const button of document.querySelectorAll('button[title]')) {
+    if (!button.textContent.trim()) button.setAttribute('aria-label',button.title);
+  }
   const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
   if (data) {
     screenerData = data;

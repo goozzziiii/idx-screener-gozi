@@ -2,6 +2,92 @@
 from playwright.sync_api import sync_playwright
 
 
+def migration(page):
+    # Seed the old per-timeframe contract before any drawing writes.
+    page.evaluate("""()=>{
+      for (const tf of ['1d','1w','1m']) {
+        localStorage.setItem('gozi_bbg_draw_BBCA_'+tf,JSON.stringify([{
+          id:'old_'+tf,type:'hline',color:'#fb8b1e',width:1.5,dash:'',
+          p1:{price:5550,logical:15,time:fullTickerJson[tf].candles[15].time}
+        }]));
+      }
+      renderDrawings();
+    }""")
+    assert page.evaluate("loadDrawingsList()[0].id==='old_1d'")
+    page.evaluate("selectDrawing('old_1d');updateSelectedObjProp('color','#ff0000')")
+    page.reload()
+    page.wait_for_function("!!currentChartData")
+    assert page.evaluate("""drawingArchive().length===3 && loadDrawingsList()[0].color==='#ff0000'
+        && JSON.parse(localStorage.getItem('gozi_bbg_draw_BBCA_1d'))[0].color==='#fb8b1e'""")
+    page.evaluate("toggleSingleDrawingVisibility('old_1d')")
+    assert page.locator('#drawing-svg g').count() == 0
+    page.evaluate("toggleSingleDrawingVisibility('old_1d')")
+    assert page.locator('#drawing-svg g').count() == 1
+    page.evaluate("""()=>{
+      for (const tf of ['1d','1w','1m']) localStorage.removeItem('gozi_bbg_draw_BBCA_'+tf);
+      localStorage.removeItem('gozi_draw_v2_BBCA');
+    }""")
+    page.reload()
+    page.wait_for_function("!!currentChartData")
+
+
+def tools(page):
+    box = page.locator('#drawing-svg').bounding_box()
+    x, y = box['x'] + box['width']*.55, box['y'] + box['height']*.64
+    for tool in ['trendline', 'extline', 'rect', 'rr', 'vline', 'text', 'measure']:
+        page.click('#tool-'+tool)
+        if tool == 'text':
+            page.once('dialog', lambda dialog: dialog.accept('Note <1>'))
+        page.mouse.click(x, y)
+        if tool not in ['text', 'vline']:
+            page.mouse.click(x+65, y-65)
+        if tool == 'measure':
+            assert page.evaluate("!pendingPoint && activeDrawTool==='cursor'")
+            continue
+        assert page.evaluate('tool=>loadDrawingsList().at(-1).type===tool', tool)
+        assert page.locator('#drawing-svg .chosen').count()==1
+        if tool=='trendline':
+            anchor=page.locator('#drawing-svg circle').last.bounding_box()
+            original=page.evaluate("loadDrawingsList().at(-1).p2.time")
+            page.mouse.move(anchor['x']+anchor['width']/2,anchor['y']+anchor['height']/2)
+            page.mouse.down()
+            page.mouse.move(x+110,y-45,steps=4)
+            page.mouse.up()
+            assert original!=page.evaluate("loadDrawingsList().at(-1).p2.time")
+        page.evaluate("openUniversalDrawingModal()")
+        prop=page.locator('#universal-drawing-modal')
+        prop.get_by_text('Coordinates', exact=True).click()
+        prop.get_by_text('Apply', exact=True).click()
+        assert not prop.is_visible()
+        page.evaluate("deleteSelectedDrawing()")
+        assert page.evaluate("!loadDrawingsList().length")
+
+
+def workspace(page):
+    page.click('#tools-toggle')
+    assert not page.locator('#left-drawing-bar').is_visible()
+    page.click('#tools-toggle')
+    assert page.locator('#left-drawing-bar').is_visible()
+    desktop = page.viewport_size['width'] > 767
+    if desktop:
+        page.evaluate("toggleScreenerDrawer()")
+    page.evaluate('zoomChart(55)')
+    page.wait_for_timeout(100)
+    before = page.evaluate('mainChart.timeScale().getVisibleLogicalRange()')
+    page.click('#btn-chart-fullscreen')
+    page.wait_for_selector('#fs-ticker-hud')
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#chart-top-toolbar')
+    assert not page.locator('#screener-drawer').is_visible()
+    after = page.evaluate('mainChart.timeScale().getVisibleLogicalRange()')
+    assert abs(before['from']-after['from']) < 1, (before,after)
+    if desktop:
+        page.evaluate("toggleScreenerDrawer()")
+    page.evaluate("zoomChart(85)")
+    page.wait_for_timeout(150)
+    page.screenshot(path='/tmp/gozi-'+str(page.viewport_size['width'])+'.png')
+
+
 def settings(page):
     page.evaluate("openChartSettingsModal()")
     dialog = page.locator('#chart-settings-modal')
@@ -152,6 +238,9 @@ def regression(page):
     assert page.evaluate("isReplayActive && currentChartData.candles.length<fullTickerJson['1d'].candles.length")
     page.evaluate("exitReplayMode();openBacktestStudio()")
     assert page.locator('#backtest-workspace').is_visible()
+    page.evaluate("runBacktestEngine()")
+    assert not page.locator('#bt-script-error').is_visible()
+    assert page.locator('#bt-kpi-trades').inner_text().isdigit()
     page.evaluate("closeBacktestStudio()")
     assert page.evaluate("""async()=>{
         const old = market.getCandles;
@@ -187,8 +276,11 @@ with sync_playwright() as engine:
         tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
         tab.goto('http://127.0.0.1:8000/')
         tab.wait_for_function("currentChartData?.candles?.length>0 && document.querySelector('canvas')!==null")
+        workspace(tab)
         settings(tab)
         if width > 768:
+            migration(tab)
+            tools(tab)
             regression(tab)
         commands(tab)
         assert not errors, errors

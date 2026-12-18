@@ -235,7 +235,10 @@ function renderDrawings() {
   list.forEach(item => {
     if (item.hidden || (item.frames && !item.frames[activeChartTF])) return;
     const isSel = item.id === selectedDrawId, col = item.color || '#fb8b1e', sw = item.width || 1.5, dashAttr = item.dash ? `stroke-dasharray="${item.dash}"` : '';
-    const px1 = chartCoordToPixel(item.p1); if (!px1) return;
+    const px1 = item.type==='hline'
+      ? {x:8,y:candleSeries.priceToCoordinate(item.p1.price)}
+      : chartCoordToPixel(item.p1);
+    if (!px1 || px1.y===null) return;
 
     if (item.type === 'rr') {
       const px2 = chartCoordToPixel(item.p2);
@@ -296,7 +299,7 @@ function renderDrawings() {
       group.querySelectorAll('text,rect[rx]').forEach(n=>n.remove());
     }
     if (obj.showLabel!==false && obj.label) {
-      const pt=chartCoordToPixel(obj.p1);
+      const pt=obj.type==='hline' ? {x:72,y:candleSeries.priceToCoordinate(obj.p1.price)} : chartCoordToPixel(obj.p1);
       const text=document.createElementNS(svgCanvas.namespaceURI,'text');
       text.setAttribute('x',pt.x+6);
       text.setAttribute('y',pt.y-10);

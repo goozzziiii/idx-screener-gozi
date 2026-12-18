@@ -1,5 +1,7 @@
 # GOZI TERMINAL | IDX Market & Technical Workspace
 
+Lihat [perubahan v1.1](CHANGELOG.md) dan [arsitektur chart](docs/architecture.md).
+
 Web terminal analisis teknikal dan *screener* saham Bursa Efek Indonesia (IDX) bergaya Bloomberg & TradingView. Dilengkapi dengan pembaruan data harian otomatis via GitHub Actions, dukungan *multi-timeframe* (`1D`, `1W`, `1M`), indikator teknikal dinamis, deteksi **Candle Range Theory (CRT)**, serta *drawing tools* interaktif.
 
 ---
@@ -58,11 +60,12 @@ python -m pip install -r requirements.txt
 npm ci --ignore-scripts
 npm run build
 node tests/registry.cjs
+node tests/fibonacci.cjs
 python -m unittest discover -s tests
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Di terminal lain, jalankan `python tests/browser.py` dengan Playwright Python dan Chromium di `/usr/bin/chromium`. Tes menggunakan profil sementara. Tes backtest hanya membuka studio. Perbandingan indikator awal memakai candle dan volume BBCA harian pada commit `f9846a2` dengan toleransi nol.
+Di terminal lain, jalankan `python tests/browser.py` dengan Playwright Python dan Chromium di `/usr/bin/chromium`. Tes menggunakan profil sementara. Tes menjalankan strategi bawaan dan memeriksa hasil yang ditampilkan tanpa menilai profitabilitas. Perbandingan indikator awal memakai candle dan volume BBCA harian pada commit `f9846a2` dengan toleransi nol.
 
 ### Prototipe intraday privat
 

@@ -112,6 +112,7 @@
     input.select();
   };
   window.addEventListener('keydown', event => {
+    if (document.querySelector('.gozi-editor[open]')) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       open();

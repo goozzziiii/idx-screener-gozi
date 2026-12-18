@@ -63,6 +63,7 @@ function setActivePane(idx) {
 }
 
 function setChartLayout(mode) {
+  if (activePaneIdx>=Number(mode[0])) setActivePane(0);
   currentLayoutMode = mode;
   preferences.write('layout', mode);
   document.getElementById('layout-mode-badge').textContent = mode[0];
@@ -275,7 +276,10 @@ function initCharts() {
 
   mainChart.subscribeCrosshairMove((param) => {
     updateStatus(param?.time);
-    if (!param?.time) return;
+    if (!param?.time) {
+      for (const pane of Object.values(subChartsMulti)) pane?.chart.clearCrosshairPosition();
+      return;
+    }
     if (layoutSync.crosshair) {
       [1, 2].forEach(idx => {
         if (subChartsMulti[idx] && paneStates[idx]?.data?.candles?.length) {
@@ -409,7 +413,7 @@ function zoomChart(bars) {
   if (!currentChartData?.candles) return;
   const total = currentChartData.candles.length;
   if (total === 0) return;
-  mainChart.priceScale('right').applyOptions({ autoScale: true });
+  mainChart.priceScale('right').applyOptions({ autoScale: chartStyle.auto });
   if (isPaneVisible('rsi')) rsiChart.priceScale('right').applyOptions({ autoScale: true });
   if (isPaneVisible('stoch')) stochChart.priceScale('right').applyOptions({ autoScale: true });
   if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });

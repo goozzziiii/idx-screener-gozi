@@ -333,6 +333,8 @@ function renderActiveIndicatorsLegend() {
   const wrap = document.getElementById('active-indicators-legend');
   const activeKeys = INDICATOR_CATALOG_META.map(m => m.key).filter(k => indConfig[k]?.active);
   document.getElementById('active-ind-badge').textContent = activeKeys.length;
+  const collapsed = preferences.read('legendFolded') ?? (innerWidth<768);
+  wrap.classList.toggle('folded',collapsed);
   wrap.innerHTML = activeKeys.map(key => {
     const isVis = indConfig[key].visible !== false;
     const dotCol = getIndicatorDotColor(key);
@@ -353,6 +355,15 @@ function renderActiveIndicatorsLegend() {
       </div>
     </div>`;
   }).join('');
+  if (activeKeys.length) {
+    const toggle=action(wrap,collapsed ? '+ Indicators · '+activeKeys.length : '− Indicators',()=>{
+      preferences.write('legendFolded',!collapsed);
+      renderActiveIndicatorsLegend();
+    });
+    toggle.title='Collapse or expand indicator legend';
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    wrap.prepend(toggle);
+  }
 }
 function syncAllIndicatorStates() {
   renderActiveIndicatorsLegend();
