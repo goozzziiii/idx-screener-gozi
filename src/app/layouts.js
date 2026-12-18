@@ -94,7 +94,7 @@ function namedAction(label,value,save) {
 }
 layoutButton.onclick=()=>{
   document.getElementById('layout-popover').classList.add('hidden');
-  const {dialog}=editor('layout-editor','Workspaces',{Layouts:body=>{
+  const {dialog}=actionManager('layout-editor','Workspaces',{Layouts:body=>{
     const save=()=>{preferences.write('layouts2',layouts);dialog.remove();};
     for(const item of [...presets,...layouts]) {
       const row=element(body,'div'); row.className='mini-row';
@@ -115,7 +115,7 @@ layoutButton.onclick=()=>{
       layouts.push(captureLayout(name));save();identifyLayout(name);
     }));
     action(body,'Restore defaults',()=>{dialog.remove();restoreWorkspace();identifyLayout('Charting');});
-  }},()=>{});
+  }});
 };
 const lists=preferences.read('watchlists2')||{index:0,items:[{name:'Favorites',symbols:[...pinnedTickers]}]};
 const listBar=document.getElementById('lists');

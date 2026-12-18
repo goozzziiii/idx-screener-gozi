@@ -2,6 +2,8 @@
 
 ## 1.2.5 — Graphite Pro
 
+Dialog workspace, template drawing dan indikator menampilkan Done untuk perubahan yang langsung berlaku.
+
 Menu ⋯ → Density memilih Compact atau Comfortable. Header menampilkan workspace aktif. Resizer kolom mendukung tombol panah. Tab memulihkan rentang bersama panel indikator. Pengaturan sinkronisasi dan simbol pembanding dipulihkan saat reload.
 
 ## 1.2.4 — Screener & Research

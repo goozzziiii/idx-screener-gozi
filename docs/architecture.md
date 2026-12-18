@@ -2,6 +2,8 @@
 
 ## 1.2.5 — Graphite Pro
 
+`actionManager` di `src/core/editor.js` memakai dialog dengan Done untuk aksi yang berlaku seketika. Editor draf tetap menggunakan Apply dan Cancel.
+
 workspace.js menerapkan density2. layouts.js menyimpan comparison2 dan menyediakan jalur ke tab penuh dari pane pembanding. charts.js memakai satu rentang untuk harga dan panel indikator. WeakMap di settings.js membebaskan referensi seri setelah pane ditutup. Resize mengikuti animation frame, pencarian tabel memakai debounce 110 ms dan news menggabungkan permintaan bersamaan.
 
 ## 1.2.4 — Screener & Research

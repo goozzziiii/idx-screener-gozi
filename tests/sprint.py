@@ -51,6 +51,7 @@ def studio(page):
     page.evaluate("openIndSettingsModal('ma1')")
     assert page.locator('#indicator-modal').is_visible()
     page.evaluate("closeIndSettingsModal();indicatorStudio()")
+    assert page.locator("#indicator-studio footer").inner_text()=="Done"
     before = page.evaluate('activeLayers()[0]')
     page.locator('#indicator-studio [title="Move down"]').first.click()
     assert page.evaluate('activeLayers()[1]') == before

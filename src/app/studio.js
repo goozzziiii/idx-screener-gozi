@@ -24,7 +24,7 @@ function drawingStyles() {
   const list=loadDrawingsList(),obj=list.find(o=>o.id===selectedDrawId);
   if(!obj || obj.locked) return;
   const saved=preferences.read('drawStyles2')||[];
-  const {dialog}=editor('drawing-styles','Drawing templates',{Style:body=>{
+  const {dialog}=actionManager('drawing-styles','Drawing templates',{Style:body=>{
     action(body,'Save as default for '+drawingTypes[obj.type],()=>{
       preferences.write('drawDefault2_'+obj.type,styleOf(obj));
       dialog.remove();
@@ -45,7 +45,7 @@ function drawingStyles() {
       });
       action(row,'Delete',()=>{saved.splice(i,1);preferences.write('drawStyles2',saved);row.remove();});
     });
-  }},()=>{});
+  }});
 }
 function arrangeTools() {
   for(const [label,keys] of Object.entries({
@@ -70,7 +70,7 @@ function activeLayers() {
 }
 function indicatorStudio() {
   const configs=preferences.read('indicatorSets2')||[];
-  const {dialog,render}=editor('indicator-studio','Indicator manager',{
+  const {dialog,render}=actionManager('indicator-studio','Indicator manager',{
     Active:body=>{
       const keys=activeLayers();
       if(!keys.length) element(body,'p','No active indicators. Add one from the catalog.');
@@ -107,5 +107,5 @@ function indicatorStudio() {
         action(row,'Delete',()=>{configs.splice(i,1);preferences.write('indicatorSets2',configs);render();});
       });
     }
-  },()=>{});
+  });
 }

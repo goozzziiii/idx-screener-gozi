@@ -82,3 +82,12 @@ function escapeLabel(value) {
   node.textContent=value;
   return node.innerHTML;
 }
+
+// Immediate actions commit individually. Closing the manager discards nothing.
+function actionManager(id,title,tabs) {
+  const manager=editor(id,title,tabs,()=>true);
+  const footer=manager.dialog.querySelector('footer');
+  footer.replaceChildren();
+  action(footer,'Done',()=>manager.dialog.remove());
+  return manager;
+}
