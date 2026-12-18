@@ -2,6 +2,8 @@
 
 ## 1.2.6 — Graphite chart workspace
 
+Commit aplikasi [835bbfa7](https://github.com/goozzziiii/idx-screener-gozi/commit/835bbfa7) · [Actions 50320453471](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50320453471) dan [GitHub Pages](https://goozzziiii.github.io/idx-screener-gozi/) berhasil menurut API GitHub untuk SHA yang sama. Permintaan langsung ke domain Pages mendapat HTTP 403 dari cloud. Commit checkpoint hanya mengubah dokumentasi.
+
 Baseline `c72b94c5` mencakup update data terjadwal setelah 1.2.5. Backup GitHub `backup/v1.2.6-c72b94c5`. Riwayat data dan workflow tetap utuh.
 
 - Panel indikator, instrument inspector dan Quick Strategy Tester dapat dilipat terpisah. Backtest penuh tersedia untuk riset lebih lanjut.
@@ -10,7 +12,7 @@ Baseline `c72b94c5` mencakup update data terjadwal setelah 1.2.5. Backup GitHub 
 - Perbandingan lokal dengan engine baseline mencakup BBCA dan TLKM, tiga timeframe serta tiga preset. Seluruh 18 kombinasi menghasilkan transaksi, marker, kurva ekuitas, drawdown dan nilai bersih yang identik.
 - Sembilan tes Python, registry, Fibonacci, build, browser.py, sprint.py, desk.py dan lifecycle.py lulus. Quick dan Full menampilkan hasil yang sama untuk tiga preset. Selama empat siklus tab dan grid, jumlah listener tetap 731 dan canvas tetap 28. Uji lokal menggunakan Chromium, tanpa perangkat fisik. Browserslist memberi peringatan basis data usang.
 
-## Checkpoint akhir Graphite Pro
+## Arsip checkpoint 1.2.5 Graphite Pro
 
 [Aplikasi](https://goozzziiii.github.io/idx-screener-gozi/) · [Riwayat sprint](https://github.com/goozzziiii/idx-screener-gozi/compare/bdecc5a1...f84829c0) · [Screenshot](https://github.com/goozzziiii/idx-screener-gozi/tree/main/docs/screenshots/v1.2.5)
 

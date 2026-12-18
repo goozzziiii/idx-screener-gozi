@@ -12,7 +12,7 @@ Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJE
 | 1.2.3 | Charting ergonomics | Selesai dan terdeploy |
 | 1.2.4 | Screener & Research | Selesai dan terdeploy |
 | 1.2.5 | Graphite Pro | Selesai dan terdeploy |
-| 1.2.6 | Panel indikator, inspector, Quick Strategy Tester, housing analitik | Implementasi lokal |
+| 1.2.6 | Panel indikator, inspector, Quick Strategy Tester, housing analitik | Selesai dan terdeploy |
 | 1.3 | Market Data Engine | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |
