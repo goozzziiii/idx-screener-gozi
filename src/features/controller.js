@@ -15,6 +15,8 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     return;
   }
 
+  const json = await requestChart(0, tkr, tf);
+  if (!json) return;
   currentTicker = tkr;
   activeChartTF = tf;
   paneStates[0].ticker = tkr;
@@ -79,19 +81,19 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     }
   }
 
+  const linked = [];
   if (currentLayoutMode !== '1') {
     [1, 2].forEach(idx => {
       if ((idx === 1 || currentLayoutMode.startsWith('3')) && (layoutSync.symbol || layoutSync.interval)) {
         const nextSym = layoutSync.symbol ? tkr : paneStates[idx].ticker;
         const nextTf = layoutSync.interval ? tf : paneStates[idx].tf;
-        loadSubPaneChart(idx, nextSym, nextTf);
+        linked.push(loadSubPaneChart(idx, nextSym, nextTf));
       }
     });
   }
 
   try {
-    const json = await market.getCandles(tkr);
-    if (!json) return;
+
     fullTickerJson = json;
     const data = fullTickerJson[tf];
     if (!data?.candles) return;
@@ -103,6 +105,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
 
     recomputeIndicators();
     zoomChart(tf === '1m' ? 48 : (tf === '1w' ? 75 : 85));
+    await Promise.all(linked);
   } catch (err) { console.error(err); }
 }
 

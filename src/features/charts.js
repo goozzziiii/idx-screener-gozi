@@ -24,15 +24,11 @@ function updateLayoutSync() {
   layoutSync.interval = document.getElementById('sync-interval').checked;
   layoutSync.daterange = document.getElementById('sync-daterange').checked;
   layoutSync.crosshair = document.getElementById('sync-crosshair').checked;
-  if (layoutSync.symbol) {
-    [1, 2].forEach(idx => {
-      if (paneStates[idx].ticker !== paneStates[0].ticker) loadSubPaneChart(idx, paneStates[0].ticker, paneStates[idx].tf);
-    });
-  }
-  if (layoutSync.interval) {
-    [1, 2].forEach(idx => {
-      if (paneStates[idx].tf !== paneStates[0].tf) loadSubPaneChart(idx, paneStates[idx].ticker, paneStates[0].tf);
-    });
+  for (let idx = 1; idx < Number(currentLayoutMode[0]); idx++) {
+    const pane = paneStates[idx];
+    const ticker = layoutSync.symbol ? paneStates[0].ticker : pane.ticker;
+    const tf = layoutSync.interval ? paneStates[0].tf : pane.tf;
+    if (ticker !== pane.ticker || tf !== pane.tf) loadSubPaneChart(idx, ticker, tf);
   }
 }
 
@@ -68,6 +64,7 @@ function setActivePane(idx) {
 
 function setChartLayout(mode) {
   currentLayoutMode = mode;
+  preferences.write('layout', mode);
   document.getElementById('layout-mode-badge').textContent = mode[0];
   document.querySelectorAll('.lay-opt-btn').forEach(btn => {
     btn.classList.toggle('border-[#fb8b1e]', btn.id === `lay-opt-${mode}`);
@@ -148,6 +145,8 @@ function ensureSubPaneChart(idx) {
 
 async function loadSubPaneChart(idx, ticker, tf) {
   const tkr = ticker.toUpperCase();
+  const json = await requestChart(idx, tkr, tf);
+  if (!json) return;
   paneStates[idx].ticker = tkr;
   paneStates[idx].tf = tf;
 
@@ -165,8 +164,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
   }
 
   ensureSubPaneChart(idx);
-  const json = await market.getCandles(tkr);
-  if (!json?.[tf]?.candles) return;
+
   const candles = json[tf].candles;
   paneStates[idx].data = json[tf];
   subChartsMulti[idx].cSeries.setData(candles);
@@ -343,6 +341,7 @@ function initScreenerDrawerResizer() {
       resizeAllCharts();
     };
     const onUp = () => {
+      preferences.write('width', drawer.offsetWidth);
       resizer.classList.remove('dragging');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -401,7 +400,8 @@ function initPaneResizers() {
         resizeAllCharts();
       };
       const onUp = () => {
-        resizer.classList.remove('dragging');
+        preferences.write('width', drawer.offsetWidth);
+      resizer.classList.remove('dragging');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
       };

@@ -39,3 +39,17 @@ const market = {
   getCandles: symbol => fetchJsonWithFallback(`data/charts/${symbol}.json`),
   getNews: () => fetchJsonWithFallback('market_news.json')
 };
+
+// Commit labels, drawing keys and prices together only after the latest request wins.
+const requests = new Map();
+async function requestChart(pane, symbol, tf) {
+  const request = Symbol();
+  requests.set(pane, request);
+  const data = await market.getCandles(symbol);
+  if (requests.get(pane) !== request) return null;
+  if (!data?.[tf]?.candles?.length || (data.ticker && data.ticker !== symbol)) {
+    showToast('Data tidak tersedia: ' + symbol + ' ' + tf);
+    return null;
+  }
+  return data;
+}

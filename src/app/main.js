@@ -2,6 +2,14 @@
 // 14. BOOTSTRAP
 // ==========================================
 async function bootstrapTerminal() {
+  const desktop = matchMedia('(min-width: 768px)');
+  function restoreWidth() {
+    const width = preferences.read('width');
+    document.getElementById('screener-drawer').style.width = desktop.matches && width > 0
+      ? Math.min(innerWidth * .65, Math.max(320, width)) + 'px' : '';
+  }
+  desktop.addEventListener('change', restoreWidth);
+  restoreWidth();
   initCharts();
   const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
   if (data) {
@@ -21,6 +29,8 @@ async function bootstrapTerminal() {
     renderStockList();
   }
   await loadHTFChart('BBCA', '1d', 0);
+  const layout = preferences.read('layout');
+  if (desktop.matches && ['2v','2h','3v','3h','3l'].includes(layout)) setChartLayout(layout);
   if (window.innerWidth < 768) {
     mobileSwitchView('chart', true);
   }

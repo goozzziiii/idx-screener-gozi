@@ -17,6 +17,7 @@
 
   <!-- 1. TOP CLEAN BLOOMBERG TERMINAL BAR (3 ZONA) -->
   <header id="terminal-top-header" class="h-10 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 z-30 overflow-x-auto">
+    <button id="command-open" class="shrink-0 t-accent-text text-xs font-bold" aria-label="Perintah Ctrl K">⌘ K</button>
     <!-- Zona Kiri -->
     <div class="flex items-center space-x-2 shrink-0">
       <div class="flex items-center space-x-1.5 shrink-0">
@@ -1350,6 +1351,15 @@
 <script src="src/features/replay.js"></script>
 <script src="src/features/backtest.js"></script>
 <script src="src/features/screener.js"></script>
+<dialog id="research" aria-label="Riset saham">
+  <form id="command-form">
+    <input autofocus autocomplete="off" id="command-input" aria-label="Perintah" placeholder="BBCA · CHART TLKM · HELP">
+    <button>Jalankan</button><button type="button" aria-label="Tutup" id="dismiss">✕</button>
+  </form>
+  <nav aria-label="Riset"></nav>
+  <section aria-live="polite"></section>
+</dialog>
+<script src="src/features/research.js"></script>
 <script src="src/app/main.js"></script>
 <script src="search-filter-ui.js"></script>
 </body>
