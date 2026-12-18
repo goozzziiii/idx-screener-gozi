@@ -15,7 +15,7 @@ Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJ
 | 1.2.4 | Screener & Research | Selesai dan terdeploy |
 | 1.2.5 | Graphite Pro | Selesai dan terdeploy |
 | 1.2.6 | Shell global, Market Overview, Sector Rotation, panel chart, Quick Tester dan harmonik manual | Selesai dan terdeploy |
-| 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai |
+| 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai dan terdeploy |
 | 1.3 | Market Data Engine | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |

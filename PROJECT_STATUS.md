@@ -6,6 +6,12 @@ Backup GitHub `backup/v1.2.7-1ee06aff`. [Screener desktop](docs/screenshots/v1.2
 
 Milestone `0c715755` merapikan Screener dan membedakan indikator otomatis dari drawing manual. Milestone drawing menambahkan Trend-Based Fibonacci Extension, Parallel Channel, Extended Line, Triangle dan Ellipse. Ray, XABCD dan ABCD tetap tersedia. Elliott Wave, Pitchfork, Fibonacci Fan dan Time Zones ditunda ke 1.4. Tidak ada pemindaian harmonik baru atau pekerjaan v1.3.
 
+### Verifikasi rilis
+
+- [P0 0c715755](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50330549589) dan [rilis 4937ac2a](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50330950100) sukses di Actions dan GitHub Pages menurut API GitHub. Proxy cloud menolak akses langsung ke domain Pages (HTTP 403). Screenshot dan interaksi diuji di server HTTP lokal.
+- Lulus 9 tes Python, registry, Fibonacci, harmonics, build, browser, sprint, desk, lifecycle, shell, polish dan patterns. Chromium menguji 390, 1440 dan 1920 px. Pada 390 dan 1440 px skala kanan BBCA berukuran 54 px dan label volume tidak overflow. Margin tetap empat bar.
+- Delapan alat diuji melalui klik, drag anchor, properti, lock, duplicate, undo/redo, zoom, reload, timeframe dan delete. Tidak ada perubahan pada data, provider atau workflow dibandingkan 1ee06aff.
+
 ## 1.2.6 · Koreksi navigasi global
 
 Backup `backup/shell-e171c034`. Uji rute pada 1440 dan 390 px, termasuk histori browser, preferensi dan pemulihan chart. [Chart](docs/screenshots/shell/chart.png) · [Market Overview](docs/screenshots/shell/overview-1440.png).
