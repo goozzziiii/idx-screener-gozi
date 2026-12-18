@@ -332,7 +332,7 @@ function getIndicatorDotColor(key) {
 }
 function renderActiveIndicatorsLegend() {
   const wrap = document.getElementById('active-indicators-legend');
-  const activeKeys = INDICATOR_CATALOG_META.map(m => m.key).filter(k => indConfig[k]?.active);
+  const activeKeys = activeLayers();
   document.getElementById('active-ind-badge').textContent = activeKeys.length;
   const collapsed = preferences.read('legendFolded') ?? (innerWidth<768);
   wrap.classList.toggle('folded',collapsed);

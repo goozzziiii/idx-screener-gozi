@@ -1,4 +1,12 @@
-# GOZI Terminal · Status rilis 1.2.2
+# GOZI Terminal · Status rilis 1.2.3
+
+## 1.2.3 — Charting ergonomics
+
+Menu ⋯ pada drawing menyimpan template gaya dan default per alat. Object Manager mencari nama dan grup. Indicators → Manage mengatur urutan dan menyimpan konfigurasi. Tekan ? untuk referensi dan pengaturan tombol Alt. HELP menampilkan perintah baru.
+
+Pemilihan objek tetap tunggal untuk menjaga undo/redo. Urutan berlaku pada legenda dan overlay SVG. Seri native mengikuti urutan library. Kombinasi sistem operasi dapat mengambil alih Alt.
+
+Pengujian lokal lulus untuk Python, registry, Fibonacci, build dan Chromium (browser.py dan sprint.py). Gunakan GOZI_TEST_URL untuk alamat server statis. Screenshot lokal [mobile](docs/screenshots/v1.2.3/390.png), [desktop](docs/screenshots/v1.2.3/1440.png) dan [lebar](docs/screenshots/v1.2.3/1920.png). Backup awal sprint `backup/master-sprint-bdecc5a1`.
 
 ## 1.2.2 — Advanced Workspace
 

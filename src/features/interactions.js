@@ -58,6 +58,8 @@ function drawingMenu(id,x,y) {
     action(menu,title,()=>{menu.hidden=true;fn();}).disabled = disabled;
   }
   choice('Properties',openUniversalDrawingModal,obj.locked);
+  choice('Templates & defaults',drawingStyles,obj.locked);
+  choice('Name & group',()=>editObject(id),obj.locked);
   choice('Duplicate', duplicateSelectedDrawing);
   choice(obj.locked?'Unlock':'Lock', toggleDrawingLock);
   choice(obj.hidden?'Show':'Hide',()=>toggleSingleDrawingVisibility(id));
@@ -188,8 +190,8 @@ svgCanvas.addEventListener('click', (e) => {
   if (!pt) return;
   if (activeDrawTool === 'measure') { if (!pendingPoint) pendingPoint = pt; else { pendingPoint = null; measurePreview = null; setDrawTool('cursor'); } return; }
   const list = loadDrawingsList(), newId = 'obj_' + Date.now();
-  if (activeDrawTool === 'hline' || activeDrawTool === 'vline') { list.push({ id: newId, type: activeDrawTool, p1: pt, color: defaultDrawColor, width: 1.5, dash: '5 3' }); saveDrawingsList(list, true); setDrawTool('cursor'); selectDrawing(newId); return; }
-  if (activeDrawTool === 'text') { const txt = prompt('Catatan analisis:'); if (txt && txt.trim()) { list.push({ id: newId, type: 'text', p1: pt, text: txt.trim(), color: defaultDrawColor, width: 1.5, dash: '' }); saveDrawingsList(list, true); setDrawTool('cursor'); selectDrawing(newId); } else setDrawTool('cursor'); return; }
+  if (activeDrawTool === 'hline' || activeDrawTool === 'vline') { list.push({ id: newId, type: activeDrawTool, p1: pt, color: defaultDrawColor, width: 1.5, dash: '5 3' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); return; }
+  if (activeDrawTool === 'text') { const txt = prompt('Catatan analisis:'); if (txt && txt.trim()) { list.push({ id: newId, type: 'text', p1: pt, text: txt.trim(), color: defaultDrawColor, width: 1.5, dash: '' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); } else setDrawTool('cursor'); return; }
   if (!pendingPoint) { pendingPoint = pt; }
   else {
     if (e.shiftKey && ['trendline', 'extline'].includes(activeDrawTool)) pt.price = pendingPoint.price;
@@ -201,7 +203,7 @@ svgCanvas.addEventListener('click', (e) => {
       list.push({ id: newId, type: 'rr', p1: pointAt(Math.min(pendingPoint.logical, pt.logical),entryP), p2: pointAt(Math.max(pendingPoint.logical + 6, pt.logical),initTp), entryPrice: entryP, tpPrice: initTp, slPrice: initSl, color: '#fb8b1e', width: 1.5, dash: '' });
     } else list.push({ id: newId, type: activeDrawTool, p1: pendingPoint, p2: pt, color: defaultDrawColor, width: 1.5, dash: activeDrawTool === 'fib' ? '4 3' : '' });
     if (activeDrawTool==='fib') Object.assign(list.at(-1), preferences.read('fibDefault') || {levels:legacyRatios});
-    pendingPoint = null; saveDrawingsList(list, true); setDrawTool('cursor'); selectDrawing(newId);
+    pendingPoint = null; createDrawing(list); setDrawTool('cursor'); selectDrawing(newId);
   }
 });
 

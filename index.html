@@ -155,6 +155,7 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
         </button>
       </div>
+      <button onclick="shortcutHelp()">Keyboard shortcuts · ?</button>
       <button onclick="restoreWorkspace()">Reset workspace layout</button>
       <span id="quote-details"></span>
     </div>
@@ -806,6 +807,7 @@
         <span class="italic font-bold t-accent-text text-sm">fx</span>
         <h3 class="font-bold text-sm t-text-main tracking-wide">Indicators, Metrics &amp; Strategies</h3>
       </div>
+      <button class="mini" onclick="indicatorStudio()">Manage</button>
       <button onclick="closeIndicatorsCatalog()" class="t-text-muted hover:text-white text-sm px-1 font-bold">X</button>
     </div>
 
@@ -941,6 +943,7 @@
       </div>
       <button onclick="toggleObjectTreeModal()" class="t-text-muted hover:text-white font-bold">X</button>
     </div>
+    <input type="search" id="object-filter" aria-label="Search drawings" placeholder="Search name, tool or group" oninput="renderObjectTree()">
     <div id="object-tree-list" class="flex-1 overflow-y-auto divide-y t-border text-xs"></div>
     <div class="px-4 py-2 border-t t-border flex items-center justify-between shrink-0">
       <button onclick="clearAllDrawings(); renderObjectTree();" class="px-2.5 py-1 rounded-xs text-[10.5px] font-bold" style="background:rgba(255,67,61,0.16);color:var(--bear)">Hapus Semua</button>
@@ -1014,6 +1017,8 @@
 <link rel="stylesheet" href="src/styles/sprint.css">
 <script src="src/app/tabs.js"></script>
 <script src="src/app/layouts.js"></script>
+<script src="src/app/studio.js"></script>
+<script src="src/app/keys.js"></script>
 <script src="src/app/main.js"></script>
 <script src="search-filter-ui.js"></script>
 </body>

@@ -21,6 +21,7 @@ function renderAutoAndDivergenceOverlays() {
   if (!currentChartData?.candles?.length) return;
   const w = autoSvg.clientWidth, hudItems = [];
 
+  const layers={autoHarmonic:'',autoFibo:'',autoPattern:'',divLines:''};
   if (isIndShown('autoHarmonic')) {
     const hmCfg = indConfig.autoHarmonic;
     let harmonics = Array.isArray(currentChartData.auto_harmonics) ? currentChartData.auto_harmonics : null;
@@ -41,7 +42,7 @@ function renderAutoAndDivergenceOverlays() {
 
       if (pts.length >= 5) {
         const [p0, p1, p2, p3, p4] = pts;
-        autoSvg.innerHTML += `
+        layers.autoHarmonic += `
           <polygon points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}" fill="${col}1c" stroke="none"/>
           <polygon points="${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}" fill="${col}24" stroke="none"/>
           <polyline points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>
@@ -50,13 +51,13 @@ function renderAutoAndDivergenceOverlays() {
         `;
         pts.forEach((pt, i) => {
           const isHigh = (isBull && (i % 2 === 1)) || (!isBull && (i % 2 === 0));
-          autoSvg.innerHTML += `<circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="${col}" stroke="#000" stroke-width="1"/><text x="${pt.x}" y="${pt.y + (isHigh ? -7 : 13)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${pt.label}</text>`;
+          layers.autoHarmonic += `<circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="${col}" stroke="#000" stroke-width="1"/><text x="${pt.x}" y="${pt.y + (isHigh ? -7 : 13)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${pt.label}</text>`;
         });
         if (hmCfg.showPrz !== false && hm.prz) {
           const yLow = candleSeries.priceToCoordinate(hm.prz.low), yHigh = candleSeries.priceToCoordinate(hm.prz.high);
           if (yLow !== null && yHigh !== null) {
             const ry = Math.min(yLow, yHigh), rh = Math.max(4, Math.abs(yLow - yHigh));
-            autoSvg.innerHTML += `<rect x="${p4.x - 10}" y="${ry}" width="85" height="${rh}" fill="${przCol}2c" stroke="${przCol}" stroke-width="1.2"/><text x="${p4.x + 78}" y="${ry + rh / 2 + 3}" fill="${przCol}" font-size="8.5" font-weight="700">PRZ ${Math.round(hm.prz.low)}-${Math.round(hm.prz.high)}</text>`;
+            layers.autoHarmonic += `<rect x="${p4.x - 10}" y="${ry}" width="85" height="${rh}" fill="${przCol}2c" stroke="${przCol}" stroke-width="1.2"/><text x="${p4.x + 78}" y="${ry + rh / 2 + 3}" fill="${przCol}" font-size="8.5" font-weight="700">PRZ ${Math.round(hm.prz.low)}-${Math.round(hm.prz.high)}</text>`;
           }
         }
         if (hmCfg.showTargets !== false && hm.levels) {
@@ -64,7 +65,7 @@ function renderAutoAndDivergenceOverlays() {
             if (!priceVal) return;
             const yy = candleSeries.priceToCoordinate(priceVal);
             if (yy === null) return;
-            autoSvg.innerHTML += `<line x1="${p4.x}" y1="${yy}" x2="${p4.x + 72}" y2="${yy}" stroke="${lCol}" stroke-width="1.1" stroke-dasharray="${dash}"/><text x="${p4.x + 75}" y="${yy + 3}" fill="${lCol}" font-size="8.5" font-weight="700">${lbl} ${Math.round(priceVal)}</text>`;
+            layers.autoHarmonic += `<line x1="${p4.x}" y1="${yy}" x2="${p4.x + 72}" y2="${yy}" stroke="${lCol}" stroke-width="1.1" stroke-dasharray="${dash}"/><text x="${p4.x + 75}" y="${yy + 3}" fill="${lCol}" font-size="8.5" font-weight="700">${lbl} ${Math.round(priceVal)}</text>`;
           };
           drawLvl(hm.levels.tp1, 'TP1', '#4af6c3'); drawLvl(hm.levels.tp2, 'TP2', '#4af6c3'); drawLvl(hm.levels.tp3, 'TP3', '#38bdf8'); drawLvl(hm.levels.stop_loss, 'SL', '#ff433d', '');
         }
@@ -86,7 +87,7 @@ function renderAutoAndDivergenceOverlays() {
       if (y === null) return;
       const isGolden = lvl === 0.618 || lvl === 0.5;
       const col = isGolden ? (indConfig.autoFibo.goldenColor || '#fb8b1e') : (indConfig.autoFibo.color || '#eab308');
-      autoSvg.innerHTML += `<line x1="${xStart}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="${col}" stroke-width="${isGolden ? 1.4 : 1}" stroke-dasharray="${isGolden ? '' : '4 3'}" stroke-opacity="0.85"/><text x="${xStart + 4}" y="${y - 2.5}" fill="${col}" font-size="9" font-weight="700">FIB ${lvl} (${fmtIDXPrice(snappedP)})</text>`;
+      layers.autoFibo += `<line x1="${xStart}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="${col}" stroke-width="${isGolden ? 1.4 : 1}" stroke-dasharray="${isGolden ? '' : '4 3'}" stroke-opacity="0.85"/><text x="${xStart + 4}" y="${y - 2.5}" fill="${col}" font-size="9" font-weight="700">FIB ${lvl} (${fmtIDXPrice(snappedP)})</text>`;
     });
   }
 
@@ -103,7 +104,7 @@ function renderAutoAndDivergenceOverlays() {
           const x1 = mainChart.timeScale().logicalToCoordinate(i1), y1 = candleSeries.priceToCoordinate(prim.p1.price);
           const x2 = mainChart.timeScale().logicalToCoordinate(i2), y2 = candleSeries.priceToCoordinate(prim.p2.price);
           if ([x1, y1, x2, y2].some(v => v === null)) return;
-          autoSvg.innerHTML += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" stroke-dasharray="${prim.dash || ''}"/>`;
+          layers.autoPattern += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" stroke-dasharray="${prim.dash || ''}"/>`;
         } else if ((prim.type === 'polyline' || prim.type === 'polygon') && Array.isArray(prim.points)) {
           const pts = prim.points.map(pt => {
             const ii = timeToLogicalIdx(pt.time);
@@ -112,7 +113,7 @@ function renderAutoAndDivergenceOverlays() {
             return (xx !== null && yy !== null) ? `${xx},${yy}` : null;
           }).filter(Boolean);
           if (pts.length >= 2) {
-            autoSvg.innerHTML += prim.type === 'polyline'
+            layers.autoPattern += prim.type === 'polyline'
               ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="${prim.dash || ''}"/>`
               : `<polygon points="${pts.join(' ')}" fill="${col}1c" stroke="${col}" stroke-width="1.5"/>`;
           }
@@ -133,7 +134,7 @@ function renderAutoAndDivergenceOverlays() {
       const mx2 = mainChart.timeScale().logicalToCoordinate(i2), my2 = candleSeries.priceToCoordinate(divObj.p2.price);
       if ([mx1, my1, mx2, my2].every(v => v !== null)) {
         const yOff = divObj.is_bull ? (4 + offsetPx) : (-4 - offsetPx);
-        autoSvg.innerHTML += `<line x1="${mx1}" y1="${my1 + yOff}" x2="${mx2}" y2="${my2 + yOff}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/><circle cx="${mx1}" cy="${my1 + yOff}" r="3.5" fill="${col}"/><circle cx="${mx2}" cy="${my2 + yOff}" r="3.5" fill="${col}"/>`;
+        layers.divLines += `<line x1="${mx1}" y1="${my1 + yOff}" x2="${mx2}" y2="${my2 + yOff}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/><circle cx="${mx1}" cy="${my1 + yOff}" r="3.5" fill="${col}"/><circle cx="${mx2}" cy="${my2 + yOff}" r="3.5" fill="${col}"/>`;
       }
       if (paneChart && paneSeries && paneSvgEl) {
         const px1 = paneChart.timeScale().logicalToCoordinate(i1), py1 = paneSeries.priceToCoordinate(divObj.p1.ind);
@@ -148,6 +149,7 @@ function renderAutoAndDivergenceOverlays() {
     if (divs.stoch) drawDivPair(divs.stoch, isPaneVisible('stoch') ? stochChart : null, stochKSeries, stochSvg, 4);
     if (divs.macd) drawDivPair(divs.macd, isPaneVisible('macd') ? macdChart : null, macdHistSeries, macdSvg, 8);
   }
+  autoSvg.innerHTML=activeLayers().reverse().map(key=>layers[key]||'').join('');
   hudWrap.innerHTML = hudItems.join('');
 }
   

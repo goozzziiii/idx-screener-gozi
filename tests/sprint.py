@@ -39,6 +39,36 @@ def advanced(page):
         assert page.evaluate("Object.values(subChartsMulti).every(v=>!v)")
 
 
+def studio(page):
+    page.keyboard.press('?')
+    page.fill('#keyboard-help [name="Fit history"]','l')
+    page.click('#keyboard-help footer>button:last-child')
+    assert 'unique' in page.inner_text('#keyboard-help output')
+    page.keyboard.press('Escape')
+    page.evaluate("openIndSettingsModal('ma1')")
+    assert page.locator('#indicator-modal').is_visible()
+    page.evaluate("closeIndSettingsModal();indicatorStudio()")
+    before = page.evaluate('activeLayers()[0]')
+    page.locator('#indicator-studio [title="Move down"]').first.click()
+    assert page.evaluate('activeLayers()[1]') == before
+    page.keyboard.press('Escape')
+    page.evaluate("createDrawing([{id:'probe',type:'hline',color:'#ffffff',width:2,p1:{price:5500,time:currentChartData.candles.at(-4).time}}]);selectDrawing('probe');editObject('probe')")
+    page.fill('#object-info [name=name]','Support')
+    page.fill('#object-info [name=group]','Levels')
+    page.click('#object-info footer>button:last-child')
+    page.evaluate('toggleObjectTreeModal()')
+    page.fill('#object-filter','Levels')
+    assert 'Support' in page.text_content('#object-tree-list')
+    page.keyboard.press('Escape')
+    page.evaluate("selectDrawing('probe');drawingStyles()")
+    page.locator('#drawing-styles section button').first.click()
+    assert page.evaluate("preferences.read('drawDefault2_hline').width===2")
+    page.keyboard.press('Alt+d')
+    assert page.evaluate('loadDrawingsList().length===2')
+    page.keyboard.press('Control+z')
+    assert page.evaluate('loadDrawingsList().length===1')
+
+
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path='/usr/bin/chromium')
     for width,height in [(1440,900),(390,844),(1920,1080)]:
@@ -51,6 +81,7 @@ with sync_playwright() as engine:
         page.goto(os.getenv('GOZI_TEST_URL','http://127.0.0.1:8000/'))
         page.wait_for_function('!!currentChartData && !switching')
         advanced(page)
+        studio(page)
         assert not errors,errors
         print('Sprint passed',width)
         page.close()

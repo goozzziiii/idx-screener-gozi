@@ -81,17 +81,21 @@ function updateObjectTreeBadge() {
   const cnt = loadDrawingsList().length;
   const el = document.getElementById('obj-tree-count');
   if (el) el.textContent = cnt;
+  if (!document.getElementById('object-tree-modal').classList.contains('hidden')) renderObjectTree();
 }
 
 function toggleObjectTreeModal() {
   const modal = document.getElementById('object-tree-modal');
+  document.getElementById('object-filter').value='';
   modal.classList.toggle('hidden');
   if (!modal.classList.contains('hidden')) renderObjectTree();
 }
 
 function renderObjectTree() {
   document.getElementById('obj-tree-subtitle').textContent = `${currentTicker} · ${activeChartTF.toUpperCase()}`;
-  const list = loadDrawingsList();
+  const q=document.getElementById('object-filter').value.trim().toLowerCase();
+  const list = loadDrawingsList().filter(o=>[o.name,o.group,o.type,drawingTypes[o.type],o.text]
+    .join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.group||'').localeCompare(b.group||''));
   const wrap = document.getElementById('object-tree-list');
   if (!list.length) {
     wrap.innerHTML = `<div class="p-8 text-center text-xs t-text-muted">Belum ada objek gambar di chart ${currentTicker}.</div>`;
@@ -106,7 +110,7 @@ function renderObjectTree() {
       <div class="flex items-center space-x-2.5 min-w-0">
         <span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background-color:${obj.color || '#fb8b1e'}"></span>
         <div class="min-w-0">
-          <div class="font-bold uppercase text-[11px] ${isVis ? 't-text-main' : 't-text-muted line-through'}">#${idx + 1} ${obj.type}</div>
+          <div class="font-bold uppercase text-[11px] ${isVis ? 't-text-main' : 't-text-muted line-through'}">${escapeLabel(obj.group?obj.group+' / ':'')}${escapeLabel(obj.name||drawingTypes[obj.type])}</div>
           <div class="text-[10px] t-text-muted truncate">${escapeLabel(desc)}</div>
         </div>
       </div>

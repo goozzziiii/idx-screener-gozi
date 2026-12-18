@@ -65,6 +65,13 @@
     else if (document.querySelector('#screener-drawer').classList.contains('hidden')) toggleScreenerDrawer();
     switchScreenerTab('screener');
   });
+  for (const [id,label,fn] of [
+    ['WATCH','Watchlist',()=>{if(sidebar.classList.contains('hidden')) toggleScreenerDrawer();switchScreenerTab('watch');}],
+    ['OBJECTS','Objects',toggleObjectTreeModal],['SCRIPT','Script',openScriptModal],
+    ['BACKTEST','Backtest',()=>openBacktestStudio()],['KEYS','Shortcuts',()=>shortcutHelp()],
+    ['TAB','New tab',()=>newChartTab()],['FIT','Fit',()=>fitChart()],['RESET','Reset',()=>zoomChart(85)],
+    ['FOCUS','Focus',()=>toggleChartFullscreen()]
+  ]) commands.set(id,{id,label,requiresSymbol:false,execute:()=>{dialog.close();fn();}});
   register('HELP', 'Bantuan', false, () => {
     add('h2', 'Perintah terminal');
     add('p', 'Ketik ticker untuk Overview. Contoh: BBCA, IDX:BBCA atau BBCA.JK.');

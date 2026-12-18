@@ -1,6 +1,6 @@
 # GOZI Terminal · Roadmap
 
-Versi aktif **1.2.2 Advanced Workspace**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
+Versi aktif **1.2.3 Charting ergonomics**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -9,6 +9,7 @@ Versi aktif **1.2.2 Advanced Workspace**. [Checkpoint dan hasil tes](PROJECT_STA
 | 1.2 | Graphite, navigasi, panel persisten, konsistensi harga, regresi | Selesai |
 | 1.2.1 | Rail kanan, toolbar objek, favorit, rentang tanggal | Selesai |
 | 1.2.2 | Advanced Workspace | Implementasi dan regresi lokal |
+| 1.2.3 | Charting ergonomics | Implementasi dan regresi lokal |
 | 1.3 | Market Data Engine | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |

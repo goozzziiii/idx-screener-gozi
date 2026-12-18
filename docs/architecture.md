@@ -1,4 +1,8 @@
-# Arsitektur GOZI Terminal 1.2.2
+# Arsitektur GOZI Terminal 1.2.3
+
+## 1.2.3 — Charting ergonomics
+
+studio.js mengatur draf nama, grup, template dan daftar layer dari katalog. saveDrawingsList tetap menjadi batas transaksi. drawings.js menyusun batch SVG per layer. keys.js menangani pintasan Alt dan konflik, sementara listener lama menangani Escape, pencarian, undo dan redo.
 
 ## 1.2.2 — Advanced Workspace
 

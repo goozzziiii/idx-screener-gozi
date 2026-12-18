@@ -77,7 +77,7 @@ function renderSymbolSearchList() {
   else if (symSearchCat === 'PATTERN') items = items.filter(s => Boolean(s.pattern_name));
 
   if (q) {
-    items = items.filter(s => s.ticker.includes(q));
+    items = items.filter(s => s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q));
     items.sort((a, b) => {
       const aStarts = a.ticker.startsWith(q) ? 0 : 1, bStarts = b.ticker.startsWith(q) ? 0 : 1;
       if (aStarts !== bStarts) return aStarts - bStarts;

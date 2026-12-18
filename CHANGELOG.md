@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.2.3 — Charting ergonomics
+
+Menu ⋯ pada drawing menyimpan template gaya dan default per alat. Object Manager mencari nama dan grup. Indicators → Manage mengatur urutan dan menyimpan konfigurasi. Tekan ? untuk referensi dan pengaturan tombol Alt. HELP menampilkan perintah baru.
+
 ## 1.2.2 — Advanced Workspace
 
 Header memakai tab chart. Gunakan + untuk menambah, klik kanan atau ⋯ untuk rename, duplicate, urutkan dan tutup. Panah kiri dan kanan berpindah tab. Menu layout menyimpan preset, split dan dimensi. Watchlist mendukung beberapa daftar dan drag dalam Watchlist order.
