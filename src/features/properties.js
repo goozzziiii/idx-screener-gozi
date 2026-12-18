@@ -7,13 +7,61 @@ function openUniversalDrawingModal() {
   const list = loadDrawingsList();
   const obj = list.find(o=>o.id===selectedDrawId);
   if (!obj || obj.locked) return;
+  const chartKey = getDrawStorageKey();
+  const bars = currentChartData.candles;
+  const precision = +chartStyle.precision;
+  const price = {min:10**-precision,step:10**-precision};
+  const rr = obj.type==='rr';
+  obj.opacity ??= 100;
+  obj.showLabel ??= true;
   const schema = [['color','Color','color'],['width','Width','number',{min:0.5,max:8,step:0.5}],
-    ['dash','Line',strokeStyles]];
+    ['dash','Line',strokeStyles],['opacity','Opacity %','number',{min:1,max:100}]];
   if (obj.type==='text') schema.push(['text','Text','text',{required:true}]);
-  editor('universal-drawing-modal',drawingTypes[obj.type],{
-    Style:body=>fields(body,obj,schema)
-  },()=>{
+  if (['trendline','extline','rect','fib'].includes(obj.type)) {
+    obj.extendLeft ??= obj.type==='extline' && resolveIndex(obj.p2)<resolveIndex(obj.p1);
+    obj.extendRight ??= obj.type==='extline' && !obj.extendLeft;
+    schema.push(['extendLeft','Extend left'],['extendRight','Extend right']);
+  }
+  schema.push(['label','Label','text',{maxLength:100}],['showLabel','Show label']);
+  const anchors = [obj.p1,obj.p2].filter(Boolean);
+  const tabs = {
+    Style:body=>fields(body,obj,schema),
+    Coordinates(body) {
+      anchors.forEach((p,i)=>{
+        const controls=[];
+        if (obj.type!=='hline') {
+          if (p.time) controls.push(['time','Date '+(i+1),'date',{required:true}]);
+          else controls.push(['logical','Bar index '+(i+1),'number',{step:1}]);
+        }
+        if (!rr && obj.type!=='vline') controls.push(['price','Price '+(i+1),'number',price]);
+        fields(body,p,controls,key=>{
+          if (key==='time') p.logical=resolveIndex(p);
+          if (key==='logical') p.time=bars[p.logical]?.time;
+        });
+      });
+      if (rr) fields(body,obj,['entryPrice','tpPrice','slPrice'].map(k=>[k,k,'number',price]));
+    },
+    Visibility(body) {
+      fields(body,obj,[['hidden','Hide object']]);
+      fields(body,obj.frames,frames.map(tf=>[tf,tf.toUpperCase()]));
+    }
+  };
+  const ui=editor('universal-drawing-modal',drawingTypes[obj.type],tabs,()=>{
+    function invalid(msg) {ui.error.textContent=msg;return false;}
+    if (chartKey!==getDrawStorageKey()) return invalid('Symbol changed. Reopen properties.');
+    if (!frames.some(tf=>obj.frames[tf])) return invalid('Choose a timeframe or use Hide object.');
+    if (obj.type!=='hline' && anchors.some(p=>p.time && resolveIndex(p)==null))
+      return invalid('Date is outside loaded history.');
+    if (obj.type!=='hline' && frames.some(tf=>tf!==activeChartTF && obj.frames[tf]) && anchors.some(p=>!p.time))
+      return invalid('Select a dated bar for each anchor before sharing.');
+    if (rr) {
+      if (!(obj.slPrice<obj.entryPrice && obj.entryPrice<obj.tpPrice && resolveIndex(obj.p1)<resolveIndex(obj.p2)))
+        return invalid('Require SL < entry < TP and increasing dates.');
+      obj.p1.price=obj.entryPrice;
+      obj.p2.price=obj.tpPrice;
+    }
     saveDrawingsList(list,true);
-    selectDrawing(obj.id);
+    if (obj.hidden || !obj.frames[activeChartTF]) deselectDrawing();
+    else selectDrawing(obj.id);
   });
 }

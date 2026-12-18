@@ -233,7 +233,7 @@ function renderDrawings() {
   }
 
   list.forEach(item => {
-    if (item.hidden) return;
+    if (item.hidden || (item.frames && !item.frames[activeChartTF])) return;
     const isSel = item.id === selectedDrawId, col = item.color || '#fb8b1e', sw = item.width || 1.5, dashAttr = item.dash ? `stroke-dasharray="${item.dash}"` : '';
     const px1 = chartCoordToPixel(item.p1); if (!px1) return;
 
@@ -249,7 +249,7 @@ function renderDrawings() {
         <g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">
           <rect x="${xLeft}" y="${yTp}" width="${boxW}" height="${tpH}" fill="rgba(74, 246, 195, 0.16)" stroke="#4af6c3" stroke-width="1"/>
           <rect x="${xLeft}" y="${yEntry}" width="${boxW}" height="${slH}" fill="rgba(255, 67, 61, 0.16)" stroke="#ff433d" stroke-width="1"/>
-          <line x1="${xLeft}" y1="${yEntry}" x2="${xRight}" y2="${yEntry}" stroke="#f0f4f8" stroke-width="1.5"/>
+          <line x1="${xLeft}" y1="${yEntry}" x2="${xRight}" y2="${yEntry}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/>
           <rect x="${xLeft}" y="${Math.max(4, yTp - 17)}" width="${Math.max(boxW, 200)}" height="16" rx="2" fill="#062b21" stroke="#4af6c3" stroke-width="0.8"/>
           <text x="${xLeft + 5}" y="${Math.max(15, yTp - 5)}" fill="#4af6c3" font-size="9.5" font-weight="700">TP: ${fmtIDXPrice(item.tpPrice)} (+${((rewardPerShare/item.entryPrice)*100).toFixed(1)}% | +${formatRupiahCompact(rewardPerShare * shares)})</text>
           <rect x="${xLeft}" y="${yEntry - 8}" width="${Math.max(boxW, 185)}" height="16" rx="2" fill="#10141c" stroke="#94a3b8" stroke-width="0.8"/>
@@ -268,26 +268,47 @@ function renderDrawings() {
     } else if (item.type === 'vline') {
       svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:ew-resize;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p1')"><line x1="${px1.x}" y1="0" x2="${px1.x}" y2="${h}" stroke="transparent" stroke-width="12"/><line x1="${px1.x}" y1="0" x2="${px1.x}" y2="${h}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
     } else if (item.type === 'text') {
-      svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${px1.x - 4}" y="${px1.y - 14}" width="${item.text.length * 7.2 + 12}" height="20" rx="2" fill="#090b0f" stroke="${isSel ? '#fff' : col}"/><text x="${px1.x + 2}" y="${px1.y}" fill="${col}" font-size="11" font-weight="bold">${escapeLabel(item.text)}</text></g>`;
+      svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${px1.x - 4}" y="${px1.y - 14}" width="${item.text.length * 7.2 + 12}" height="20" rx="2" fill="#090b0f" stroke="${isSel ? '#fff' : col}" stroke-width="${sw}" ${dashAttr}/><text x="${px1.x + 2}" y="${px1.y}" fill="${col}" font-size="11" font-weight="bold">${escapeLabel(item.text)}</text></g>`;
     } else if (item.p2) {
       const px2 = chartCoordToPixel(item.p2); if (!px2) return;
-      if (item.type === 'trendline') {
-        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><line x1="${px1.x}" y1="${px1.y}" x2="${px2.x}" y2="${px2.y}" stroke="transparent" stroke-width="14"/><line x1="${px1.x}" y1="${px1.y}" x2="${px2.x}" y2="${px2.y}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
-      } else if (item.type === 'extline') {
-        const dx = px2.x - px1.x, dy = px2.y - px1.y, endX = dx >= 0 ? w : 0, endY = dx !== 0 ? px1.y + (dy / dx) * (endX - px1.x) : px2.y;
-        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><line x1="${px1.x}" y1="${px1.y}" x2="${endX}" y2="${endY}" stroke="transparent" stroke-width="14"/><line x1="${px1.x}" y1="${px1.y}" x2="${endX}" y2="${endY}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
+      if (['trendline','extline'].includes(item.type)) {
+        const [a,b] = lineEnds(px1,px2,w,item.extendLeft ?? (item.type==='extline' && px2.x<px1.x),
+          item.extendRight ?? (item.type==='extline' && px2.x>=px1.x));
+        const coords = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`;
+        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">
+          <line ${coords} stroke="transparent" stroke-width="14"/>
+          <line ${coords} stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
       } else if (item.type === 'rect') {
-        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${Math.min(px1.x, px2.x)}" y="${Math.min(px1.y, px2.y)}" width="${Math.abs(px2.x - px1.x)}" height="${Math.abs(px2.y - px1.y)}" fill="${col}22" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
+        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${item.extendLeft?0:Math.min(px1.x, px2.x)}" y="${Math.min(px1.y, px2.y)}" width="${(item.extendRight?w:Math.max(px1.x,px2.x))-(item.extendLeft?0:Math.min(px1.x,px2.x))}" height="${Math.abs(px2.y - px1.y)}" fill="${col}22" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
       } else if (item.type === 'fib') {
-        const diff = item.p2.price - item.p1.price, xMin = Math.min(px1.x, px2.x), xMax = Math.max(px1.x, px2.x, xMin + 120);
+        const diff = item.p2.price - item.p1.price, xMin = item.extendLeft ? 0 : Math.min(px1.x, px2.x), xMax = item.extendRight ? w : Math.max(px1.x, px2.x);
         let fg = `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">`;
         (Array.isArray(item.levels) && item.levels.length ? item.levels : DEFAULT_FIB_LEVELS).forEach(lvl => {
           const fp = snapToIDXTick(fibPrice(item.p1.price, item.p2.price, lvl)), fy = candleSeries.priceToCoordinate(fp);
-          if (fy !== null) fg += `<line x1="${xMin}" y1="${fy}" x2="${xMax}" y2="${fy}" stroke="${col}" stroke-width="${lvl === 0.618 || lvl === 0.5 ? sw + 0.5 : 1}" ${dashAttr}/><text x="${xMin + 4}" y="${fy - 2}" fill="${col}" font-size="9.5" font-weight="bold">${lvl} (${fmtIDXPrice(fp)})</text>`;
+          if (fy !== null) fg += `<line x1="${xMin}" y1="${fy}" x2="${xMax}" y2="${fy}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/><text x="${xMin + 4}" y="${fy - 2}" fill="${col}" font-size="9.5" font-weight="bold">${lvl} (${fmtIDXPrice(fp)})</text>`;
         });
         svgCanvas.innerHTML += fg + `</g>`;
       }
       if (isSel && !item.locked) svgCanvas.innerHTML += `<circle cx="${px1.x}" cy="${px1.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p1')"/><circle cx="${px2.x}" cy="${px2.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p2')"/>`;
     }
   });
+  const objects = new Map(list.map(obj=>[obj.id,obj]));
+  for (const group of svgCanvas.querySelectorAll('[data-object]')) {
+    const obj = objects.get(group.dataset.object);
+    group.style.opacity = (obj.opacity ?? 100)/100;
+    if (obj.locked) group.style.cursor = 'default';
+    if (obj.showLabel===false && ['hline','rr'].includes(obj.type)) {
+      group.querySelectorAll('text,rect[rx]').forEach(n=>n.remove());
+    }
+    if (obj.showLabel!==false && obj.label) {
+      const pt=chartCoordToPixel(obj.p1);
+      const text=document.createElementNS(svgCanvas.namespaceURI,'text');
+      text.setAttribute('x',pt.x+6);
+      text.setAttribute('y',pt.y-10);
+      text.setAttribute('fill',obj.color);
+      text.setAttribute('font-size',12);
+      text.textContent=obj.label;
+      group.append(text);
+    }
+  }
 }

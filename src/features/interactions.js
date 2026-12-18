@@ -5,7 +5,7 @@ function pixelToChartCoord(x, y, applyTickSnap = false) {
   if (logical === null || rawPrice === null) return null;
   const exactLogical = Math.round(logical);
   const barIdx = Math.round(logical);
-  let finalPrice = Math.round(rawPrice);
+  let finalPrice = Number(rawPrice.toFixed(+chartStyle.precision));
   if (isMagnetOn && barIdx >= 0 && barIdx < currentChartData.candles.length) {
     const c = currentChartData.candles[barIdx];
     finalPrice = Math.round([c.open, c.high, c.low, c.close].reduce((p, cur) => Math.abs(cur - rawPrice) < Math.abs(p - rawPrice) ? cur : p));
@@ -16,8 +16,7 @@ function pixelToChartCoord(x, y, applyTickSnap = false) {
 
 function chartCoordToPixel(pt) {
   if (!currentChartData?.candles?.length || !pt || !mainChart || !candleSeries) return null;
-  let targetLogical = pt.logical;
-  if (pt.time) { const idx = currentChartData.candles.findIndex(c => c.time === pt.time); if (idx !== -1) targetLogical = idx; }
+  const targetLogical = resolveIndex(pt);
   if (targetLogical === undefined || targetLogical === null) return null;
   const x = mainChart.timeScale().logicalToCoordinate(targetLogical);
   const y = candleSeries.priceToCoordinate(pt.price);
@@ -70,8 +69,12 @@ svgCanvas.addEventListener('contextmenu',e=>{
 });
 function resolveIndex(point) {
   const bars = currentChartData.candles;
-  const index = point.time ? bars.findIndex(c=>c.time===point.time) : -1;
-  return index < 0 ? point.logical : index;
+  if (!point.time) return point.logical;
+  const index = bars.findIndex(c=>c.time>=point.time);
+  if (index < 0 || (index===0 && bars[0].time>point.time && activeChartTF==='1d')) return null;
+  // Weekly/monthly bars are stamped at period end. On a daily chart,
+  // weekend period ends belong to the last preceding session.
+  return activeChartTF==='1d' && bars[index].time!==point.time ? index-1 : index;
 }
 function pointAt(logical,price) {
   const index = Math.round(logical);
