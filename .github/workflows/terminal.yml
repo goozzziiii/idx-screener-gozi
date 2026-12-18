@@ -34,6 +34,7 @@ jobs:
           git diff --exit-code -- vendor
           node tests/registry.cjs
           node tests/fibonacci.cjs
+          node tests/harmonics.cjs
           mkdir site
           cp -r index.html src vendor data *.js site/
       - uses: actions/configure-pages@v5

@@ -35,7 +35,7 @@ function duplicateSelectedDrawing() {
   copy.id = 'obj_'+Date.now();
   copy.locked = false;
   const tick = getIDXTickSize(copy.p1.price);
-  for (const p of [copy.p1,copy.p2].filter(Boolean)) {
+  for (const p of drawingAnchors(copy)) {
     Object.assign(p,pointAt((resolveIndex(p) ?? p.logical)+2,p.price+tick));
   }
   if (obj.type==='rr') for (const key of ['entryPrice','tpPrice','slPrice']) copy[key]+=tick;
@@ -135,7 +135,7 @@ window.addEventListener('pointermove',e=>{
     if (!target) return;
     const delta=Math.round(target.logical-resolveIndex(original.p1));
     const change=target.price-original.p1.price;
-    for (const key of ['p1','p2']) {
+    for (const key of anchorKeys) {
       const anchor=original[key];
       if (anchor) obj[key]=pointAt(resolveIndex(anchor)+delta,anchor.price+change);
     }
@@ -190,6 +190,7 @@ svgCanvas.addEventListener('click', (e) => {
   if (!pt) return;
   if (activeDrawTool === 'measure') { if (!pendingPoint) pendingPoint = pt; else { pendingPoint = null; measurePreview = null; setDrawTool('cursor'); } return; }
   const list = loadDrawingsList(), newId = 'obj_' + Date.now();
+  if (manualPatterns[activeDrawTool]) return addPatternAnchor(pt,list,newId);
   if (activeDrawTool === 'hline' || activeDrawTool === 'vline') { list.push({ id: newId, type: activeDrawTool, p1: pt, color: defaultDrawColor, width: 1.5, dash: '5 3' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); return; }
   if (activeDrawTool === 'text') { const txt = prompt('Catatan analisis:'); if (txt && txt.trim()) { list.push({ id: newId, type: 'text', p1: pt, text: txt.trim(), color: defaultDrawColor, width: 1.5, dash: '' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); } else setDrawTool('cursor'); return; }
   if (!pendingPoint) { pendingPoint = pt; }

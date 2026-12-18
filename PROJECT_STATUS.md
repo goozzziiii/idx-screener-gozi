@@ -4,7 +4,9 @@
 
 Backup `backup/shell-e171c034`. Uji rute pada 1440 dan 390 px, termasuk histori browser, preferensi dan pemulihan chart. [Chart](docs/screenshots/shell/chart.png) · [Market Overview](docs/screenshots/shell/overview-1440.png).
 
-## 1.2.6 — Graphite chart workspace
+Navigasi `a13ec522` berhasil di-deploy melalui [Actions 50327529921](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50327529921). Halaman langsung memakai #/market/overview, #/market/rotation, #/economic-calendar, #/research, #/financials, #/news, #/chart, #/screener, #/backtest dan #/settings. Kalender menampilkan sumber snapshot, termasuk fallback. [Tampilan ponsel](docs/screenshots/shell/overview-390.png).
+
+## Arsip 1.2.6 — Graphite chart workspace
 
 Commit aplikasi [835bbfa7](https://github.com/goozzziiii/idx-screener-gozi/commit/835bbfa7) · [Actions 50320453471](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50320453471) dan [GitHub Pages](https://goozzziiii.github.io/idx-screener-gozi/) berhasil menurut API GitHub untuk SHA yang sama. Permintaan langsung ke domain Pages mendapat HTTP 403 dari cloud. Commit checkpoint hanya mengubah dokumentasi.
 

@@ -56,6 +56,7 @@ async function renderMarketView(root,path) {
   if(path==='market/rotation'){
     const group=choices('Universe',{rrg:'Sectors',rrg_konglo:'Groups',rrg_theme:'Themes'},draw);
     const length=choices('Trail',{5:'5 points',10:'10 points',20:'20 points'},draw);
+    const labels=choices('Labels',{on:'Show labels',off:'Hide labels'},draw);
     const quadrant=choices('Quadrant',{all:'All quadrants',LEADING:'Leading',WEAKENING:'Weakening',LAGGING:'Lagging',IMPROVING:'Improving'},draw);
     const panel=element(root,'article');
     function draw(){
@@ -86,7 +87,7 @@ async function renderMarketView(root,path) {
         svg(g,'title',{},[r.sector,r.rs_ratio,r.rs_momentum].join(' · '));
         svg(g,'polyline',{points:points.join(' '),fill:'none',stroke:fill,'stroke-width':1.6});
         svg(g,'circle',{cx:x,cy:y,r:5,fill});
-        svg(g,'text',{x:x+7,y:y-5,fill:'currentColor'},r.sector);
+        if(labels.value==='on') svg(g,'text',{x:x+7,y:y-5,fill:'currentColor'},r.sector);
       });
       table(panel,['Basket','Quadrant','RS ratio','RS momentum','Close','Change'],rows.map(r=>[
         td=>action(td,r.sector,()=>select(r)),r.quadrant,number(r.rs_ratio),number(r.rs_momentum),number(r.close),td=>change(td,r.change_pct)]));

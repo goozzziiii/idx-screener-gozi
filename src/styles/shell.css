@@ -11,7 +11,7 @@ body[data-nav=icons]{--nav-width:48px}
 #global-nav a:hover,#global-nav button:hover,#shell-page button:hover,#global-toggle:hover{background:var(--bg-hover);color:var(--accent)}
 #global-nav [aria-current]{background:var(--accent-soft);color:var(--accent)}
 [data-nav=icons] #global-nav :is(span,strong,small){display:none}
-[data-nav=icons] #global-nav .nav-group{font-size:0;min-height:0;height:6px;border-top:var(--hairline)}
+[data-nav=icons] #global-nav div.nav-group{font-size:0;min-height:0;height:6px;border-top:var(--hairline)}
 [data-nav=icons] #global-nav button{transform:rotate(180deg)}
 [data-nav=hidden] #global-nav,#nav-backdrop,#shell-page[hidden],#shell-head[hidden]{display:none}
 body[data-route=chart]:has(.chart-full){padding:0}
@@ -57,4 +57,9 @@ body[data-route=chart]:has(.chart-full) :is(#global-nav,#nav-backdrop){display:n
   #shell-page{padding:10px}
   #global-nav a{min-height:40px}
   #shell-page h2{font-size:18px}
+}
+#global-nav a.nav-group svg{order:1;width:12px}
+[data-nav=icons] #global-nav a.nav-group svg{width:16px}
+@media(min-width:768px) and (max-width:1050px){
+  [data-nav=expanded] #terminal-workspace #chart-section:not(.hidden)~#screener-drawer{max-width:calc(100vw - 570px)}
 }

@@ -85,3 +85,11 @@ Untuk rollback gunakan git revert dari commit terbaru ke terlama sesuai kebutuha
 After chart bootstrap, `src/app/shell.js` maps URL fragments to the persistent Chart and Backtest roots or a disposable main region. Global links use native history. Chart shortcuts use the same dispatcher synchronously for Quick → Full handoff. On leaving Chart, preserve its logical range. Screener temporarily moves the original drawer to a DOM marker and restores its tab on exit. Research pages share the existing dialog renderer and discard stale news responses. Global sidebar preferences are independent for desktop and mobile. The right rail remains contextual.
 
 `src/app/market-views.js` reads market_macro.json (breadth, macro history, rrg, rrg_konglo, rrg_theme), screener daily snapshots and economic_calendar.json on demand. Rendering uses published values and proxy memberships. SVG scaling only projects the supplied coordinates. Calendar source metadata stays visible, including fallback snapshots. There is no runtime dependency on gozi-lab.
+
+### v1.2.6 · Manual multi-anchor drawings
+
+`src/core/geometry.js` owns the ordered p1–p5 keys and absolute price-leg ratios. A zero denominator produces null and is displayed as —. Direction describes only the final CD leg. A descending leg is labeled bullish, an ascending leg bearish and a level leg flat. This is a drawing convention, never a recommendation or a validation of the selected template.
+
+`src/features/harmonics.js` collects anchors in memory until the final click. It writes one entry to the existing symbol archive with owner timeframe, visibility and per-point date/logical coordinates. The SVG uses a transparent stroke hit target and individual handles. Shared interactions resolve anchor dates on each timeframe, drag all points, duplicate, and use the existing history stack. Templates persist styling plus pattern-specific guide and visibility options. Named guides are user annotations. They neither move anchors nor classify market data.
+
+Run `node tests/harmonics.cjs` for ratio fixtures and `python tests/patterns.py` for browser interactions. `python tests/shell.py` captures the expanded desktop views and mobile overview in docs/screenshots/shell. Set GOZI_TEST_URL to the local HTTP root including the trailing slash. Browser tests use Playwright and Chromium.

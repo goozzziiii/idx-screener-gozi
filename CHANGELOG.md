@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.2.6 · Drawing manual
+
+Enam kategori drawing bisa dilipat. Pilih XABCD atau ABCD lalu klik tiap anchor secara berurutan. Properties mencakup template manual, rasio, label, koordinat dan visibilitas timeframe. Pintasan kanan membuka pratinjau instrumen. Backtest penuh tersedia dari sidebar global, menu chart dan Quick Tester.
+
 ## 1.2.6 · Global application shell
 
 Sidebar tiga mode, workspace berbasis URL, Market Overview, Sector Rotation, Economic Calendar dan pemulihan chart. Ruang kanan default empat bar. Skala harga menyesuaikan label mulai dari 54 px.

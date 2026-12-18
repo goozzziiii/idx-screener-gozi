@@ -14,13 +14,15 @@ Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJE
 | 1.2.3 | Charting ergonomics | Selesai dan terdeploy |
 | 1.2.4 | Screener & Research | Selesai dan terdeploy |
 | 1.2.5 | Graphite Pro | Selesai dan terdeploy |
-| 1.2.6 | Panel indikator, inspector, Quick Strategy Tester, housing analitik | Selesai dan terdeploy |
+| 1.2.6 | Shell global, Market Overview, Sector Rotation, panel chart, Quick Tester dan harmonik manual | Selesai dan terdeploy |
 | 1.3 | Market Data Engine | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |
 | 1.6 | Market Correlations dan Market Network | Riset direncanakan |
 
 ## Agenda riset, belum diimplementasikan
+
+Drawing tambahan seperti channel paralel, triangle dan Fibonacci extension menunggu prioritas berikutnya. Pertahankan komponen anchor dan histori bersama. Deteksi harmonik baru masuk agenda riset 1.4 dan screening pola di 1.5. Alat manual 1.2.6 tidak menambahkan detektor.
 
 **v1.4 · Indikator lanjutan.** Evaluasi SuperTrend, TTM Squeeze, kekuatan relatif terhadap IHSG dan profil volume. Definisikan sumber, periode pemanasan, parameter, kebutuhan granularitas volume dan perlakuan suspensi. Validasi terhadap fixture independen pada timeframe yang didukung dan uji agar replay tidak membaca masa depan. Jangan menyimpulkan distribusi volume intraday dari OHLC harian.
 

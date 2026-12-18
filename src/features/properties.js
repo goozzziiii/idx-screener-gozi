@@ -1,4 +1,5 @@
 const drawingTypes = {
+  xabcd:'XABCD', abcd:'ABCD',
   trendline:'Trend line', extline:'Ray', rect:'Rectangle', hline:'Horizontal line',
   vline:'Vertical line', text:'Text', rr:'Long position', fib:'Fibonacci retracement'
 };
@@ -16,6 +17,9 @@ function openUniversalDrawingModal(initial) {
   obj.showLabel ??= true;
   const schema = [['color','Color','color'],['width','Width','number',{min:0.5,max:8,step:0.5}],
     ['dash','Line',strokeStyles],['opacity','Opacity %','number',{min:1,max:100}]];
+  if(manualPatterns[obj.type]) {
+    schema.push(['pattern','Manual template',manualPatterns[obj.type].templates],['showRatios','Show ratios']);
+  }
   if (obj.type==='text') schema.push(['text','Text','text',{required:true}]);
   if (['trendline','extline','rect','fib'].includes(obj.type)) {
     obj.extendLeft ??= obj.type==='extline' && resolveIndex(obj.p2)<resolveIndex(obj.p1);
@@ -23,7 +27,7 @@ function openUniversalDrawingModal(initial) {
     schema.push(['extendLeft','Extend left'],['extendRight','Extend right']);
   }
   schema.push(['label','Label','text',{maxLength:100}],['showLabel','Show label']);
-  const anchors = [obj.p1,obj.p2].filter(Boolean);
+  const anchors = drawingAnchors(obj);
   const tabs = {
     Style:body=>fields(body,obj,schema),
     Coordinates(body) {

@@ -15,7 +15,15 @@ with sync_playwright() as pw:
         page.click('#global-toggle')
         page.wait_for_timeout(450)
         if width>768:
+            page.mouse.move(0,0)
             page.screenshot(path='docs/screenshots/shell/chart.png')
+            page.click('#rail-switch')
+            assert page.is_visible('#global-nav') and not page.is_visible('#workspace-rail')
+            page.click('#rail-switch')
+            page.evaluate('toggleChartFullscreen()')
+            assert not page.is_visible('#global-nav')
+            page.evaluate('toggleChartFullscreen()')
+            assert page.is_visible('#global-nav')
             page.click('#global-nav button')
             page.reload()
             page.wait_for_selector('body[data-nav=icons]')
@@ -32,6 +40,10 @@ with sync_playwright() as pw:
             page.wait_for_selector(selector,timeout=8000)
             assert page.is_visible('#terminal-top-header')==(route=='chart')
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            if route=='market/rotation':
+                page.select_option('[aria-label=Universe]',value='rrg_theme')
+                page.locator('.market-table button').first.click()
+                assert 'Select a basket' not in page.inner_text('#shell-page article p')
             if route=='market/overview':
                 page.mouse.move(0,0)
                 page.screenshot(path=f'docs/screenshots/shell/overview-{width}.png')

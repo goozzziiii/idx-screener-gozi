@@ -30,6 +30,13 @@ function iconAction(parent,key,label,run) {
   return button;
 }
 
+for(const [key,path] of Object.entries({xabcd:'M2 17L6 4l6 13 5-10 5 13M2 17h10l10 3M6 4l11 3',abcd:'M3 17L8 4l7 16 6-13M3 17l12 3M8 4l13 3'})){
+  proPaths[key]=path;
+  const button=iconAction(document.getElementById('left-drawing-bar'),key,drawingTypes[key],()=>setDrawTool(key));
+  button.id='tool-'+key;
+  button.className='tool-btn';
+}
+
 const rail = document.getElementById('workspace-rail');
 const railToggle = document.getElementById('rail-toggle');
 function mobileRail(open) {
@@ -46,10 +53,10 @@ function toggleRailPanel(tab) {
   switchScreenerTab(tab);
 }
 const railItems = [
-  ['watch','Watchlist'], ['all','Symbols'], ['screener','Screener'],
-  ['DES','Overview'], ['FA','Financials'], ['NEWS','News'],
+  ['watch','Watchlist'], ['all','Symbols'], ['screener','Screener panel'],
+  ['DES','Instrument overview'], ['FA','Financials preview'], ['NEWS','News preview'],
   ['objects','Object manager',toggleObjectTreeModal],
-  ['script','Script',openScriptModal], ['backtest','Backtest',()=>openBacktestStudio()]
+  ['script','Script',openScriptModal]
 ];
 for (const [key,title,run] of railItems) {
   const research = document.querySelector(`#more-menu [data-research="${key}"]`);
@@ -110,7 +117,7 @@ function positionDrawingBar(obj) {
   const plot = svgCanvas.getBoundingClientRect();
   const height = drawingBar.offsetHeight;
   const width = drawingBar.offsetWidth;
-  const points = [obj.p1,obj.p2].filter(Boolean);
+  const points = drawingAnchors(obj);
   if (obj.type==='rr') points.push({...obj.p2,price:obj.slPrice});
   const anchors = points.map(chartCoordToPixel).filter(Boolean);
   const clamp = (value,max) => Math.max(4,Math.min(value,max-4));

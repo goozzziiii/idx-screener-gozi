@@ -1,11 +1,17 @@
 // Templates store styling only. Geometry and ownership stay on the selected object.
 function styleOf(obj) {
   const {color,width,dash,opacity=100}=obj;
-  return {color,width,dash,opacity};
+  const style={color,width,dash,opacity};
+  if(manualPatterns[obj.type]) style[obj.type]={pattern:obj.pattern,showRatios:obj.showRatios,showLabel:obj.showLabel};
+  return style;
+}
+function applyDrawingStyle(obj,style){
+  const {xabcd,abcd,...base}=style;
+  Object.assign(obj,base,manualPatterns[obj.type]?style[obj.type]:null);
 }
 function createDrawing(list) {
   const obj=list.at(-1);
-  Object.assign(obj,preferences.read('drawDefault2_'+obj.type)||{});
+  applyDrawingStyle(obj,preferences.read('drawDefault2_'+obj.type)||{});
   saveDrawingsList(list,true);
 }
 function editObject(id) {
@@ -38,7 +44,7 @@ function drawingStyles() {
     saved.forEach(({name,style},i)=>{
       const row=element(body,'div');row.className='mini-row';
       action(row,name,()=>{
-        Object.assign(obj,style);
+        applyDrawingStyle(obj,style);
         saveDrawingsList(list,true);
         selectDrawing(obj.id);
         dialog.remove();
@@ -48,17 +54,33 @@ function drawingStyles() {
   }});
 }
 function arrangeTools() {
+  const folded=new Set(preferences.read('toolGroups')||[]);
+  const end=document.createComment('tool groups');
+  document.getElementById('tool-trendline').before(end);
   for(const [label,keys] of Object.entries({
-    Lines:['trendline','extline','hline','vline'],
-    Analysis:['rect','fib','rr'],Notes:['text']
+    Lines:['trendline','extline','hline','vline'],Fibonacci:['fib'],
+    'Patterns & Harmonics':['xabcd','abcd'],Geometry:['rect'],
+    Measurement:['measure','rr'],Annotations:['text']
   })) {
-    const first=document.getElementById('tool-'+keys[0]);
     const group=document.createElement('div');
     group.className='tool-section';
     group.setAttribute('role','group');
     group.ariaLabel=label;
-    first.before(group);
+    end.before(group);
+    const toggle=action(group,'',()=>{
+      if(folded.has(label)) folded.delete(label);
+      else folded.add(label);
+      preferences.write('toolGroups',[...folded]);
+      sync();
+    });
+    toggle.title=toggle.ariaLabel=label;
     for(const key of keys) group.append(document.getElementById('tool-'+key));
+    function sync(){
+      toggle.setAttribute('aria-expanded',!folded.has(label));
+      const short={Lines:'Line',Fibonacci:'Fib','Patterns & Harmonics':'Harm',Geometry:'Geo',Measurement:'Meas',Annotations:'Text'};
+      toggle.textContent=short[label]+(folded.has(label)?' ›':' ⌄');
+    }
+    sync();
   }
 }
 arrangeTools();

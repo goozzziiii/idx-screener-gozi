@@ -61,7 +61,10 @@ function initShell() {
     links.set(path,a);
   }
   for(const [group,items] of Object.entries(groups)){
-    if(group==='RESEARCH') link('research',group);
+    if(group==='RESEARCH') {
+      link('research',group,'launch');
+      links.get('research').className='nav-group';
+    }
     else element(nav,'div',group).className='nav-group';
     for(const item of items) link(...item);
   }
@@ -79,7 +82,11 @@ function initShell() {
     const requested=location.hash.replace(/^#\/?/,'');
     const path=links.has(requested)?requested:'chart';
     if(route===path) return;
-    if(route==='chart') range=mainChart.timeScale().getVisibleLogicalRange();
+    if(route==='chart') {
+      range=mainChart.timeScale().getVisibleLogicalRange();
+      menu.hidden=true;
+      mobileRail(false);
+    }
     restoreDrawer?.();restoreDrawer=null;
     route=body.dataset.route=path;
     for(const [key,a] of links) {
@@ -93,6 +100,7 @@ function initShell() {
     page.hidden=path==='chart'||path==='backtest';
     page.replaceChildren();page.scrollTop=0;
     if(path==='chart'){
+      if(phone.matches && deskNode('chart-section').classList.contains('hidden')) mobileSwitchView('chart');
       resizeWorkspace();
       if(range) mainChart.timeScale().setVisibleLogicalRange(range);
     } else if(path==='backtest') openBacktestStudio(run,true);

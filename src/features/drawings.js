@@ -235,7 +235,7 @@ function renderDrawings() {
   }
 
   list.forEach(item => {
-    if (item.hidden || (item.frames && !item.frames[activeChartTF])) return;
+    if (manualPatterns[item.type] || item.hidden || (item.frames && !item.frames[activeChartTF])) return;
     const isSel = item.id === selectedDrawId, col = item.color || '#fb8b1e', sw = item.width || 1.5, dashAttr = item.dash ? `stroke-dasharray="${item.dash}"` : '';
     const px1 = item.type==='hline'
       ? {x:8,y:candleSeries.priceToCoordinate(item.p1.price)}
@@ -292,6 +292,12 @@ function renderDrawings() {
       if (isSel && !item.locked) svgCanvas.innerHTML += `<circle cx="${px1.x}" cy="${px1.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p1')"/><circle cx="${px2.x}" cy="${px2.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p2')"/>`;
     }
   });
+  for(const item of list) {
+    if(manualPatterns[item.type] && !item.hidden && (!item.frames||item.frames[activeChartTF]))
+      paintPattern(item,drawingAnchors(item));
+  }
+  if(manualPatterns[activeDrawTool] && Array.isArray(pendingPoint))
+    paintPattern({type:activeDrawTool,color:defaultDrawColor},pendingPoint,true);
   const objects = new Map(list.map(obj=>[obj.id,obj]));
   positionDrawingBar(objects.get(selectedDrawId));
   for (const group of svgCanvas.querySelectorAll('[data-object]')) {

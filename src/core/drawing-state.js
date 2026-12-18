@@ -14,7 +14,7 @@ function drawingArchive() {
     for (const obj of legacy) {
       obj.owner=tf;
       obj.frames={[tf]:true};
-      for (const p of [obj.p1,obj.p2].filter(Boolean)) {
+      for (const p of drawingAnchors(obj)) {
         p.time ??= fullTickerJson?.[tf]?.candles[Math.round(p.logical)]?.time;
       }
     }
@@ -160,7 +160,7 @@ function setDrawTool(t) {
   if (t === 'cursor') { svg.style.pointerEvents = 'none'; svg.style.cursor = 'default'; hint.classList.add('hidden'); }
   else {
     svg.style.pointerEvents = 'auto'; svg.style.cursor = 'crosshair'; hint.classList.remove('hidden');
-    document.getElementById('draw-hint-text').textContent = t === 'measure' ? 'Penggaris Ukur: Klik titik awal, lalu arahkan ke tujuan.' : 'Klik pada area chart (tahan Shift pada garis untuk horizontal)...';
+    document.getElementById('draw-hint-text').textContent = manualPatterns[t] ? manualPatterns[t].labels+' · Place '+manualPatterns[t].labels[0] : t === 'measure' ? 'Penggaris Ukur: Klik titik awal, lalu arahkan ke tujuan.' : 'Klik pada area chart (tahan Shift pada garis untuk horizontal)...';
   }
   renderDrawings();
 }

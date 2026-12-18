@@ -238,7 +238,7 @@ function switchScreenerTab(tab) {
   if(tab==='watch') document.getElementById('all-sort').value='CUSTOM';
   document.getElementById('watch-only').setAttribute('aria-pressed',String(tab==='watch'));
   syncRail();
-  preferences.write('sidebarTab',tab);
+  if(window.goziShell?.route!=='screener') preferences.write('sidebarTab',tab);
   document.getElementById('tab-all').className = tab !== 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
   document.getElementById('tab-screener').className = tab === 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
   document.getElementById('panel-all-search').classList.toggle('hidden', tab === 'screener');

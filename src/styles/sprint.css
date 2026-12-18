@@ -109,3 +109,6 @@ body[data-density=Comfortable] :is(.gozi-editor,.mini-row) button {min-height:34
 #table-header-row button {padding-inline:5px}
 #stock-list .stock-row>div {text-overflow:ellipsis}
 #stock-list .stock-row>div:not(:has(button)):not(.stock-signals) {display:block;align-self:center;white-space:nowrap}
+.tool-section>button[aria-expanded]{height:15px;line-height:11px;color:var(--text-muted);font-size:9px;min-width:30px}
+.tool-section>button[aria-expanded]:hover{background:var(--bg-hover);color:var(--accent)}
+.tool-section>button[aria-expanded=false]~button{display:none}
