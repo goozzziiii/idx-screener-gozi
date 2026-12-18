@@ -20,7 +20,7 @@
   function researchViews(target,valid) {
     const append=(tag,text,parent=target)=>add(tag,text,parent);
     function summary(row,financials) {
-      append('small','Yahoo Finance · '+dailyStatus(row));
+      append('small',dailySource()+' · '+dailyStatus(row));
       append('p',[row.sector,row.industry].filter(Boolean).join(' · ')||'Profil industri belum tersedia');
       if(financials) {
         for(const [heading,metrics] of groups) {
@@ -36,7 +36,7 @@
         market.getProfile(row.ticker).then(profile=>{
           if(!provenance.isConnected) return;
           provenance.textContent=profile?
-            'Yahoo Finance · Profile snapshot '+(profile.updated_at||'unknown')+
+            dailySource()+' · Profile snapshot '+(profile.updated_at||'unknown')+
             ' · Reporting period and publication date unavailable. Ratios are not historical filings.':
             'Profile metadata unavailable. Missing values are shown as —.';
         });
@@ -153,7 +153,7 @@
         if (state.ticker !== symbol || !state.data) return add('p', 'Grafik tidak tersedia untuk ' + symbol);
       }
       add('h2', [symbol, row.company_name].filter(Boolean).join(' · '));
-      add('small', 'Snapshot harian · ' + (row.last_date || 'tanggal tidak tersedia') + ' · Yahoo Finance / GOZI');
+      add('small', 'Snapshot harian · ' + (row.last_date || 'tanggal tidak tersedia') + ' · '+dailySource()+' / GOZI');
     }
     for (const button of nav.children) button.setAttribute('aria-current', String(button.textContent === command.label));
     command.execute(row);

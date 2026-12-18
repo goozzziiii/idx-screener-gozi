@@ -1,5 +1,10 @@
 # GOZI Terminal · Checkpoint v1.3 Market Data Engine
 
+## v1.3.3 · Checkpoint lokal
+
+[Impor CSV dan server loopback](PERSONAL.md) tersedia untuk ekspor pribadi berizin. Regresi offline dan browser memakai fixture. Belum ada impor riil atau izin otomatisasi Yahoo. Repo dan Pages tetap publik sesuai keputusan pemilik. Data pribadi harus tetap di luar Git. Verifikasi ekspor nyata berikutnya sebelum melanjutkan ke v1.4.
+
+## Status pipeline publik
 **Status parsial.** Pipeline dan tampilan data terintegrasi. Pengambilan langsung terverifikasi untuk observasi bulanan BLS. Pembaruan OHLCV Yahoo tidak dijalankan sesuai keputusan pemilik. Jadwal rilis resmi dan aksi korporasi belum tersedia. Tanpa izin dan daftar sesi terverifikasi, workflow mempertahankan arsip IDX.
 
 ## Riwayat milestone

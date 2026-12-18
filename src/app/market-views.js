@@ -11,7 +11,7 @@ async function renderMarketView(root,path) {
   if(!root.isConnected) return;
   root.replaceChildren();
   if(!data && !coverage && !monthly) return element(root,'p','Snapshot unavailable');
-  element(root,'small',[data?.source||(!calendar&&!dividends?'Yahoo Finance · Archive':''),
+  element(root,'small',[data?.source||(!calendar&&!dividends?dailySource()+' · Archive':''),
     data?.last_updated && 'File timestamp '+data.last_updated].filter(Boolean).join(' · '));
   const number=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):'—';
   function change(node,v){

@@ -16,3 +16,7 @@ Classification covers this public site. An endpoint or library license alone doe
 |[CNBC Indonesia](https://www.cnbcindonesia.com/market/rss), [Kontan](https://investasi.kontan.co.id/rss), [Bisnis](https://market.bisnis.com/rss), [IDX Channel](https://www.idxchannel.com/rss)|Pending verification. Publisher RSS, recent items only.|Continuous, public URLs, credentials, fees and quotas unverified.|No new collection until syndication rights confirmed. Low parsing complexity, duplicate URLs and missing timestamps. Existing attribution retained.|
 
 [BLS public API v1](https://www.bls.gov/developers/api_signature.htm) · Approved for agency-produced public statistics with attribution. No registration or fee for v1. Unregistered service limit 25 queries per day, up to ten years per request. GOZI uses four single-series GET requests per run, default recent history only. Two scheduled runs consume eight requests per day. Availability is independent of the subscription calendar. No paid fallback. See [BLS public domain policy](https://www.bls.gov/bls/linksite.htm).
+
+## Personal mode v1.3.3
+
+[Local CSV](PERSONAL.md) accepts owner-authorized exports for private analysis. Verify storage and processing rights per export. Public redistribution rights are unnecessary for local-only use. No provider automation is enabled. No personal data enters the public pipeline.

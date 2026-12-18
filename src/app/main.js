@@ -22,7 +22,7 @@ async function bootstrapTerminal() {
     screenerData = data;
     const stamp=document.getElementById('last-updated');
     stamp.textContent=market.getSnapshot('IHSG')?.last_date||'—';
-    stamp.title='Yahoo Finance · File timestamp '+(data.last_updated||'unknown');
+    stamp.title=dailySource()+' · File timestamp '+(data.last_updated||'unknown');
     const mb = data['1d']?.market_breadth || {};
     document.getElementById('brd-ihsg').textContent = mb.ihsg_close ? `${fmtIDXPrice(mb.ihsg_close)} (${mb.ihsg_chg > 0 ? '+' : ''}${mb.ihsg_chg}%)` : '-';
     const fields={up:'up',down:'down',flat:'flat',ma20:'above_ma20_pct',ma50:'above_ma50_pct','bear-crt':'bear_crt_count'};

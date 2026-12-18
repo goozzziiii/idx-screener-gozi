@@ -18,6 +18,10 @@ function updateTab(ticker,tf) {
 }
 async function restoreTab() {
   const tab=activeTab();
+  if (screenerData?.metadata?.scope === 'personal' && !market.getSnapshot(tab.ticker)) {
+    tab.ticker = Object.keys(screenerData['1d'].all_data).find(s=>s!=='IHSG');
+    tab.tf = '1d';
+  }
   switching=true;
   try {
     setActivePane(0);

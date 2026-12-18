@@ -1,9 +1,21 @@
 // ==========================================
 // 7. LOAD DATA & RECOMPUTE ALL INDICATORS
 // ==========================================
+function dailySource() {
+  const meta = screenerData?.metadata;
+  return meta?.scope === 'personal' ? 'CSV · '+meta.source : 'Yahoo Finance';
+}
+
 async function fetchJsonWithFallback(relPath) {
   const clean = String(relPath || '').replace(/^\/+/, '');
   const withData = clean.startsWith('data/') ? clean : `data/${clean}`;
+  if (document.querySelector('meta[name="gozi-local"]')) {
+    if (!/^data\/(charts\/[A-Z0-9]{4}|screener_idx|screener_multi_tf|coverage)\.json$/.test(withData)) return null;
+    try {
+      const res = await fetch(withData);
+      return res.ok ? await res.json() : null;
+    } catch (_) { return null; }
+  }
   const ghToken = localStorage.getItem('gozi_gh_pat') || '';
 
   for (const p of new Set([withData, clean])) {

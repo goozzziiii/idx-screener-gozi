@@ -42,7 +42,7 @@ function updateStatus(time) {
   // Daily bars are exchange dates. Only convert the actual snapshot timestamp.
   const stamp = screenerData?.last_updated?.replace(' ','T').replace(' WIB','+07:00');
   if (!time && stamp && Number.isFinite(Date.parse(stamp))) {
-    document.getElementById('last-updated').title = 'Yahoo Finance · File timestamp '+new Date(stamp).toLocaleString('id-ID',
+    document.getElementById('last-updated').title = dailySource()+' · File timestamp '+new Date(stamp).toLocaleString('id-ID',
       {timeZone:s.zone, timeZoneName:'short'});
   }
 }
