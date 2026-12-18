@@ -1,0 +1,60 @@
+body[data-nav]{--nav-width:0px;padding-left:var(--nav-width)}
+body[data-nav=expanded]{--nav-width:210px}
+body[data-nav=icons]{--nav-width:48px}
+#global-nav{position:fixed;inset:0 auto 0 0;width:var(--nav-width);z-index:90;background:var(--bg-panel);border-right:var(--hairline);padding:6px;overflow:auto;scrollbar-width:thin;font:12px var(--ui-font)}
+#global-nav>div:first-child,#global-nav a,#shell-head{display:flex;align-items:center;gap:10px}
+#global-nav>div:first-child{height:38px;padding:0 8px;justify-content:space-between;font-size:17px;letter-spacing:-.6px}
+#global-nav a{padding:0 9px;min-height:34px;border-radius:var(--radius);white-space:nowrap;color:var(--text-main)}
+#global-nav svg{flex:none;width:16px}
+#global-nav .nav-group{display:flex;align-items:center;height:29px;padding:0 9px;margin-top:7px;font-size:10px;letter-spacing:1.3px;font-weight:700;color:var(--text-muted)}
+#global-nav small{margin-left:auto;font-size:9px;color:var(--text-muted)}
+#global-nav a:hover,#global-nav button:hover,#shell-page button:hover,#global-toggle:hover{background:var(--bg-hover);color:var(--accent)}
+#global-nav [aria-current]{background:var(--accent-soft);color:var(--accent)}
+[data-nav=icons] #global-nav :is(span,strong,small){display:none}
+[data-nav=icons] #global-nav .nav-group{font-size:0;min-height:0;height:6px;border-top:var(--hairline)}
+[data-nav=icons] #global-nav button{transform:rotate(180deg)}
+[data-nav=hidden] #global-nav,#nav-backdrop,#shell-page[hidden],#shell-head[hidden]{display:none}
+body[data-route=chart]:has(.chart-full){padding:0}
+body[data-route=chart]:has(.chart-full) :is(#global-nav,#nav-backdrop){display:none}
+#shell-head{flex:none;background:var(--bg-panel);border-bottom:var(--hairline);height:48px;padding:0 14px;font:600 15px var(--ui-font)}
+#shell-head button,#global-toggle{display:grid;place-items:center;min-width:28px;height:30px}
+#shell-page,#backtest-workspace{flex:1;min-height:0}
+#shell-page{overflow:auto;padding:18px;font:13px/1.5 var(--ui-font);font-variant-numeric:tabular-nums}
+#shell-page>:is(section,article){max-width:1440px;margin-inline:auto}
+#shell-page article,.breadth>div{min-width:0;padding:16px;border:var(--hairline);background:var(--bg-panel);border-radius:8px}
+#shell-page h2{font-size:24px;font-weight:650}
+#shell-page h3{font-weight:600;margin:12px 0}
+#shell-page :is(small,dt,th){color:var(--text-muted)}
+#shell-page small{font-size:12px}
+#shell-page :is(button,select,input):not(#screener-drawer *){padding:5px 10px;background:var(--bg-sub);border-radius:5px;margin:5px}
+#shell-page section>small{display:block;margin-bottom:8px}
+#shell-page .headlines a{display:block;margin-top:14px;color:var(--accent)}
+#shell-page dl,.breadth,.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin-block:12px}
+.breadth strong,#shell-page dd{display:block;font-size:19px}
+.breadth>div:first-child strong{color:var(--bull)}
+.breadth>div:nth-child(2) strong{color:var(--bear)}
+.overview-grid{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}
+.overview-grid article:nth-child(2){max-height:420px;overflow:auto}
+.market-table{overflow:auto}
+.market-table table{width:100%;white-space:nowrap;text-align:right}
+.market-table :is(td,th){padding:7px;border-bottom:var(--hairline);text-align:right}
+.market-table tr>:first-child{text-align:left}
+#shell-page .market-table button{padding:0;margin:0;background:transparent;color:var(--accent)}
+.rotation-plot g,.market-table summary{cursor:pointer}
+.rotation-plot{max-height:420px;width:100%;font-size:11px;margin:12px auto}
+#shell-page:has(#screener-drawer){padding:0}
+#shell-page #screener-drawer{display:flex!important;width:100%!important;height:100%;max-width:none!important;position:static}
+#shell-page :is(#btn-scr-full,[onclick="toggleScreenerDrawer()"]){display:none}
+@media(min-width:768px){
+  [data-nav=expanded] #terminal-top-header .brand{display:none}
+  [data-nav=expanded] #terminal-workspace #screener-drawer:not([style*="width:"]){width:clamp(320px,29vw,460px)}
+  [data-nav=expanded] #terminal-top-header:not(.hidden){flex-wrap:wrap;height:auto;min-height:46px}
+}
+@media(max-width:980px){.overview-grid{grid-template-columns:100%}}
+@media(max-width:767px){
+  body[data-nav]{padding-left:0}
+  body[data-nav]:not([data-nav=hidden]) #nav-backdrop{display:block;position:fixed;inset:0;z-index:89;background:#0007}
+  #shell-page{padding:10px}
+  #global-nav a{min-height:40px}
+  #shell-page h2{font-size:18px}
+}

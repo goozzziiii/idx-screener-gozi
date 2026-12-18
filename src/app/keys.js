@@ -33,6 +33,7 @@ function shortcutHelp() {
   });
 }
 window.addEventListener('keydown',event=>{
+  if(window.goziShell && goziShell.route!=="chart") return;
   if(event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable]') ||
     document.querySelector('dialog[open],#backtest-workspace:not(.hidden),[id$="-modal"]:not(.hidden)')) return;
   const run=event.key==='?'?shortcutHelp:event.altKey && keyActions.find(([name])=>keyMap[name]===event.key.toLowerCase())?.[2];

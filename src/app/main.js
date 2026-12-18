@@ -40,4 +40,4 @@ async function bootstrapTerminal() {
     mobileSwitchView('chart', true);
   }
 }
-bootstrapTerminal();
+bootstrapTerminal().then(initShell);

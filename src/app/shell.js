@@ -1,0 +1,130 @@
+// Chart and Backtest stay mounted. Only the lightweight route body is replaced.
+function initShell() {
+  Object.assign(proPaths,{
+    menu:'M3 6h18M3 12h18M3 18h18', rotation:'M4 12a8 8 0 1 1 3 6M4 5v7h7',
+    matrix:'M3 3h18v18H3zM9 3v18m6 0V3M3 9h18M3 15h18',
+    network:'M10 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4zM12 7l-7 10h14L12 7',
+    calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 5h4',
+    chart:'M5 4v16m7-17v11m7-7v14M3 8h4v8H3zM10 5h4v6h-4zM17 10h4v7h-4z',
+    portfolio:'M3 7h18v13H3zM8 7V4h8v3M3 12l9 2 9-2',
+    shield:'M12 3l8 3v6q0 5-8 9-8-4-8-9V6z', collapse:'M15 6l-6 6 6 6'
+  });
+  const groups={
+    MARKET:[['market/overview','Market Overview','DES'],['market/rotation','Sector Rotation','rotation'],
+      ['market/correlations','Correlations','matrix'],['market/network','Market Network','network'],
+      ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
+    RESEARCH:[['chart','Chart','chart'],['financials','Financials','FA'],['screener','Screener','screener'],['news','News','NEWS']],
+    STRATEGY:[['workbench','Workbench','script'],['backtest','Backtest','backtest'],['trading-journal','Trading Journal','all']],
+    PORTFOLIO:[['portfolio','Portfolio','portfolio'],['risk','Risk Management','shield']],
+    SYSTEM:[['settings','Settings','properties']]
+  };
+  const body=document.body, chart=deskNode('terminal-workspace'), bt=deskNode('backtest-workspace');
+  const nav=element(body,'nav'), head=element(body,'header'), page=element(body,'main');
+  nav.id='global-nav';nav.ariaLabel='Global navigation';head.id='shell-head';page.id='shell-page';
+  body.insertBefore(head,bt);
+  const phone=matchMedia('(max-width:767px)');
+  const backdrop=action(body,'',()=>mode('hidden'));
+  backdrop.id='nav-backdrop';backdrop.ariaLabel='Close navigation';
+  const brand=element(nav,'div');element(brand,'strong','GOZI');
+  const collapse=iconAction(brand,'collapse','Collapse navigation',()=>mode(body.dataset.nav==='icons'?'expanded':'icons'));
+  const switches=[deskNode('global-toggle'),action(head,'',null)];
+  const heading=element(head,'h1');
+  let route,restoreDrawer,range;
+  function mode(value,save=true){
+    body.dataset.nav=value;
+    if(save) preferences.write(phone.matches?'mobileNav':'desktopNav',value);
+    for(const button of switches) button.setAttribute('aria-expanded',value!=='hidden');
+    collapse.title=collapse.ariaLabel=value==='icons'?'Expand navigation':'Collapse navigation';
+    if(route==='chart') resizeWorkspace();
+    if(route==='backtest') resizeBacktestCharts();
+  }
+  function restoreMode(){
+    const saved=preferences.read(phone.matches?'mobileNav':'desktopNav');
+    mode(['expanded','icons'].includes(saved)?saved:'hidden',false);
+  }
+  phone.addEventListener('change',restoreMode);
+  for(const button of switches){
+    decorateAction(button,'menu','Global navigation');
+    button.setAttribute('aria-controls',nav.id);
+    button.onclick=()=>mode(body.dataset.nav==='hidden'?'expanded':'hidden');
+  }
+  const links=new Map();
+  function link(path,title,icon){
+    const planned=analyticsRoute(path)||path==='risk';
+    const a=element(nav,'a');
+    a.href='#/'+path;
+    a.title=a.ariaLabel=title+(planned?' · Planned':'');
+    if(icon) decorateAction(a,icon,a.title);
+    else a.className='nav-group';
+    element(a,'span',title);
+    if(planned) element(a,'small','Planned');
+    links.set(path,a);
+  }
+  for(const [group,items] of Object.entries(groups)){
+    if(group==='RESEARCH') link('research',group);
+    else element(nav,'div',group).className='nav-group';
+    for(const item of items) link(...item);
+  }
+  nav.addEventListener('click',e=>{
+    if(phone.matches && e.target.closest('a')) mode('hidden');
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && phone.matches && body.dataset.nav!=='hidden') mode('hidden');
+  });
+  function navigate(path,run=false){
+    if(route!==path) history.pushState(null,'','#/'+path);
+    render(run);
+  }
+  function render(run=false){
+    const requested=location.hash.replace(/^#\/?/,'');
+    const path=links.has(requested)?requested:'chart';
+    if(route===path) return;
+    if(route==='chart') range=mainChart.timeScale().getVisibleLogicalRange();
+    restoreDrawer?.();restoreDrawer=null;
+    route=body.dataset.route=path;
+    for(const [key,a] of links) {
+      if(key===path) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+    heading.textContent=links.get(path).querySelector('span').textContent;
+    chart.classList.toggle('hidden',path!=='chart');
+    bt.classList.toggle('hidden',path!=='backtest');
+    head.hidden=path==='chart';
+    page.hidden=path==='chart'||path==='backtest';
+    page.replaceChildren();page.scrollTop=0;
+    if(path==='chart'){
+      resizeWorkspace();
+      if(range) mainChart.timeScale().setVisibleLogicalRange(range);
+    } else if(path==='backtest') openBacktestStudio(run,true);
+    else if(path==='screener'){
+      const marker=document.createComment('drawer'), tab=activeScreenerTab;
+      sidebar.before(marker);page.append(sidebar);
+      switchScreenerTab('screener');
+      restoreDrawer=()=>{marker.replaceWith(sidebar);switchScreenerTab(tab);};
+    } else if(['news','research','financials'].includes(path)){
+      const select=element(page,'select');select.ariaLabel='Instrument';
+      for(const symbol of market.getSymbols().sort()) select.add(new Option(symbol,symbol));
+      select.value=currentTicker;
+      const content=element(page,'article');
+      select.onchange=()=>{
+        content.replaceChildren();
+        const row=market.getSnapshot(select.value);
+        if(!row) return element(content,'p','Instrument unavailable');
+        element(content,'h2',row.ticker+' · '+(row.company_name||''));
+        renderResearchPage(element(content,'section'),row,path);
+      };
+      select.onchange();
+    } else if(path==='settings'){
+      action(page,'Toggle theme',toggleTheme);
+      action(page,'Toggle density',()=>deskNode('density-toggle').click());
+    } else if(analyticsRoute(path)||path==='risk'){
+      const view=element(page,'article');view.id='planned-view';
+      analyticsHost(view,analyticsRenderers).show(analyticsRoute(path)||{title:heading.textContent,available:false});
+      action(view,'Return to chart',()=>navigate('chart'));
+    } else renderMarketView(element(page,'section'),path);
+  }
+  window.goziShell={navigate,mode,get route(){return route;}};
+  restoreMode();
+  for(const event of ['popstate','hashchange']) window.addEventListener(event,()=>render());
+  render();
+}

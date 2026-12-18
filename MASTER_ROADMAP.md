@@ -1,5 +1,7 @@
 # GOZI Terminal · Roadmap
 
+Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Correlations, Market Network, Dividend Calendar, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
+
 Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |

@@ -177,7 +177,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
   subChartsMulti[idx].ma1.setData(calcMA(candles, indConfig.ma1.type, indConfig.ma1.period));
   subChartsMulti[idx].ma2.setData(calcMA(candles, indConfig.ma2.type, indConfig.ma2.period));
   const total = candles.length;
-  if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 8 });
+  if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 4 });
   if (activePaneIdx === idx) setActivePane(idx);
   persistComparison();
   requestAnimationFrame(()=>syncDates(activePaneIdx,chartAt(activePaneIdx)?.timeScale().getVisibleRange()));
@@ -198,8 +198,8 @@ function getBaseChartOptions(showTimeScale = false) {
     layout: { background: { color: isDark ? '#0d1117' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569', fontFamily: "Inter, system-ui, sans-serif", fontSize: 12 },
     grid: { vertLines: { color: isDark ? '#1a212c' : '#e2e8f0' }, horzLines: { color: isDark ? '#1a212c' : '#e2e8f0' } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: '#fb8b1e', width: 1, style: 2 }, horzLine: { color: '#fb8b1e', width: 1, style: 2 } },
-    rightPriceScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', minimumWidth: 64 },
-    timeScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', visible: showTimeScale, rightOffset: 14, barSpacing: 9 },
+    rightPriceScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', minimumWidth: 54 },
+    timeScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', visible: showTimeScale, rightOffset: 4, barSpacing: 9 },
     localization: {
       priceFormatter: (price) => Math.round(price).toLocaleString('id-ID')
     }
@@ -217,7 +217,7 @@ function initCharts() {
     borderVisible: appearance.showBorder, borderUpColor: appearance.bdrUp, borderDownColor: appearance.bdrDown,
     priceFormat: { type: 'price', precision: 0, minMove: 1 }
   });
-  volumeSeries = mainChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol' });
+  volumeSeries = mainChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', priceLineVisible:false, lastValueVisible:false });
   mainChart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
 
   vwapMainSeries = mainChart.addLineSeries({ color: indConfig.instVwap.colorVwap, lineWidth: indConfig.instVwap.widthVwap || 2, priceLineVisible: false, lastValueVisible: true, title: 'VWAP' });
@@ -417,7 +417,7 @@ function zoomChart(bars, restoredRange=null) {
   if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });
 
   requestAnimationFrame(() => {
-    const range = restoredRange || { from: Math.max(0, total - bars), to: total + 10 };
+    const range = restoredRange || { from: Math.max(0, total - bars), to: total + 4 };
     mainChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);

@@ -86,7 +86,8 @@ function saveCustomScript() {
   showToast('Custom Script disimpan ke browser.');
 }
 
-function openBacktestStudio(autoRun = false) {
+function openBacktestStudio(autoRun = false, fromShell = false) {
+  if (window.goziShell && !fromShell) return goziShell.navigate('backtest',autoRun);
   document.getElementById('terminal-workspace').classList.add('hidden');
   document.getElementById('backtest-workspace').classList.remove('hidden');
   document.getElementById('bt-ticker').value = currentTicker;
@@ -102,6 +103,7 @@ function openBacktestStudio(autoRun = false) {
 }
 
 function closeBacktestStudio() {
+  if (window.goziShell) return goziShell.navigate('chart');
   document.getElementById('backtest-workspace').classList.add('hidden');
   document.getElementById('terminal-workspace').classList.remove('hidden');
   setTimeout(resizeAllCharts, 40);

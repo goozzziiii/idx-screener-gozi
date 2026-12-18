@@ -97,21 +97,3 @@ const analyticsRenderers={
   heatmap:(root,model,select)=>statisticalTable(root,model,select,true),
   network:networkView
 };
-function showReservedRoute() {
-  const route=analyticsRoute();
-  const previous=deskNode('planned-view');
-  if(previous) previous.remove();
-  if(!route) return;
-  const dialog=element(document.body,'dialog');
-  dialog.id='planned-view';dialog.className='gozi-editor';
-  const host=analyticsHost(element(dialog,'section'),analyticsRenderers);
-  host.show(route);
-  action(dialog,'Return to chart',()=>dialog.close());
-  dialog.onclose=()=>{
-    host.clear();dialog.remove();
-    if(analyticsRoute()?.path===route.path) history.replaceState(null,'',location.pathname+location.search);
-  };
-  dialog.showModal();
-}
-window.addEventListener('hashchange',showReservedRoute);
-showReservedRoute();

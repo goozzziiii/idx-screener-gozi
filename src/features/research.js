@@ -17,72 +17,83 @@
     ['Profitabilitas',{roe_pct:['ROE %','Laba terhadap ekuitas'],roa_pct:['ROA %','Laba terhadap aset'],profit_margin_pct:['Margin %','Laba terhadap pendapatan']}],
     ['Pertumbuhan & risiko',{revenue_growth_pct:['Pertumbuhan pendapatan %','Perubahan pendapatan'],der:['DER','Utang terhadap ekuitas'],div_yield_pct:['Dividen %','Dividen per saham terhadap harga']}]
   ];
-  function summary(row,financials) {
-    add('p',[row.sector,row.industry].filter(Boolean).join(' · ')||'Profil industri belum tersedia');
-    if(financials) {
-      for(const [heading,metrics] of groups) {
-        add('h3',heading);
-        const grid=add('dl','');grid.className='ratio-table';
-        for(const [key,[name,definition]] of Object.entries(metrics)) {
-          const pair=add('div','',grid);
-          const label=add('dt',name,pair);label.title=definition;label.tabIndex=0;
-          add('dd',financialNumber(row[key]),pair);
+  function researchViews(target,valid) {
+    const append=(tag,text,parent=target)=>add(tag,text,parent);
+    function summary(row,financials) {
+      append('p',[row.sector,row.industry].filter(Boolean).join(' · ')||'Profil industri belum tersedia');
+      if(financials) {
+        for(const [heading,metrics] of groups) {
+          append('h3',heading);
+          const grid=append('dl','');grid.className='ratio-table';
+          for(const [key,[name,definition]] of Object.entries(metrics)) {
+            const pair=append('div','',grid);
+            const label=append('dt',name,pair);label.title=definition;label.tabIndex=0;
+            append('dd',financialNumber(row[key]),pair);
+          }
+        }
+        append('small','—  Data tidak tersedia. Rasio berdasarkan snapshot terakhir.');
+        return;
+      }
+      for(const [title,values] of [
+        ['Pasar',{close:'Penutupan (Rp)',change_pct:'Perubahan %',rel_ihsg:'Relatif IHSG (pp)',tx_value_m:'Transaksi (Rp M)'}],
+        ['Kinerja harga',{low_52w:'Terendah 52W',high_52w:'Tertinggi 52W',pct_from_52w_high:'Dari puncak %',beta:'Beta'}],
+        ['Teknikal',{rsi14:'RSI 14',macd:'MACD',crt_status:'CRT',vol_ratio:'RVOL'}],
+        ['Fundamental',{market_cap_t:'Kapitalisasi (Rp T)',per:'PER',pbv:'PBV',roe_pct:'ROE %'}]
+      ]) {
+        append('h3',title);
+        const grid=append('dl','');
+        for(const [key,label] of Object.entries(values)) {
+          const pair=append('div','',grid);
+          append('dt',label,pair);
+          const value=row[key];
+          const dd=append('dd',typeof value==='string'?value||'—':financialNumber(value),pair);
+          if(['change_pct','rel_ihsg'].includes(key) && value) dd.style.color=value>0?'var(--bull)':'var(--bear)';
         }
       }
-      add('small','—  Data tidak tersedia. Rasio berdasarkan snapshot terakhir.');
-      return;
+      news(row,true);
     }
-    for(const [title,values] of [
-      ['Pasar',{close:'Penutupan (Rp)',change_pct:'Perubahan %',rel_ihsg:'Relatif IHSG (pp)',tx_value_m:'Transaksi (Rp M)'}],
-      ['Kinerja harga',{low_52w:'Terendah 52W',high_52w:'Tertinggi 52W',pct_from_52w_high:'Dari puncak %',beta:'Beta'}],
-      ['Teknikal',{rsi14:'RSI 14',macd:'MACD',crt_status:'CRT',vol_ratio:'RVOL'}],
-      ['Fundamental',{market_cap_t:'Kapitalisasi (Rp T)',per:'PER',pbv:'PBV',roe_pct:'ROE %'}]
-    ]) {
-      add('h3',title);
-      const grid=add('dl','');
-      for(const [key,label] of Object.entries(values)) {
-        const pair=add('div','',grid);
-        add('dt',label,pair);
-        const value=row[key];
-        const dd=add('dd',typeof value==='string'?value||'—':financialNumber(value),pair);
-        if(['change_pct','rel_ihsg'].includes(key) && value) dd.style.color=value>0?'var(--bull)':'var(--bear)';
-      }
-    }
-    news(row,true);
-  }
 
-  let pendingNews;
-  async function news(row,preview=false) {
-    const id=revision;
-    const status=add('h3','Memuat berita…');
-    pendingNews??=market.getNews().catch(()=>null).finally(()=>{pendingNews=null;});
-    const feed=await pendingNews;
-    if(id!==revision || !dialog.open) return;
-    if(!Array.isArray(feed?.articles)) {status.textContent='Gagal memuat berita.';return;}
-    const articles=feed.articles.filter(a=>a.title && /^https?:\/\//i.test(a.url));
-    const tagged=articles.filter(a=>a.tickers?.includes(row.ticker));
-    const items=tagged.length?tagged:articles;
-    status.textContent=tagged.length?'Berita '+row.ticker:items.length?'Berita pasar umum · tanpa kecocokan emiten':'Belum ada berita';
-    if(!items.length) return;
-    const search=preview?null:add('input','');
-    const results=add('div','');results.className='headlines';
-    function filter() {
-      const q=search?.value.trim().toLowerCase()||'';
-      const matches=items.filter(a=>[a.title,a.source].join(' ').toLowerCase().includes(q));
-      results.replaceChildren();
-      if(!matches.length) add('p','Tidak ada hasil.',results);
-      for(const a of matches.slice(0,preview?3:items.length)) {
-        const link=add('a',a.title,results);
-        link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
-        add('small',[a.source,a.published_at].filter(Boolean).join(' · '),results);
+    let pendingNews;
+    async function news(row,preview=false) {
+      const id=revision;
+      const status=append('h3','Memuat berita…');
+      pendingNews??=market.getNews().catch(()=>null).finally(()=>{pendingNews=null;});
+      const feed=await pendingNews;
+      if(!valid(id)) return;
+      if(!Array.isArray(feed?.articles)) {status.textContent='Gagal memuat berita.';return;}
+      const articles=feed.articles.filter(a=>a.title && /^https?:\/\//i.test(a.url));
+      const tagged=articles.filter(a=>a.tickers?.includes(row.ticker));
+      const items=tagged.length?tagged:articles;
+      status.textContent=tagged.length?'Berita '+row.ticker:items.length?'Berita pasar umum · tanpa kecocokan emiten':'Belum ada berita';
+      if(!items.length) return;
+      const search=preview?null:append('input','');
+      const results=append('div','');results.className='headlines';
+      function filter() {
+        const q=search?.value.trim().toLowerCase()||'';
+        const matches=items.filter(a=>[a.title,a.source].join(' ').toLowerCase().includes(q));
+        results.replaceChildren();
+        if(!matches.length) append('p','Tidak ada hasil.',results);
+        for(const a of matches.slice(0,preview?3:items.length)) {
+          const link=append('a',a.title,results);
+          link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
+          append('small',[a.source,a.published_at].filter(Boolean).join(' · '),results);
+        }
       }
+      if(search) {
+        search.type='search';search.placeholder='Cari judul atau sumber';search.ariaLabel=search.placeholder;
+        search.oninput=filter;
+      }
+      filter();
     }
-    if(search) {
-      search.type='search';search.placeholder='Cari judul atau sumber';search.ariaLabel=search.placeholder;
-      search.oninput=filter;
-    }
-    filter();
+
+    return {summary,news};
   }
+  const {summary,news}=researchViews(output,id=>id===revision && dialog.open);
+  window.renderResearchPage=(target,row,mode)=>{
+    const views=researchViews(target,()=>target.isConnected);
+    if(mode==='news') return views.news(row);
+    views.summary(row,mode==='financials');
+  };
 
   function register(id, label, requiresSymbol, execute) {
     commands.set(id, {id, label, requiresSymbol, execute});

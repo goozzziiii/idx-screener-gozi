@@ -120,6 +120,7 @@ function renderSymbolSearchList() {
 }
 
 window.addEventListener('keydown', (e) => {
+  if(window.goziShell && goziShell.route!=='chart') return;
   const tag = (e.target.tagName || '').toUpperCase();
   const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
   if ((e.ctrlKey || e.metaKey) && !isTyping && e.key.toLowerCase() === 'z') { e.preventDefault(); undoDrawing(); return; }

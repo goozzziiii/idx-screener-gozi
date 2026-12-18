@@ -1,5 +1,9 @@
 # GOZI Terminal · Status rilis 1.2.6
 
+## 1.2.6 · Koreksi navigasi global
+
+Backup `backup/shell-e171c034`. Uji rute pada 1440 dan 390 px, termasuk histori browser, preferensi dan pemulihan chart. [Chart](docs/screenshots/shell/chart.png) · [Market Overview](docs/screenshots/shell/overview-1440.png).
+
 ## 1.2.6 — Graphite chart workspace
 
 Commit aplikasi [835bbfa7](https://github.com/goozzziiii/idx-screener-gozi/commit/835bbfa7) · [Actions 50320453471](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50320453471) dan [GitHub Pages](https://goozzziiii.github.io/idx-screener-gozi/) berhasil menurut API GitHub untuk SHA yang sama. Permintaan langsung ke domain Pages mendapat HTTP 403 dari cloud. Commit checkpoint hanya mengubah dokumentasi.

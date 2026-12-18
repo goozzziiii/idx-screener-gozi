@@ -2,7 +2,8 @@
 const deskNode=id=>document.getElementById(id);
 const inspector=deskNode('instrument'),tester=deskNode('quick-test');
 const railSwitch=deskNode('rail-switch');
-decorateAction(railSwitch,'all','Toggle navigation');
+proPaths.panelRight='M3 4h18v16H3zM15 4v16';
+decorateAction(railSwitch,'panelRight','Chart side tools');
 function setRail(open) {
   rail.classList.toggle('rail-closed',!open);
   railSwitch.setAttribute('aria-expanded',String(open));

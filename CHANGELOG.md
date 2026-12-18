@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.2.6 · Global application shell
+
+Sidebar tiga mode, workspace berbasis URL, Market Overview, Sector Rotation, Economic Calendar dan pemulihan chart. Ruang kanan default empat bar. Skala harga menyesuaikan label mulai dari 54 px.
+
 ## 1.2.6 — Graphite chart workspace
 
 - **Info** menampilkan identitas, OHLC candle terakhir pada pane aktif dan snapshot harian bertanggal. Saat replay, snapshot harian disembunyikan pada inspector.

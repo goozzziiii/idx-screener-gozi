@@ -63,6 +63,7 @@ function captureLayout(name) {
     sizes:[...document.querySelectorAll('.pane-resizer')].map(g=>preferences.read(g.dataset.target))};
 }
 async function applyLayout(item) {
+  if(item.name==='Focus') window.goziShell?.mode('hidden');
   identifyLayout(item.name);
   if(item.sync) Object.assign(layoutSync,item.sync);
   persistComparison();

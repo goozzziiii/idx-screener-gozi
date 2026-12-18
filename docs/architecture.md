@@ -79,3 +79,9 @@ Baseline v1.2 `e921cd9b`. [Status pengujian](../PROJECT_STATUS.md) dan [roadmap]
 Jalankan perintah dalam README. Tes browser mencakup desktop Chromium 1440×900 dan viewport 390×844. Tes pointer desktop memakai mouse. Pengujian perangkat sentuh fisik dilakukan terpisah. Workflow terminal menguji pipeline Python dengan data lokal, registry, Fibonacci, serta build sebelum deployment Pages. Workflow harian tetap terpisah.
 
 Untuk rollback gunakan git revert dari commit terbaru ke terlama sesuai kebutuhan, jalankan regresi dan push normal. Pertahankan commit pembaruan data. Versi lama tetap membaca daftar drawing sebelum migrasi. Perubahan v2 tidak disalin kembali ke format lama dan tetap tersimpan jika aplikasi 1.1 dipasang kembali.
+
+### v1.2.6 · Global shell
+
+After chart bootstrap, `src/app/shell.js` maps URL fragments to the persistent Chart and Backtest roots or a disposable main region. Global links use native history. Chart shortcuts use the same dispatcher synchronously for Quick → Full handoff. On leaving Chart, preserve its logical range. Screener temporarily moves the original drawer to a DOM marker and restores its tab on exit. Research pages share the existing dialog renderer and discard stale news responses. Global sidebar preferences are independent for desktop and mobile. The right rail remains contextual.
+
+`src/app/market-views.js` reads market_macro.json (breadth, macro history, rrg, rrg_konglo, rrg_theme), screener daily snapshots and economic_calendar.json on demand. Rendering uses published values and proxy memberships. SVG scaling only projects the supplied coordinates. Calendar source metadata stays visible, including fallback snapshots. There is no runtime dependency on gozi-lab.
