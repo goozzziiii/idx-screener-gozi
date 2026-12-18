@@ -1,0 +1,28 @@
+// ==========================================
+// 14. BOOTSTRAP
+// ==========================================
+async function bootstrapTerminal() {
+  initCharts();
+  const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
+  if (data) {
+    screenerData = data;
+    document.getElementById('last-updated').textContent = `Update: ${screenerData.last_updated || '-'}`;
+    const mb = screenerData['1d']?.market_breadth || {};
+    document.getElementById('brd-ihsg').textContent = mb.ihsg_close ? `${fmtIDXPrice(mb.ihsg_close)} (${mb.ihsg_chg > 0 ? '+' : ''}${mb.ihsg_chg}%)` : '-';
+    document.getElementById('brd-up').textContent = mb.adv || 0;
+    document.getElementById('brd-down').textContent = mb.dec || 0;
+    document.getElementById('brd-flat').textContent = mb.unch || 0;
+    document.getElementById('brd-ma20').textContent = `${mb.above_ma20_pct || 0}%`;
+    document.getElementById('brd-ma50').textContent = `${mb.above_ma50_pct || 0}%`;
+    document.getElementById('brd-bear-crt').textContent = mb.bear_crt_count || 0;
+
+    const allD = Object.values(screenerData['1d']?.all_data || {});
+    document.getElementById('top-scr-count').textContent = allD.filter(s => s.crt).length;
+    renderStockList();
+  }
+  await loadHTFChart('BBCA', '1d', 0);
+  if (window.innerWidth < 768) {
+    mobileSwitchView('chart', true);
+  }
+}
+bootstrapTerminal();

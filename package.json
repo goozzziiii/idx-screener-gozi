@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "lightweight-charts": "4.1.1",
+    "tailwindcss": "3.4.17"
+  },
+  "scripts": {
+    "build": "tailwindcss -i src/styles/tailwind.css -o vendor/utilities.css --minify && cp node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js vendor/charts.js && cp node_modules/lightweight-charts/LICENSE vendor/Charts-LICENSE.txt && cp node_modules/tailwindcss/LICENSE vendor/Tailwind-LICENSE.txt"
+  }
+}

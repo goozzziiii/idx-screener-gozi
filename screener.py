@@ -5,7 +5,7 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
-import yfinance as yf
+from backend.gozi.providers import yahoo as yf
 
 from indicators import compute_all_indicators
 

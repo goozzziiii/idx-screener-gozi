@@ -1,0 +1,431 @@
+// ==========================================
+// 3. MULTI-CHART LAYOUT (MAX 3 EMITEN) & SYNC IN LAYOUT
+// ==========================================
+let currentLayoutMode = '1';
+let activePaneIdx = 0;
+let layoutSync = { symbol: false, interval: true, daterange: true, crosshair: true };
+let paneStates = [
+  { ticker: 'BBCA', tf: '1d', data: null },
+  { ticker: 'BUMI', tf: '1d', data: null },
+  { ticker: 'DEWA', tf: '1d', data: null }
+];
+let subChartsMulti = { 1: null, 2: null };
+
+function toggleLayoutPopover(e) {
+  e.stopPropagation();
+  document.getElementById('layout-popover').classList.toggle('hidden');
+}
+window.addEventListener('click', () => {
+  document.getElementById('layout-popover')?.classList.add('hidden');
+});
+
+function updateLayoutSync() {
+  layoutSync.symbol = document.getElementById('sync-symbol').checked;
+  layoutSync.interval = document.getElementById('sync-interval').checked;
+  layoutSync.daterange = document.getElementById('sync-daterange').checked;
+  layoutSync.crosshair = document.getElementById('sync-crosshair').checked;
+  if (layoutSync.symbol) {
+    [1, 2].forEach(idx => {
+      if (paneStates[idx].ticker !== paneStates[0].ticker) loadSubPaneChart(idx, paneStates[0].ticker, paneStates[idx].tf);
+    });
+  }
+  if (layoutSync.interval) {
+    [1, 2].forEach(idx => {
+      if (paneStates[idx].tf !== paneStates[0].tf) loadSubPaneChart(idx, paneStates[idx].ticker, paneStates[0].tf);
+    });
+  }
+}
+
+function setActivePane(idx) {
+  activePaneIdx = idx;
+  [0, 1, 2].forEach(i => {
+    document.getElementById(`chart-slot-${i}`)?.classList.toggle('pane-active', i === idx);
+  });
+  const st = paneStates[idx];
+  document.getElementById('active-pane-badge').textContent = `PANE ${idx + 1}`;
+  document.getElementById('top-ticker-lbl').textContent = st.ticker;
+  document.getElementById('chart-ticker-lbl').textContent = st.ticker;
+  document.getElementById('chart-tf-lbl').textContent = st.tf.toUpperCase();
+  document.getElementById('sym-search-pane-target').textContent = `Pane ${idx + 1}`;
+
+  document.querySelectorAll('.tf-btn').forEach(b => {
+    b.classList.remove('t-accent-bg', 'font-bold');
+    b.classList.add('t-text-muted', 'font-semibold');
+  });
+  const tfBtn = document.getElementById(`btn-tf-${st.tf}`);
+  if (tfBtn) { tfBtn.classList.remove('t-text-muted', 'font-semibold'); tfBtn.classList.add('t-accent-bg', 'font-bold'); }
+
+  const summary = screenerData?.[st.tf]?.all_data?.[st.ticker];
+  if (summary) {
+    document.getElementById('chart-price-lbl').textContent = 'Rp ' + fmtIDXPrice(summary.close);
+    const chgEl = document.getElementById('chart-chg-lbl');
+    chgEl.textContent = `${summary.change_pct > 0 ? '+' : ''}${summary.change_pct}%`;
+    chgEl.style.color = summary.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
+    document.getElementById('chart-tick-lbl').textContent = 'Tick: Rp ' + getIDXTickSize(summary.close);
+    document.getElementById('chart-beta-lbl').textContent = summary.beta !== null && summary.beta !== undefined ? `Beta: ${summary.beta}` : 'Beta: -';
+  }
+}
+
+function setChartLayout(mode) {
+  currentLayoutMode = mode;
+  document.getElementById('layout-mode-badge').textContent = mode[0];
+  document.querySelectorAll('.lay-opt-btn').forEach(btn => {
+    btn.classList.toggle('border-[#fb8b1e]', btn.id === `lay-opt-${mode}`);
+    btn.classList.toggle('t-accent-text', btn.id === `lay-opt-${mode}`);
+  });
+
+  const wrap = document.getElementById('pane-main-wrap');
+  const s0 = document.getElementById('chart-slot-0');
+  const s1 = document.getElementById('chart-slot-1');
+  const s2 = document.getElementById('chart-slot-2');
+  const miniHdr0 = document.getElementById('pane-mini-hdr-0');
+
+  s0.style.gridRow = '';
+  s1.classList.add('hidden');
+  s2.classList.add('hidden');
+  miniHdr0.classList.toggle('hidden', mode === '1');
+
+  if (mode === '1') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-1 grid-rows-1';
+    setActivePane(0);
+  } else if (mode === '2v') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-2 grid-rows-1';
+    s1.classList.remove('hidden');
+  } else if (mode === '2h') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-1 grid-rows-2';
+    s1.classList.remove('hidden');
+  } else if (mode === '3v') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-3 grid-rows-1';
+    s1.classList.remove('hidden');
+    s2.classList.remove('hidden');
+  } else if (mode === '3h') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-1 grid-rows-3';
+    s1.classList.remove('hidden');
+    s2.classList.remove('hidden');
+  } else if (mode === '3l') {
+    wrap.className = 'relative w-full overflow-hidden grid grid-cols-2 grid-rows-2';
+    s0.style.gridRow = 'span 2 / span 2';
+    s1.classList.remove('hidden');
+    s2.classList.remove('hidden');
+  }
+
+  if (mode !== '1') {
+    ensureSubPaneChart(1);
+    loadSubPaneChart(1, layoutSync.symbol ? paneStates[0].ticker : paneStates[1].ticker, layoutSync.interval ? paneStates[0].tf : paneStates[1].tf);
+  }
+  if (mode.startsWith('3')) {
+    ensureSubPaneChart(2);
+    loadSubPaneChart(2, layoutSync.symbol ? paneStates[0].ticker : paneStates[2].ticker, layoutSync.interval ? paneStates[0].tf : paneStates[2].tf);
+  }
+
+  setTimeout(resizeAllCharts, 40);
+}
+
+function ensureSubPaneChart(idx) {
+  if (subChartsMulti[idx]) return;
+  const el = document.getElementById(`sub-chart-container-${idx}`);
+  const chart = LightweightCharts.createChart(el, getBaseChartOptions(true));
+  const cSeries = chart.addCandlestickSeries({
+    upColor: appearance.bodyUp, downColor: appearance.bodyDown, wickUpColor: appearance.wickUp, wickDownColor: appearance.wickDown,
+    borderVisible: appearance.showBorder, borderUpColor: appearance.bdrUp, borderDownColor: appearance.bdrDown,
+    priceFormat: { type: 'price', precision: 0, minMove: 1 }
+  });
+  const ma1 = chart.addLineSeries({ color: indConfig.ma1.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+  const ma2 = chart.addLineSeries({ color: indConfig.ma2.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+
+  chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+    if (!layoutSync.daterange || window._syncingRange || !range) return;
+    window._syncingRange = true;
+    mainChart.timeScale().setVisibleLogicalRange(range);
+    [1, 2].forEach(other => {
+      if (other !== idx && subChartsMulti[other]) subChartsMulti[other].chart.timeScale().setVisibleLogicalRange(range);
+    });
+    window._syncingRange = false;
+  });
+
+  subChartsMulti[idx] = { chart, cSeries, ma1, ma2 };
+}
+
+async function loadSubPaneChart(idx, ticker, tf) {
+  const tkr = ticker.toUpperCase();
+  paneStates[idx].ticker = tkr;
+  paneStates[idx].tf = tf;
+
+  document.getElementById(`wm-ticker-${idx}`).textContent = tkr;
+  document.getElementById(`wm-tf-${idx}`).textContent = tf.toUpperCase();
+  document.getElementById(`pane-lbl-ticker-${idx}`).textContent = tkr;
+  document.getElementById(`pane-lbl-tf-${idx}`).textContent = tf.toUpperCase();
+
+  const summary = screenerData?.[tf]?.all_data?.[tkr];
+  if (summary) {
+    document.getElementById(`pane-lbl-price-${idx}`).textContent = fmtIDXPrice(summary.close);
+    const cEl = document.getElementById(`pane-lbl-chg-${idx}`);
+    cEl.textContent = `${summary.change_pct > 0 ? '+' : ''}${summary.change_pct}%`;
+    cEl.style.color = summary.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
+  }
+
+  ensureSubPaneChart(idx);
+  const json = await market.getCandles(tkr);
+  if (!json?.[tf]?.candles) return;
+  const candles = json[tf].candles;
+  paneStates[idx].data = json[tf];
+  subChartsMulti[idx].cSeries.setData(candles);
+  subChartsMulti[idx].ma1.setData(calcMA(candles, indConfig.ma1.type, indConfig.ma1.period));
+  subChartsMulti[idx].ma2.setData(calcMA(candles, indConfig.ma2.type, indConfig.ma2.period));
+  const total = candles.length;
+  if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 8 });
+  if (activePaneIdx === idx) setActivePane(idx);
+}
+
+// ==========================================
+// 4. MAIN CHARTS & RESIZERS
+// ==========================================
+let mainChart, candleSeries, volumeSeries, ma1Series, ma2Series, flowProxySeries;
+let vwapMainSeries, vwapU1Series, vwapL1Series, vwapU2Series, vwapL2Series, vwapU3Series, vwapL3Series;
+let rsiChart, rsiSeries, rsiMaSeries;
+let stochChart, stochKSeries, stochDSeries;
+let macdChart, macdLineSeries, macdSigSeries, macdHistSeries;
+let crtPriceLines = [];
+
+function getBaseChartOptions(showTimeScale = false) {
+  return {
+    layout: { background: { color: isDark ? '#000000' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569', fontFamily: "'JetBrains Mono', monospace", fontSize: 11 },
+    grid: { vertLines: { color: isDark ? '#12161f' : '#e2e8f0' }, horzLines: { color: isDark ? '#12161f' : '#e2e8f0' } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: '#fb8b1e', width: 1, style: 2 }, horzLine: { color: '#fb8b1e', width: 1, style: 2 } },
+    rightPriceScale: { borderColor: isDark ? '#1f2633' : '#cbd5e1', minimumWidth: 64 },
+    timeScale: { borderColor: isDark ? '#1f2633' : '#cbd5e1', visible: showTimeScale, rightOffset: 14, barSpacing: 9 },
+    localization: {
+      priceFormatter: (price) => Math.round(price).toLocaleString('id-ID')
+    }
+  };
+}
+
+function initCharts() {
+  const mainEl = document.getElementById('htf-chart-container');
+  mainChart = LightweightCharts.createChart(mainEl, {
+    ...getBaseChartOptions(true),
+    leftPriceScale: { visible: false, borderColor: isDark ? '#1f2633' : '#cbd5e1' }
+  });
+  candleSeries = mainChart.addCandlestickSeries({
+    upColor: appearance.bodyUp, downColor: appearance.bodyDown, wickUpColor: appearance.wickUp, wickDownColor: appearance.wickDown,
+    borderVisible: appearance.showBorder, borderUpColor: appearance.bdrUp, borderDownColor: appearance.bdrDown,
+    priceFormat: { type: 'price', precision: 0, minMove: 1 }
+  });
+  volumeSeries = mainChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol' });
+  mainChart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+
+  vwapMainSeries = mainChart.addLineSeries({ color: indConfig.instVwap.colorVwap, lineWidth: indConfig.instVwap.widthVwap || 2, priceLineVisible: false, lastValueVisible: true, title: 'VWAP' });
+  vwapU1Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev1, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+  vwapL1Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev1, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+  vwapU2Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev2, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+  vwapL2Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev2, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+  vwapU3Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev3, lineWidth: 1, lineStyle: 3, priceLineVisible: false, lastValueVisible: false });
+  vwapL3Series = mainChart.addLineSeries({ color: indConfig.instVwap.colorDev3, lineWidth: 1, lineStyle: 3, priceLineVisible: false, lastValueVisible: false });
+
+  ma1Series = mainChart.addLineSeries({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width || 1.5, priceLineVisible: false, lastValueVisible: false });
+  ma2Series = mainChart.addLineSeries({ color: indConfig.ma2.color, lineWidth: indConfig.ma2.width || 1.5, priceLineVisible: false, lastValueVisible: false });
+  flowProxySeries = mainChart.addLineSeries({ color: indConfig.flow.color || '#a855f7', lineWidth: 1.5, priceScaleId: 'left', priceLineVisible: false, lastValueVisible: false, visible: false });
+
+  const oscOpts = {
+    ...getBaseChartOptions(false),
+    localization: { priceFormatter: (p) => Number(p).toFixed(1) }
+  };
+
+  const rsiEl = document.getElementById('rsi-chart-container');
+  rsiChart = LightweightCharts.createChart(rsiEl, oscOpts);
+  rsiSeries = rsiChart.addLineSeries({ color: indConfig.rsi.color, lineWidth: 1.5, priceLineVisible: false });
+  rsiMaSeries = rsiChart.addLineSeries({ color: indConfig.rsi.maColor || '#fb8b1e', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+  rsiSeries.createPriceLine({ price: 70, color: '#ff433d', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+  rsiSeries.createPriceLine({ price: 50, color: '#475569', lineWidth: 1, lineStyle: 3, axisLabelVisible: false });
+  rsiSeries.createPriceLine({ price: 30, color: '#4af6c3', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+
+  const stochEl = document.getElementById('stoch-chart-container');
+  stochChart = LightweightCharts.createChart(stochEl, oscOpts);
+  stochKSeries = stochChart.addLineSeries({ color: indConfig.stoch.colorK, lineWidth: 1.5, priceLineVisible: false });
+  stochDSeries = stochChart.addLineSeries({ color: indConfig.stoch.colorD, lineWidth: 1.3, priceLineVisible: false });
+  stochKSeries.createPriceLine({ price: 80, color: '#ff433d', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+  stochKSeries.createPriceLine({ price: 20, color: '#4af6c3', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+
+  const macdEl = document.getElementById('macd-chart-container');
+  macdChart = LightweightCharts.createChart(macdEl, oscOpts);
+  macdHistSeries = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
+  macdLineSeries = macdChart.addLineSeries({ color: indConfig.macd.colorLine || '#0068ff', lineWidth: 1.5, priceLineVisible: false });
+  macdSigSeries = macdChart.addLineSeries({ color: indConfig.macd.colorSig || '#fb8b1e', lineWidth: 1.3, priceLineVisible: false });
+
+  window._syncingRange = false;
+  const subCharts = [rsiChart, stochChart, macdChart];
+  mainChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+    renderAllOverlays();
+    if (window._syncingRange || !range) return;
+    window._syncingRange = true;
+    subCharts.forEach(sc => sc && sc.timeScale().setVisibleLogicalRange(range));
+    if (layoutSync.daterange) {
+      [1, 2].forEach(idx => subChartsMulti[idx]?.chart.timeScale().setVisibleLogicalRange(range));
+    }
+    window._syncingRange = false;
+  });
+  subCharts.forEach(sc => {
+    sc.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      renderAllOverlays();
+      if (window._syncingRange || !range) return;
+      window._syncingRange = true;
+      mainChart.timeScale().setVisibleLogicalRange(range);
+      subCharts.forEach(other => { if (other !== sc) other.timeScale().setVisibleLogicalRange(range); });
+      window._syncingRange = false;
+    });
+  });
+
+  mainChart.subscribeCrosshairMove((param) => {
+    if (!param || !param.time) return;
+    const bar = param.seriesData.get(candleSeries);
+    if (bar) {
+      document.getElementById('leg-o').textContent = fmtIDXPrice(bar.open);
+      document.getElementById('leg-h').textContent = fmtIDXPrice(bar.high);
+      document.getElementById('leg-l').textContent = fmtIDXPrice(bar.low);
+      document.getElementById('leg-c').textContent = fmtIDXPrice(bar.close);
+    }
+    if (layoutSync.crosshair) {
+      [1, 2].forEach(idx => {
+        if (subChartsMulti[idx] && paneStates[idx]?.data?.candles?.length) {
+          const match = paneStates[idx].data.candles.find(c => c.time === param.time);
+          if (match) subChartsMulti[idx].chart.setCrosshairPosition(match.close, param.time, subChartsMulti[idx].cSeries);
+        }
+      });
+    }
+    const vwVal = param.seriesData.get(vwapMainSeries);
+    if (vwVal && document.getElementById('leg-val-instVwap')) document.getElementById('leg-val-instVwap').textContent = fmtIDXPrice(vwVal.value);
+    const m1 = param.seriesData.get(ma1Series);
+    if (m1 && document.getElementById('leg-val-ma1')) document.getElementById('leg-val-ma1').textContent = fmtIDXPrice(m1.value);
+    const m2 = param.seriesData.get(ma2Series);
+    if (m2 && document.getElementById('leg-val-ma2')) document.getElementById('leg-val-ma2').textContent = fmtIDXPrice(m2.value);
+    const fl = param.seriesData.get(flowProxySeries);
+    if (fl) document.getElementById('leg-flow').textContent = fl.value;
+    const rv = param.seriesData.get(rsiSeries);
+    const rm = param.seriesData.get(rsiMaSeries);
+    if (rv) {
+      const maTxt = (rm && indConfig.rsi.showMa) ? ` <span class="t-accent-text ml-1">SMA(${indConfig.rsi.maPeriod || 14}): ${rm.value}</span>` : '';
+      document.getElementById('pane-rsi-val').innerHTML = `${rv.value}${maTxt}`;
+    }
+    const sk = param.seriesData.get(stochKSeries), sd = param.seriesData.get(stochDSeries);
+    if (sk && sd) document.getElementById('pane-stoch-val').textContent = `K ${sk.value} / D ${sd.value}`;
+    const ml = param.seriesData.get(macdLineSeries), mh = param.seriesData.get(macdHistSeries);
+    if (ml && mh) document.getElementById('pane-macd-val').textContent = `Line ${ml.value} / Hist ${mh.value}`;
+  });
+
+  // Double-click pada chart membuka Chart Settings
+  mainEl.addEventListener('dblclick', () => {
+    openChartSettingsModal('symbol');
+  });
+
+  renderAppearancePresetDropdown();
+  syncAppearanceInputs();
+  syncAllIndicatorStates();
+  initPaneResizers();
+  initScreenerDrawerResizer();
+  initPriceScaleSyncLoop();
+  window.addEventListener('resize', resizeAllCharts);
+  setTimeout(resizeAllCharts, 60);
+}
+
+function initScreenerDrawerResizer() {
+  const resizer = document.getElementById('screener-drawer-resizer');
+  const drawer = document.getElementById('screener-drawer');
+  if (!resizer || !drawer) return;
+
+  resizer.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    resizer.classList.add('dragging');
+    const startX = e.clientX;
+    const startW = drawer.getBoundingClientRect().width;
+    const onMove = (mv) => {
+      const nextW = Math.max(320, Math.min(window.innerWidth * 0.65, startW - (mv.clientX - startX)));
+      drawer.style.width = `${nextW}px`;
+      resizeAllCharts();
+    };
+    const onUp = () => {
+      resizer.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+}
+
+// Price Scale Y-Sync via requestAnimationFrame + priceToCoordinate probe
+let _lastPriceCoordProbe = null;
+function initPriceScaleSyncLoop() {
+  const probeStep = () => {
+    if (candleSeries && currentChartData?.candles?.length) {
+      const lastBar = currentChartData.candles[currentChartData.candles.length - 1];
+      const coord = candleSeries.priceToCoordinate(lastBar.close);
+      if (coord !== null && coord !== _lastPriceCoordProbe) {
+        _lastPriceCoordProbe = coord;
+        if (typeof renderDrawings === 'function') renderDrawings();
+      }
+    }
+    requestAnimationFrame(probeStep);
+  };
+  requestAnimationFrame(probeStep);
+}
+
+function resizeAllCharts() {
+  const mWrap = document.getElementById('chart-slot-0');
+  if (mainChart && mWrap && mWrap.clientWidth > 0) mainChart.resize(mWrap.clientWidth, mWrap.clientHeight);
+  [1, 2].forEach(idx => {
+    const sWrap = document.getElementById(`chart-slot-${idx}`);
+    if (subChartsMulti[idx] && sWrap && !sWrap.classList.contains('hidden') && sWrap.clientWidth > 0) {
+      subChartsMulti[idx].chart.resize(sWrap.clientWidth, sWrap.clientHeight);
+    }
+  });
+  const rWrap = document.getElementById('pane-rsi-wrap');
+  if (rsiChart && isPaneVisible('rsi') && rWrap.clientHeight > 0) rsiChart.resize(rWrap.clientWidth, rWrap.clientHeight);
+  const stWrap = document.getElementById('pane-stoch-wrap');
+  if (stochChart && isPaneVisible('stoch') && stWrap.clientHeight > 0) stochChart.resize(stWrap.clientWidth, stWrap.clientHeight);
+  const mcWrap = document.getElementById('pane-macd-wrap');
+  if (macdChart && isPaneVisible('macd') && mcWrap.clientHeight > 0) macdChart.resize(mcWrap.clientWidth, mcWrap.clientHeight);
+  renderAllOverlays();
+}
+
+function initPaneResizers() {
+  document.querySelectorAll('.pane-resizer').forEach(resizer => {
+    resizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      resizer.classList.add('dragging');
+      const targetEl = document.getElementById(resizer.dataset.target);
+      const startY = e.clientY;
+      const startH = targetEl.getBoundingClientRect().height;
+      const onMove = (mv) => {
+        const newH = Math.max(58, Math.min(280, startH - (mv.clientY - startY)));
+        targetEl.style.height = `${newH}px`;
+        resizeAllCharts();
+      };
+      const onUp = () => {
+        resizer.classList.remove('dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  });
+}
+
+function zoomChart(bars) {
+  if (!currentChartData?.candles) return;
+  const total = currentChartData.candles.length;
+  if (total === 0) return;
+  mainChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('rsi')) rsiChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('stoch')) stochChart.priceScale('right').applyOptions({ autoScale: true });
+  if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });
+
+  requestAnimationFrame(() => {
+    const range = { from: Math.max(0, total - bars), to: total + 10 };
+    mainChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);
+    if (isPaneVisible('macd')) macdChart.timeScale().setVisibleLogicalRange(range);
+    renderAllOverlays();
+  });
+}
