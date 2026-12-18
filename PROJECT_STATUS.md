@@ -1,8 +1,30 @@
-# GOZI Terminal · v1.3.0 P0 — Shared Data Foundation
+# GOZI Terminal · Checkpoint v1.3 Market Data Engine
 
-## v1.3.0 P1 · Milestone A
+**Status parsial.** Pipeline dan tampilan data terintegrasi. Pengambilan langsung terverifikasi untuk observasi bulanan BLS. Pembaruan OHLCV Yahoo tidak dijalankan sesuai keputusan pemilik. Jadwal rilis resmi dan aksi korporasi belum tersedia. Tanpa izin dan daftar sesi terverifikasi, workflow mempertahankan arsip IDX.
 
-Backup backup/v1.3-A-9849fa28. P0 b221362a verified. Daily pipeline and archive audit added. Yahoo permission and verified sessions absent, so production retains the existing snapshot. No live OHLCV update. Offline tests cover retries, a staged update, recovery and no-change rerun. Baseline 344,537,876 bytes including directories. 919 charts contain 291,554 daily, 217,451 weekly and 51,345 monthly bars. Seventeen existing OHLC errors quarantined by fingerprint. No historical files rewritten. Growth from this backend milestone is zero market data bytes.
+## Riwayat milestone
+
+|Tahap|Commit|Verifikasi|
+|---|---|---|
+|P0|b221362a|13 tes awal lulus. Baseline produksi 9849fa28 sudah mencakup pembaruan harian. Backup backup/v1.3-2b264539 dan backup/v1.3-A-9849fa28 tersimpan di GitHub.|
+|A · IDX|5df6eb9c|[Run manual 50380811425](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50380811425) lulus tanpa commit data. Uji fixture mencakup retry, overlap cache, batas sesi, retensi saat gagal dan rerun identik.|
+|B · Makro|6d6e0bd6|[Run 50381259301](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50381259301) mencatat HTTPError untuk iCalendar BLS. Kalender contoh dihapus dari keluaran aktif. Identitas 13 seri makro diperjelas tanpa mengubah observasi.|
+|C · Cakupan|fd03699d|Profil, berita dan sektor arsip. Kontrak dividen, split dan rights tersedia tanpa data contoh.|
+|Observasi resmi|6e8c04a0 → 415940d5|[Run manual 50382024902](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50382024902) memperbarui empat seri BLS, nol kegagalan seri dan 138 observasi hingga November 2026. Hanya economic_observations.json berubah pada commit data. Deployment Pages 8674015060 berhasil.|
+|D · Workspace|39d73934|[Workflow Terminal 50382479068](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50382479068). Deployment GitHub Pages 8674029890 berhasil.|
+
+## Hasil dan batas verifikasi
+
+- Snapshot IDX terakhir berlabel 18 Desember 2026. Nol simbol diunduh atau diperbarui pada run baru. Kegagalan provider Yahoo dan tanggal sesi resmi terbaru tidak bisa dinilai karena feed dinonaktifkan. Dari 916 saham, 613 cocok dengan tanggal IHSG dan lolos validasi. Sebanyak 299 bertanggal lebih lama. ALKA, BKDP, KLAS dan MGNA gagal uji OHLC terbaru.
+- Arsip 919 chart mencakup 291.554 bar harian, 217.451 mingguan dan 51.345 bulanan. Ada 17 kesalahan OHLC historis (4/8/5). Fingerprint dibekukan untuk mencegah penambahan kesalahan baru. Tidak ada koreksi harga otomatis. Semua 929 berkas JSON terbaca ketat. Total byte data berubah dari 344.537.876 ke 344.537.135 (−741 byte). File chart, screener_idx, fundamental dan berita tidak berubah dari 9849fa28.
+- Breadth 304 naik, 188 turun dan 121 tetap. MA20 dan MA50 masing-masing memakai 613 saham. Data EPS tersedia untuk 809 saham. Terdapat 35 tautan berita arsip. Tidak ada feed dividen atau tanggal publikasi laporan keuangan terverifikasi. Jangan gunakan profil saat ini untuk simulasi historis.
+- BLS API memberikan level CPI-U, PPI final demand, jumlah pekerjaan nonpertanian dan tingkat pengangguran. Jadwal BLS terpisah gagal dimuat sehingga jumlah event terverifikasi nol. Forecast, tanggal aktual, jadwal BI/BPS, FOMC, GDP dan PCE tetap backlog.
+- 24 tes Python offline lulus, ditambah registry, Fibonacci, geometri, build, browser, sprint, desk, lifecycle, shell, polish, patterns dan market_browser. Chromium lokal pada 390, 1440 dan 1920 px. Uji tampilan data BLS riil pada 390 dan 1440 px. Backtest sama pada 18 kombinasi BBCA/TLKM, tiga timeframe dan tiga preset. Uji kontrak GOZI LAB dilakukan secara baca-saja pada bentuk JSON dan referensi konsumen. Tidak ada perubahan atau uji langsung situs LAB.
+- Proxy cloud mengembalikan HTTP 403 untuk akses langsung Pages. Verifikasi publikasi menggunakan status API GitHub. Browser lokal membaca file yang sama dengan commit rilis.
+
+Lihat [peta sumber](DATA_SOURCE_MAP.md), [kontrak](DATA_SCHEMA.md), [arsitektur](docs/architecture.md) dan [roadmap](MASTER_ROADMAP.md).
+
+## Arsip v1.3.0 P0
 
 Baseline dan backup GitHub `backup/v1.3-2b264539` terverifikasi di `2b264539`. Versi situs tetap 1.2.7.
 
@@ -161,7 +183,3 @@ Lebar area toolbar chart desktop bertambah dari 896 ke 966 px. Header ponsel seb
 ## Batasan dan tindak lanjut
 
 Proxy cloud menolak permintaan langsung ke domain Pages dengan HTTP 403. Screenshot berasal dari server lokal. Belum ada uji perangkat sentuh fisik atau browser selain Chromium. Tabel transaksi backtest menggunakan scroll horizontal pada layar sempit. Layout khusus yang sudah tersimpan dapat berbeda dari screenshot profil baru. Uji latensi feed dan kalender masuk [roadmap v1.3](MASTER_ROADMAP.md), belum dimulai. Dockview tetap backlog.
-
-Milestone A 5df6eb9c. Manual run 50380811425 completed the archive gate and skipped deployment with no data diff. Yahoo remains unapproved. Milestone B introduces BLS schedule ingestion. Local network blocked the endpoint. Tests use explicit winter and summer timestamps. IDR events, FOMC, BEA, release values and revisions remain pending.
-
-Milestone C uses existing archived profiles and news only. Coverage at 2026-12-18 includes 613 valid same-day equities out of 916. ALKA, BKDP, KLAS and MGNA failed the latest OHLC check. 299 other equities have earlier dates. No issuer action feed is authorized. Annual and quarterly filings, publication dates and verified dividend announcements are still unavailable.

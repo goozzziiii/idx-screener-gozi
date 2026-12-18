@@ -1,8 +1,8 @@
 # GOZI Terminal · Roadmap
 
-Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Correlations, Market Network, Dividend Calendar, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
+Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 
-Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
+Checkpoint aktif **v1.3 Market Data Engine · cakupan parsial**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -18,8 +18,8 @@ Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJ
 | 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai dan terdeploy |
 | 1.3.0 P0 | Fondasi bersama untuk OHLCV harian | Selesai, diuji offline |
 | 1.3.0 P1 | Pipeline produksi harian, validasi dan Actions | Implementasi, feed menunggu izin dan kalender |
-| 1.3.1 | Macro Data dan Economic Calendar | Direncanakan |
-| 1.3.2 | Fundamental dan Corporate Actions | Direncanakan |
+| 1.3.1 | Macro Data dan Economic Calendar | Arsip makro dan 4 seri BLS, jadwal belum tersedia |
+| 1.3.2 | Fundamental dan Corporate Actions | Profil arsip dan kontrak aksi, feed tertunda |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |
 | 1.6 | Market Correlations dan Market Network | Riset direncanakan |
@@ -34,7 +34,7 @@ Elliott Wave, Pitchfork, Fibonacci Fan dan Time Zones ditunda ke agenda 1.4. Ray
 
 ## Rekomendasi berikutnya
 
-1. **1.3.0 P1** — Prioritaskan data harian dan verifikasi kalender serta hak penggunaan feed. Intraday IDX ditunda.
+1. **v1.3** — Verifikasi hak feed IDX serta kalender BEI, uji produksi harian saat diizinkan, tinjau 17 anomali dan lanjutkan verifikasi sumber jadwal rilis, laporan, aksi korporasi dan RSS. Intraday IDX ditunda.
 2. **1.4** — Tetapkan fixture referensi dan toleransi numerik untuk analisis lanjutan. Periksa paritas kalkulasi dan perilaku replay.
 3. **1.5** — Ukur latensi filter, pengurutan dan rendering seluruh daftar. Evaluasi virtualisasi berdasarkan hasil pengukuran.
 

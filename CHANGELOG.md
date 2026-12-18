@@ -1,6 +1,11 @@
 # GOZI Terminal
 
-## v1.3.0 P1 · Validated daily pipeline, conditional publication and historical audit
+## v1.3 · Market Data Engine
+
+- **Daily** · Validasi OHLCV sebelum publikasi, cache inkremental, retensi snapshot, laporan Actions dan audit arsip. Feed Yahoo belum diizinkan.
+- **Makro** · Identitas instrumen dan empat seri bulanan BLS. Kalender contoh dikeluarkan. Jadwal resmi yang gagal diambil ditandai tidak tersedia.
+- **Cakupan** · Breadth selaras tanggal, transparansi periode profil dan sumber berita, kontrak aksi korporasi dan status cakupan dividen.
+- **Workspace** · Adapter bersama memisahkan tanggal observasi, waktu file dan ketersediaan sumber. Tidak ada aktivasi intraday.
 
 ## 1.3.0 P0 · Shared Data Foundation
 
@@ -76,14 +81,3 @@ Basis pengembangan `1a729224`. Branch pemulihan `backup/v1.1-1a729224`.
 - **Workspace**. Toolbar drawing dan daftar indikator bisa dilipat. Fullscreen mempertahankan rentang chart serta status screener. Lebar screener dipulihkan setelah keluar dari mode layar penuh. Unduhan PNG menjadi alternatif bila clipboard ditolak. Tes Fibonacci ikut dijalankan di workflow terminal.
 
 Tidak ada perubahan file data, jadwal pasar, sumber data atau strategi. Pengujian browser memakai profil baru dan data yang telah tersedia. Hasil backtest hanya diperiksa untuk regresi fungsional.
-
-### v1.3.1 · Macro and calendar
-
-Added provider instrument definitions, a BLS subscription reader and nullable calendar fields. Removed the synthetic fallback from active calendars. Official US schedule coverage depends on network availability. No Yahoo snapshot prices were refreshed.
-
-### v1.3.2 · Coverage and disclosure contracts
-
-Added same-day breadth and per-field coverage, a corporate action validator, protected snapshot access and news deduplication. No historical accounting values inferred.
-
-## v1.3 · Workspace integration
-Shared data adapters now show the available BLS monthly series, separate calendar availability, company snapshot metadata, archive news provenance, aligned market movers, relative volume and dividend coverage. Yahoo updates remain disabled pending permission. No intraday activation.
