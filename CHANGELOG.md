@@ -1,5 +1,15 @@
 # GOZI Terminal
 
+## 1.2 — GOZI Graphite
+
+Commit aplikasi `e921cd9b` dengan baseline `58720b39`. Lihat [status dan verifikasi](PROJECT_STATUS.md).
+
+- Tema Graphite, font sistem, angka tabular, tombol datar dan kontrol dialog yang konsisten. Opsi light serta preset candle lama tetap tersedia.
+- Navigasi Chart, Overview, Financials, News dan Screener. Tombol ••• menampung Replay, Syariah, Objects, Script, Backtest, lot, simpan layout, undo/redo dan reset workspace. Ctrl+K tetap membuka palet.
+- Harga header mengikuti candle pada pane aktif, termasuk posisi replay. Tanggal pada OHLC menunjukkan candle yang ditunjuk kursor. Waktu pembaruan snapshot ditampilkan terpisah.
+- Drawer mengingat tab, visibilitas desktop dan lebar. Resizer indikator menyimpan tinggi panel yang benar. Toolbar, fullscreen, tabel dan backtest menyesuaikan ruang layar.
+- [Screenshot sebelum dan sesudah](docs/screenshots/v1.2/). Data historis, provider, kalkulasi indikator, strategi dan workflow pasar tidak berubah.
+
 ## 1.1 — Charting Stability & User Experience
 
 Basis pengembangan `1a729224`. Branch pemulihan `backup/v1.1-1a729224`.

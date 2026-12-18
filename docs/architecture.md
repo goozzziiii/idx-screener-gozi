@@ -1,4 +1,14 @@
-# Arsitektur chart GOZI 1.1
+# Arsitektur GOZI Terminal 1.2
+
+## Graphite dan workspace
+
+Rilis aplikasi `e921cd9b`. [Status pengujian](../PROJECT_STATUS.md) dan [roadmap](../MASTER_ROADMAP.md).
+
+- `src/styles/graphite.css` dimuat setelah gaya terminal dan editor lama. Variabel CSS mengatur palet, ukuran, tipografi dan kontras. Container query memilih kontrol compact menurut lebar panel. Opsi canvas Lightweight Charts tetap mengikuti preferensi per tema di `settings.js`.
+- `src/app/workspace.js` mengelola menu, navigasi, sinkronisasi harga dan pemulihan layout. `initializeWorkspace()` dijalankan setelah inisialisasi chart dan pemuatan screener. `research.js` menghubungkan tombol langsung dengan command DES, FA dan NEWS yang sama dengan Ctrl+K.
+- `syncQuote()` membaca candle terakhir pada pane aktif. Pane utama mengikuti `currentChartData` termasuk slice replay. Perubahan persentase memakai close sebelumnya pada timeframe tersebut. Screener dan riset tetap memakai snapshot. Hover menampilkan tanggal serta OHLC tanpa mengganti harga terakhir. Tidak ada asumsi status pasar real-time.
+- `resizeWorkspace()` mempertahankan visible logical range saat lebar panel berubah. ResizeObserver hanya mengganti kolom saat lebar drawer melewati batas 455 px. Preferensi memakai prefix `gozi_v1_` yang sudah ada dengan kunci `sidebar`, `sidebarTab`, `width`, `layout`, `tools`, `legendFolded` dan ID panel indikator. Reset workspace mengembalikan susunan panel tanpa menghapus drawing, template atau strategi. Pada ponsel, navigasi bawah memilih chart atau daftar saham.
+- Build tetap memakai aset lokal dan lockfile. Pengujian browser memeriksa direct navigation, perubahan panel, replay, harga penutupan, lebar toolbar dan akses Run Backtest. Workflow deployment hanya dipicu perubahan aplikasi yang cocok dengan filter path.
 
 ## Alur aplikasi
 
