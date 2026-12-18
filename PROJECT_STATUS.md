@@ -161,3 +161,5 @@ Lebar area toolbar chart desktop bertambah dari 896 ke 966 px. Header ponsel seb
 ## Batasan dan tindak lanjut
 
 Proxy cloud menolak permintaan langsung ke domain Pages dengan HTTP 403. Screenshot berasal dari server lokal. Belum ada uji perangkat sentuh fisik atau browser selain Chromium. Tabel transaksi backtest menggunakan scroll horizontal pada layar sempit. Layout khusus yang sudah tersimpan dapat berbeda dari screenshot profil baru. Uji latensi feed dan kalender masuk [roadmap v1.3](MASTER_ROADMAP.md), belum dimulai. Dockview tetap backlog.
+
+Milestone A 5df6eb9c. Manual run 50380811425 completed the archive gate and skipped deployment with no data diff. Yahoo remains unapproved. Milestone B introduces BLS schedule ingestion. Local network blocked the endpoint. Tests use explicit winter and summer timestamps. IDR events, FOMC, BEA, release values and revisions remain pending.

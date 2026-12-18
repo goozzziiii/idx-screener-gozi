@@ -39,14 +39,20 @@ async function renderMarketView(root,path) {
     node.textContent=text;parent.append(node);return node;
   }
   if(calendar){
-    const events=data.events||[];
+    const info=element(root,'details');
+    element(info,'summary','Calendar coverage');
+    element(info,'p',data.coverage||'Unverified calendar excluded');
+    const events=data.source==='BLS' ? (data.events||[]).map(e=>({
+      ...e,status:e.status==='upcoming' && Date.parse(e.scheduled_at)<Date.now()?'missing':e.status
+    })) : [];
+    if(!events.length) return element(root,'p','Verified release schedule unavailable. No forecast or release values supplied.');
     const filter=key=>choices(key,{all:'All '+key,...Object.fromEntries(events.map(e=>[e[key],e[key]]))},draw);
-    const currency=filter('currency'),impact=filter('impact'),panel=element(root,'article');
+    const currency=filter('currency'),impact=filter('status'),panel=element(root,'article');
     function draw(){
       panel.replaceChildren();
-      table(panel,['Date','WIB','Currency','Impact','Event','Actual','Forecast','Previous'],
+      table(panel,['Date','WIB','Currency','Status','Event','Actual','Forecast','Previous'],
         events.filter(e=>[currency,impact].every(s=>s.value==='all'||e[s.ariaLabel]===s.value))
-          .map(e=>[e.date,e.time_wib,e.currency,e.impact,td=>{
+          .map(e=>[e.date,e.time_wib,e.currency,e.status,td=>{
             const details=element(td,'details');element(details,'summary',e.event);
             table(details,['Period','Actual','Forecast','Previous'],(e.history||[]).map(h=>[h.period,h.actual,h.forecast,h.previous]));
           },e.actual,e.forecast,e.previous]));
@@ -103,7 +109,7 @@ async function renderMarketView(root,path) {
   const chart=element(grid,'article'),list=element(grid,'article');
   function show(name,row){
     chart.replaceChildren();
-    element(chart,'small',name+'  /  '+row.last_date);
+    element(chart,'small',[row.name||name,row.kind,row.unit,row.source,row.last_date].filter(Boolean).join(' · '));
     element(chart,'h2',number(row.close));change(element(chart,'b'),row.change_pct);
     const history=(row.history||[]).filter(p=>Number.isFinite(p.close));
     if(!history.length) return element(chart,'p','History unavailable');

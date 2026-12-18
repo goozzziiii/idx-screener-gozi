@@ -2,6 +2,7 @@ import json
 import os
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -680,7 +681,11 @@ def build_multi_tf_screener(results, directory=OUTPUT_DIR):
 def run_screener():
     import sys
     from backend.gozi.production import run
-    return run(sys.modules[__name__])
+    run(sys.modules[__name__])
+    if os.getenv("GOZI_YAHOO_SCOPE") == "all":
+        from backend.gozi.production import load
+        from pathlib import Path
+        generate_macro_and_rrg(load(Path(OUTPUT_DIR) / "screener_idx.json")["breadth"])
 
 
 def build_symbol(df_daily, clean_ticker, ihsg_ret, macro_rets, ihsg_chg):
@@ -916,7 +921,7 @@ def generate_macro_and_rrg(breadth_data):
         print(f"Error kalkulasi RRG: {e}")
 
     payload = {
-        "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S WIB"),
+        "last_updated": datetime.now(ZoneInfo("Asia/Jakarta")).strftime("%Y-%m-%d %H:%M:%S WIB"),
         "breadth": breadth_data,
         "macro": macro_out,
         "rrg": rrg_out,
@@ -924,12 +929,20 @@ def generate_macro_and_rrg(breadth_data):
         "rrg_theme": rrg_theme_out,
     }
 
-    with open(os.path.join(OUTPUT_DIR, "market_macro.json"), "w") as f:
-        json.dump(payload, f)
-    print(
-        f"Sukses menyimpan data/market_macro.json "
-        f"(WEI/Macro={len(macro_out)}, Sektor={len(rrg_out)}, Konglo={len(rrg_konglo_out)}, Tema={len(rrg_theme_out)})."
-    )
+    from backend.gozi.economy import describe
+    from backend.gozi.production import load, write
+    from pathlib import Path
+    path = Path(OUTPUT_DIR) / "market_macro.json"
+    old = load(path)
+    if set(macro_out) != set(macro_tickers) or not all((rrg_out, rrg_konglo_out, rrg_theme_out)):
+        print("Partial macro panel, retaining snapshot")
+        return
+    if any(item["last_date"] < old["macro"][key]["last_date"] for key, item in macro_out.items()):
+        print("Regressive macro panel, retaining snapshot")
+        return
+    describe(payload)
+    if any(old.get(key) != value for key, value in payload.items() if key != "last_updated"):
+        write(path, payload)
 
 
 if __name__ == "__main__":

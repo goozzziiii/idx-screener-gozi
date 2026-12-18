@@ -153,7 +153,9 @@ def read_cache(path, symbol, expected):
 def report(status, **stats):
     message = json.dumps(dict(status=status, **stats), ensure_ascii=False)
     print(message)
-    if os.getenv("GITHUB_STEP_SUMMARY"):
+    if os.getenv("GITHUB_ACTIONS") and not os.getenv("GOZI_FIXTURES"):
+        print("::notice title=GOZI data::" + message.replace("%", "%25"))
+    if os.getenv("GITHUB_STEP_SUMMARY") and not os.getenv("GOZI_FIXTURES"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print(message, file=out)
 

@@ -76,3 +76,7 @@ Basis pengembangan `1a729224`. Branch pemulihan `backup/v1.1-1a729224`.
 - **Workspace**. Toolbar drawing dan daftar indikator bisa dilipat. Fullscreen mempertahankan rentang chart serta status screener. Lebar screener dipulihkan setelah keluar dari mode layar penuh. Unduhan PNG menjadi alternatif bila clipboard ditolak. Tes Fibonacci ikut dijalankan di workflow terminal.
 
 Tidak ada perubahan file data, jadwal pasar, sumber data atau strategi. Pengujian browser memakai profil baru dan data yang telah tersedia. Hasil backtest hanya diperiksa untuk regresi fungsional.
+
+### v1.3.1 · Macro and calendar
+
+Added provider instrument definitions, a BLS subscription reader and nullable calendar fields. Removed the synthetic fallback from active calendars. Official US schedule coverage depends on network availability. No Yahoo snapshot prices were refreshed.
