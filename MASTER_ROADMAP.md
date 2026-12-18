@@ -17,7 +17,7 @@ Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJ
 | 1.2.6 | Shell global, Market Overview, Sector Rotation, panel chart, Quick Tester dan harmonik manual | Selesai dan terdeploy |
 | 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai dan terdeploy |
 | 1.3.0 P0 | Fondasi bersama untuk OHLCV harian | Selesai, diuji offline |
-| 1.3.0 P1 | Pipeline produksi harian, validasi, GitHub Actions dan pembaruan data aktual | Direncanakan |
+| 1.3.0 P1 | Pipeline produksi harian, validasi dan Actions | Implementasi, feed menunggu izin dan kalender |
 | 1.3.1 | Macro Data dan Economic Calendar | Direncanakan |
 | 1.3.2 | Fundamental dan Corporate Actions | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |

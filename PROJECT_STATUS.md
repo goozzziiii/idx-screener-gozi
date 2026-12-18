@@ -1,5 +1,9 @@
 # GOZI Terminal · v1.3.0 P0 — Shared Data Foundation
 
+## v1.3.0 P1 · Milestone A
+
+Backup backup/v1.3-A-9849fa28. P0 b221362a verified. Daily pipeline and archive audit added. Yahoo permission and verified sessions absent, so production retains the existing snapshot. No live OHLCV update. Offline tests cover retries, a staged update, recovery and no-change rerun. Baseline 344,537,876 bytes including directories. 919 charts contain 291,554 daily, 217,451 weekly and 51,345 monthly bars. Seventeen existing OHLC errors quarantined by fingerprint. No historical files rewritten. Growth from this backend milestone is zero market data bytes.
+
 Baseline dan backup GitHub `backup/v1.3-2b264539` terverifikasi di `2b264539`. Versi situs tetap 1.2.7.
 
 Modul harian opsional menyediakan registry provider, validasi OHLCV, metadata sumber dan waktu, serta pemulihan snapshot terakhir dari pemanggil. Uji offline `python -m unittest discover -s tests` lulus 13 tes termasuk regresi pipeline harian, CRT dan intraday. Tidak ada unduhan pasar, perubahan data, UI atau workflow.

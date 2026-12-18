@@ -1,5 +1,7 @@
 # GOZI Terminal
 
+## v1.3.0 P1 · Validated daily pipeline, conditional publication and historical audit
+
 ## 1.3.0 P0 · Shared Data Foundation
 
 Kontrak OHLCV harian dan adapter Yahoo opsional dengan validasi per batch, deteksi duplikat dan fallback snapshot. Pipeline produksi dan format JSON publik tetap sama.

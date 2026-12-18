@@ -519,7 +519,7 @@ def _compute_rrg_from_baskets(raw_panel, ihsg_weekly, baskets_dict):
     return rrg_list
 
 
-def build_multi_tf_screener(results):
+def build_multi_tf_screener(results, directory=OUTPUT_DIR):
     """Mengonversi results['1d'/'1w'/'1m']['all_data'] ke format data/screener_multi_tf.json."""
     tf_map = {"1d": "1D", "1w": "1W", "1m": "1M"}
     multi_tf_out = {}
@@ -668,7 +668,7 @@ def build_multi_tf_screener(results):
 
         multi_tf_out[dst_tf] = buckets
 
-    out_path = os.path.join(OUTPUT_DIR, "screener_multi_tf.json")
+    out_path = os.path.join(directory, "screener_multi_tf.json")
     with open(out_path, "w") as f:
         json.dump(multi_tf_out, f)
     print(f"Sukses menyimpan {out_path} (1D/1W/1M).")
@@ -678,211 +678,79 @@ def build_multi_tf_screener(results):
 # 6. MAIN SCREENER PIPELINE
 # ==============================================================================
 def run_screener():
-    all_tickers = get_all_idx_tickers()
-    df_ihsg_5y, ihsg_ret, ihsg_chg, ihsg_close, macro_rets = get_benchmark_and_macro_returns()
+    import sys
+    from backend.gozi.production import run
+    return run(sys.modules[__name__])
 
-    results = {
-        "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S WIB"),
-        "ihsg_change_pct": ihsg_chg,
-        "breadth": {
-            "up": 0,
-            "down": 0,
-            "flat": 0,
-            "above_ma20_pct": 0,
-            "above_ma50_pct": 0,
-            "bear_crt_count": 0,
-        },
-        "1d": {"all_data": {}},
-        "1w": {"all_data": {}},
-        "1m": {"all_data": {}},
-    }
 
-    batch_size = 100
-    total_batches = (len(all_tickers) + batch_size - 1) // batch_size
+def build_symbol(df_daily, clean_ticker, ihsg_ret, macro_rets, ihsg_chg):
+    last_daily_date = df_daily.index[-1]
+    inst_metrics = compute_institutional_metrics(df_daily, ihsg_ret, macro_rets)
 
-    for i in range(0, len(all_tickers), batch_size):
-        batch = all_tickers[i : i + batch_size]
-        current_batch_num = (i // batch_size) + 1
-        print(
-            f"\n[Batch {current_batch_num}/{total_batches}] Mengunduh {len(batch)} saham "
-            f"(5y untuk 1D, 1W, 1M)..."
-        )
+    # 1. Daily (1D - 320 bar terakhir)
+    if clean_ticker == "IHSG":
+        inst_metrics["beta"] = 1.0
+    chart_1d, sum_1d = process_timeframe(
+        df_daily.tail(320),
+        clean_ticker,
+        "1d",
+        last_daily_date,
+        min_bars=30,
+        inst_metrics=inst_metrics,
+        ihsg_chg=ihsg_chg,
+    )
 
-        try:
-            data = yf.download(
-                batch,
-                period="5y",
-                interval="1d",
-                group_by="ticker",
-                threads=True,
-                progress=False,
-                auto_adjust=False,
-            )
-        except Exception as e:
-            print(f"Gagal mengunduh batch {current_batch_num}: {e}")
-            continue
+    # 2. Weekly (1W - tutup Jumat)
+    df_weekly = (
+        df_daily.resample("W-FRI")
+        .agg({
+            "Open": "first",
+            "High": "max",
+            "Low": "min",
+            "Close": "last",
+            "Volume": "sum",
+        })
+        .dropna(subset=["Open", "High", "Low", "Close"])
+    )
+    chart_1w, sum_1w = process_timeframe(
+        df_weekly,
+        clean_ticker,
+        "1w",
+        last_daily_date,
+        min_bars=20,
+        inst_metrics=inst_metrics,
+        ihsg_chg=ihsg_chg,
+    )
 
-        for ticker in batch:
-            try:
-                df_daily = _extract_ohlcv_df(data, ticker)
-                if len(df_daily) < 40:
-                    continue
+    # 3. Monthly (1M - tutup akhir bulan)
+    df_monthly = (
+        df_daily.resample("ME")
+        .agg({
+            "Open": "first",
+            "High": "max",
+            "Low": "min",
+            "Close": "last",
+            "Volume": "sum",
+        })
+        .dropna(subset=["Open", "High", "Low", "Close"])
+    )
+    chart_1m, sum_1m = process_timeframe(
+        df_monthly,
+        clean_ticker,
+        "1m",
+        last_daily_date,
+        min_bars=12,
+        inst_metrics=inst_metrics,
+        ihsg_chg=ihsg_chg,
+    )
 
-                clean_ticker = ticker.replace(".JK", "")
-                last_daily_date = df_daily.index[-1]
-                inst_metrics = compute_institutional_metrics(df_daily, ihsg_ret, macro_rets)
+    if not chart_1d or not sum_1d:
+        raise ValueError("missing daily chart")
+    return ({"ticker": clean_ticker, "1d": chart_1d, "1w": chart_1w, "1m": chart_1m},
+            {"1d": sum_1d, "1w": sum_1w, "1m": sum_1m})
 
-                # 1. Daily (1D - 320 bar terakhir)
-                chart_1d, sum_1d = process_timeframe(
-                    df_daily.tail(320),
-                    clean_ticker,
-                    "1d",
-                    last_daily_date,
-                    min_bars=30,
-                    inst_metrics=inst_metrics,
-                    ihsg_chg=ihsg_chg,
-                )
 
-                # 2. Weekly (1W - tutup Jumat)
-                df_weekly = (
-                    df_daily.resample("W-FRI")
-                    .agg({
-                        "Open": "first",
-                        "High": "max",
-                        "Low": "min",
-                        "Close": "last",
-                        "Volume": "sum",
-                    })
-                    .dropna(subset=["Open", "High", "Low", "Close"])
-                )
-                chart_1w, sum_1w = process_timeframe(
-                    df_weekly,
-                    clean_ticker,
-                    "1w",
-                    last_daily_date,
-                    min_bars=20,
-                    inst_metrics=inst_metrics,
-                    ihsg_chg=ihsg_chg,
-                )
-
-                # 3. Monthly (1M - tutup akhir bulan)
-                df_monthly = (
-                    df_daily.resample("ME")
-                    .agg({
-                        "Open": "first",
-                        "High": "max",
-                        "Low": "min",
-                        "Close": "last",
-                        "Volume": "sum",
-                    })
-                    .dropna(subset=["Open", "High", "Low", "Close"])
-                )
-                chart_1m, sum_1m = process_timeframe(
-                    df_monthly,
-                    clean_ticker,
-                    "1m",
-                    last_daily_date,
-                    min_bars=12,
-                    inst_metrics=inst_metrics,
-                    ihsg_chg=ihsg_chg,
-                )
-
-                if not chart_1d or not sum_1d:
-                    continue
-
-                with open(os.path.join(CHARTS_DIR, f"{clean_ticker}.json"), "w") as cf:
-                    json.dump(
-                        {"ticker": clean_ticker, "1d": chart_1d, "1w": chart_1w, "1m": chart_1m},
-                        cf,
-                    )
-
-                if sum_1d:
-                    results["1d"]["all_data"][clean_ticker] = sum_1d
-                if sum_1w:
-                    results["1w"]["all_data"][clean_ticker] = sum_1w
-                if sum_1m:
-                    results["1m"]["all_data"][clean_ticker] = sum_1m
-
-            except Exception as e:
-                print(f"[TICKER ERR] {ticker}: {e}")
-                continue
-
-        time.sleep(2)
-
-    # ==========================================================================
-    # PROSES CHART & INDIKATOR IHSG (^JKSE)
-    # ==========================================================================
-    print("\nMemproses chart & indikator IHSG (^JKSE)...")
-    try:
-        if len(df_ihsg_5y) >= 40:
-            last_ihsg_date = df_ihsg_5y.index[-1]
-            ihsg_inst = compute_institutional_metrics(df_ihsg_5y, ihsg_ret, macro_rets)
-            ihsg_inst["beta"] = 1.0
-
-            chart_i_1d, sum_i_1d = process_timeframe(
-                df_ihsg_5y.tail(320),
-                "IHSG",
-                "1d",
-                last_ihsg_date,
-                min_bars=30,
-                inst_metrics=ihsg_inst,
-                ihsg_chg=ihsg_chg,
-            )
-
-            df_ihsg_weekly = (
-                df_ihsg_5y.resample("W-FRI")
-                .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
-                .dropna(subset=["Open", "High", "Low", "Close"])
-            )
-            chart_i_1w, sum_i_1w = process_timeframe(
-                df_ihsg_weekly,
-                "IHSG",
-                "1w",
-                last_ihsg_date,
-                min_bars=20,
-                inst_metrics=ihsg_inst,
-                ihsg_chg=ihsg_chg,
-            )
-
-            df_ihsg_monthly = (
-                df_ihsg_5y.resample("ME")
-                .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
-                .dropna(subset=["Open", "High", "Low", "Close"])
-            )
-            chart_i_1m, sum_i_1m = process_timeframe(
-                df_ihsg_monthly,
-                "IHSG",
-                "1m",
-                last_ihsg_date,
-                min_bars=12,
-                inst_metrics=ihsg_inst,
-                ihsg_chg=ihsg_chg,
-            )
-
-            if chart_i_1d and sum_i_1d:
-                with open(os.path.join(CHARTS_DIR, "IHSG.json"), "w") as cf:
-                    json.dump(
-                        {"ticker": "IHSG", "1d": chart_i_1d, "1w": chart_i_1w, "1m": chart_i_1m},
-                        cf,
-                    )
-
-                for tf_key, s_obj in [("1d", sum_i_1d), ("1w", sum_i_1w), ("1m", sum_i_1m)]:
-                    if s_obj:
-                        s_obj["is_syariah"] = False
-                        s_obj["sector"] = "Composite Index"
-                        s_obj["theme"] = "Benchmark"
-                        s_obj["conglomerate"] = "BEI"
-                        results[tf_key]["all_data"]["IHSG"] = s_obj
-
-                print("Sukses menyimpan data/charts/IHSG.json lengkap dengan indikator SMC/CRT/Pattern.")
-    except Exception as e:
-        print(f"[IHSG CHART ERR]: {e}")
-
-    for tf in ["1d", "1w", "1m"]:
-        results[tf]["all_data"] = dict(sorted(results[tf]["all_data"].items()))
-
-    # Hitung breadth HANYA dari emiten saham (exclude IHSG)
-    daily_items = [v for k, v in results["1d"]["all_data"].items() if k != "IHSG"]
+def set_breadth(results, daily_items, ihsg_chg, ihsg_close):
     total_d = len(daily_items)
     if total_d > 0:
         up_cnt = sum(1 for x in daily_items if x["change_pct"] > 0)
@@ -915,18 +783,7 @@ def run_screener():
             "bear_crt_count": bear_crt_cnt,
         }
 
-    with open(os.path.join(OUTPUT_DIR, "screener_idx.json"), "w") as f:
-        json.dump(results, f)
 
-    build_multi_tf_screener(results)
-
-    print(f"\nSELESAI TOTAL! Berhasil memindai {total_d} emiten aktif IDX + IHSG.")
-    generate_macro_and_rrg(results["breadth"])
-
-
-# ==============================================================================
-# 7. WORLD EQUITY INDICES (WEI), MACRO & RRG ROTATION ENGINE
-# ==============================================================================
 def generate_macro_and_rrg(breadth_data):
     """Menghasilkan data WEI Global, Makro (IHSG, DXY, USDIDR, GOLD, OIL, BTC) serta RRG Sektor, Konglo & Tema."""
     print("\nMengunduh data WEI Global, Makro & Basket RRG (Sektor, Konglomerasi, Tema IDX)...")

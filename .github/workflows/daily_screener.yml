@@ -5,7 +5,7 @@ on:
     # Menit ganjil (47 & 19) agar tidak kena antrean padat server GitHub
     # Run 1: Pukul 18:47 WIB (11:47 UTC) - Senin s.d. Jumat
     - cron: '47 11 * * 1-5'
-    # Run 2: Pukul 23:19 WIB (16:19 UTC) - Senin s.d. Jumat (data YF BEI sudah 100% settled)
+    # Run 2: Pukul 23:19 WIB (16:19 UTC) - Senin s.d. Jumat
     - cron: '19 16 * * 1-5'
   workflow_dispatch:
 
@@ -21,6 +21,12 @@ concurrency:
 jobs:
   run-screener:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GOZI_YAHOO_SCOPE: ${{ vars.GOZI_YAHOO_SCOPE }}
+      IDX_SESSIONS: ${{ vars.IDX_SESSIONS }}
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
     steps:
       - name: Ambil kode terbaru dari repository
         uses: actions/checkout@v4
@@ -37,38 +43,48 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Jalankan IDX Screener, IHSG & WEI Macro
+      - name: Regression gate
+        run: python -m unittest discover -s tests
+
+      - uses: actions/cache@v4
+        if: env.GOZI_YAHOO_SCOPE == 'idx' || env.GOZI_YAHOO_SCOPE == 'all'
+        with:
+          path: .gozi-cache
+          key: daily-idx-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: daily-idx-v1-
+
+      - name: Validated daily IDX
         run: python screener.py
 
-      - name: Jalankan Fundamental & Syariah Engine (FA/DES)
-        run: python fundamentals.py
+      - name: Validate archive before publishing
+        run: python -m backend.gozi.audit
 
-      - name: Jalankan Harmonic & Institutional VWAP Engine
-        run: python harmonic_vwap.py
-
-      - name: Jalankan Economic Calendar & IDX News Feed (EVT/TOP)
-        run: python calendar_feed.py
-
-      - name: Simpan dan Publish hasil JSON terbaru
+      - name: Publish only validated changes
+        id: publish
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
           git add data/
-          if ! git diff --quiet || ! git diff --staged --quiet; then
-            git commit -m "Auto-update data IDX $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase origin main || git pull --rebase
-            git push
-          else
-            echo "Tidak ada perubahan data baru."
+          if git diff --cached --quiet; then
+            echo "No published changes" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          git commit -m "Validated market update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          mkdir site
+          cp -r index.html src vendor data *.js site/
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Report failed validation or publication
+        if: failure()
+        run: echo "Update failed. Inspect failed step before retrying." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+        if: steps.publish.outputs.changed == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.publish.outputs.changed == 'true'
         with:
-          path: '.'
+          path: site
 
   deploy:
     environment:
@@ -76,6 +92,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: run-screener
+    if: needs.run-screener.outputs.changed == 'true'
+    timeout-minutes: 15
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
