@@ -235,7 +235,7 @@ function renderDrawings() {
   }
 
   list.forEach(item => {
-    if (manualPatterns[item.type] || item.hidden || (item.frames && !item.frames[activeChartTF])) return;
+    if (pointTools[item.type] || item.hidden || (item.frames && !item.frames[activeChartTF])) return;
     const isSel = item.id === selectedDrawId, col = item.color || '#fb8b1e', sw = item.width || 1.5, dashAttr = item.dash ? `stroke-dasharray="${item.dash}"` : '';
     const px1 = item.type==='hline'
       ? {x:8,y:candleSeries.priceToCoordinate(item.p1.price)}
@@ -276,7 +276,7 @@ function renderDrawings() {
       svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${px1.x - 4}" y="${px1.y - 14}" width="${item.text.length * 7.2 + 12}" height="20" rx="2" fill="#090b0f" stroke="${isSel ? '#fff' : col}" stroke-width="${sw}" ${dashAttr}/><text x="${px1.x + 2}" y="${px1.y}" fill="${col}" font-size="11" font-weight="bold">${escapeLabel(item.text)}</text></g>`;
     } else if (item.p2) {
       const px2 = chartCoordToPixel(item.p2); if (!px2) return;
-      if (['trendline','extline'].includes(item.type)) {
+      if (['trendline','extline','extended'].includes(item.type)) {
         const [a,b] = lineEnds(px1,px2,w,item.extendLeft ?? (item.type==='extline' && px2.x<px1.x),
           item.extendRight ?? (item.type==='extline' && px2.x>=px1.x));
         const coords = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`;
@@ -293,11 +293,11 @@ function renderDrawings() {
     }
   });
   for(const item of list) {
-    if(manualPatterns[item.type] && !item.hidden && (!item.frames||item.frames[activeChartTF]))
-      paintPattern(item,drawingAnchors(item));
+    if(pointTools[item.type] && !item.hidden && (!item.frames||item.frames[activeChartTF]))
+      paintPointTool(item,drawingAnchors(item));
   }
-  if(manualPatterns[activeDrawTool] && Array.isArray(pendingPoint))
-    paintPattern({type:activeDrawTool,color:defaultDrawColor},pendingPoint,true);
+  if(pointTools[activeDrawTool] && Array.isArray(pendingPoint))
+    paintPointTool({type:activeDrawTool,color:defaultDrawColor},pendingPoint,true);
   const objects = new Map(list.map(obj=>[obj.id,obj]));
   positionDrawingBar(objects.get(selectedDrawId));
   for (const group of svgCanvas.querySelectorAll('[data-object]')) {

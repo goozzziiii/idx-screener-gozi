@@ -1,5 +1,12 @@
 # GOZI Terminal
 
+## 1.2.7 · Final UX & Drawing Polish
+
+- Screener memakai chip kategori dan panel Filters untuk batas harga serta nilai transaksi. Badge jumlah filter tetap terlihat saat panel dilipat. Tabel menggunakan angka tabular dan baris desktop ringkas.
+- Auto Patterns dan Auto Harmonic tetap memanggil indikator. XABCD dan ABCD tersedia di kategori manual Patterns & Harmonics.
+- Trend-Based Fibonacci Extension memakai tiga klik. Tentukan awal dan akhir tren, lalu pilih titik proyeksi. Untuk Parallel Channel, tentukan garis pertama lalu lokasi awal garis sejajar. Triangle memakai tiga titik dan Ellipse memakai dua sudut pembatas.
+- Extended Line memperpanjang kedua ujung. Ray mempertahankan perilaku satu arah. Semua alat menggunakan penyimpanan drawing dan kontrol objek yang sama.
+
 ## 1.2.6 · Drawing manual
 
 Enam kategori drawing bisa dilipat. Pilih XABCD atau ABCD lalu klik tiap anchor secara berurutan. Properties mencakup template manual, rasio, label, koordinat dan visibilitas timeframe. Pintasan kanan membuka pratinjau instrumen. Backtest penuh tersedia dari sidebar global, menu chart dan Quick Tester.

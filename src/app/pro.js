@@ -30,7 +30,12 @@ function iconAction(parent,key,label,run) {
   return button;
 }
 
-for(const [key,path] of Object.entries({xabcd:'M2 17L6 4l6 13 5-10 5 13M2 17h10l10 3M6 4l11 3',abcd:'M3 17L8 4l7 16 6-13M3 17l12 3M8 4l13 3'})){
+for(const [key,path] of Object.entries({
+  extension:'M3 18L9 6l5 7M12 3h10M12 7h10M12 11h10',
+  channel:'M3 13L21 3M3 21l18-10M4 16l2-1m4-2 3-2m4-2 3-2',
+  extended:'M2 20L22 4M6 16h2v2H6zM16 6h2v2h-2z',
+  triangle:'M3 20L11 3l10 17z',ellipse:'M2 12a10 7 0 1 0 20 0 10 7 0 1 0-20 0',
+  xabcd:'M2 17L6 4l6 13 5-10 5 13M2 17h10l10 3M6 4l11 3',abcd:'M3 17L8 4l7 16 6-13M3 17l12 3M8 4l13 3'})){
   proPaths[key]=path;
   const button=iconAction(document.getElementById('left-drawing-bar'),key,drawingTypes[key],()=>setDrawTool(key));
   button.id='tool-'+key;

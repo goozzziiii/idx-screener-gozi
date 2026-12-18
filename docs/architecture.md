@@ -1,4 +1,12 @@
-# Arsitektur GOZI Terminal 1.2.6
+# Arsitektur GOZI Terminal 1.2.7
+
+## 1.2.7 — Compact screener and manual geometry
+
+The drawer and full screener use the same filter DOM. The tray in `src/features/table.js` changes visibility without clearing input state. `src/styles/polish.css` scopes row density, filter chips and drawing labels. The 54 px minimum auto-sizing scale and four-bar right offset are unchanged. Volume remains in the chart legend.
+
+Manual tools use the existing drawing archive, toolbar, editor and history. `src/features/point-tools.js` collects anchors, paints SVG stroke targets and handles, and delegates harmonic labels to `harmonics.js`. A completed click sequence creates one undo entry. Channel point D is C + (B − A) in projected screen coordinates. The ellipse uses opposite bounding corners. Ray and Extended Line share lineEnds. Fibonacci extension levels use C + (B − A) × ratio in price space. Reverse changes the projected sign. Retracement and extension share the level editor with separate default preference keys. Automatic indicator favorites still dispatch through the indicator catalog.
+
+Run `python tests/polish.py` with GOZI_TEST_URL set to the local root to capture desktop and mobile screeners and the manual menu. `node tests/harmonics.cjs` and `python tests/patterns.py` cover geometry and pointer interactions.
 
 ## 1.2.6 — Chart, inspector dan strategi
 

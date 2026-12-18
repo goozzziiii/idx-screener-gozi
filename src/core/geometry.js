@@ -30,3 +30,14 @@ function harmonicGeometry(prices) {
   return {orientation:d<c?'Bullish':d>c?'Bearish':'Flat',ratios};
 }
 if(typeof module!=='undefined') Object.assign(module.exports,{drawingAnchors,harmonicGeometry});
+
+function extensionPrice(start,end,origin,ratio,reverse=false) {
+  return origin+(end-start)*ratio*(reverse?-1:1);
+}
+function channelEnd(a,b,c) {
+  return {x:c.x+b.x-a.x,y:c.y+b.y-a.y};
+}
+function ellipseBounds(a,b) {
+  return {cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,rx:Math.abs(a.x-b.x)/2,ry:Math.abs(a.y-b.y)/2};
+}
+if(typeof module!=='undefined') Object.assign(module.exports,{extensionPrice,channelEnd,ellipseBounds,lineEnds});

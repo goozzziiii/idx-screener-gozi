@@ -15,15 +15,24 @@ with sync_playwright() as pw:
     toggle.click()
     assert not page.is_visible('#tool-abcd')
     toggle.click()
-    for tool in ['xabcd','abcd']:
+    tools={'extension':3,'channel':3,'extline':2,'extended':2,'triangle':3,'ellipse':2,'xabcd':5,'abcd':4}
+    for tool,count in tools.items():
+        harmonic=tool in ('xabcd','abcd')
         page.click('#tool-'+tool)
         box=page.locator('#drawing-svg').bounding_box()
-        for i,fraction in enumerate([.72,.3,.6,.38,.75][:len(tool)]):
+        for i,fraction in enumerate([.72,.3,.6,.38,.75][:count]):
             page.mouse.click(box['x']+box['width']*(.25+.12*i),box['y']+box['height']*fraction)
         shape=page.locator('#drawing-svg .chosen')
-        assert shape.locator('circle').count()==len(tool),page.evaluate('pendingPoint')
-        assert 'BC/AB' in shape.text_content()
-        last=shape.locator('circle').last.bounding_box()
+        assert page.locator('#drawing-svg circle').count()==count,page.evaluate('pendingPoint')
+        if harmonic:
+            assert 'BC/AB' in shape.text_content()
+        if tool=='extension':
+            assert '161.8%' in shape.text_content()
+        if tool=='channel':
+            assert shape.locator('polyline').count()==4
+        if tool=='ellipse':
+            assert shape.locator('ellipse').count()==2
+        last=page.locator('#drawing-svg circle').last.bounding_box()
         prior=page.evaluate('drawingAnchors(loadDrawingsList().at(-1)).at(-1).price')
         page.mouse.move(last['x']+5,last['y']+5)
         page.mouse.down()
@@ -32,15 +41,18 @@ with sync_playwright() as pw:
         assert prior!=page.evaluate('drawingAnchors(loadDrawingsList().at(-1)).at(-1).price')
         page.evaluate('openUniversalDrawingModal()')
         modal=page.locator('#universal-drawing-modal')
-        modal.locator('[name=pattern]').select_option(index=1)
+        if harmonic: modal.locator('[name=pattern]').select_option(index=1)
         modal.get_by_text('Coordinates',exact=True).click()
-        assert modal.locator('input[name=price]').count()==len(tool)
+        assert modal.locator('input[name=price]').count()==count
         modal.get_by_text('Visibility',exact=True).click()
         modal.locator('[name="1w"]').check()
         modal.get_by_text('Apply',exact=True).click()
         assert not modal.is_visible()
         text=shape.text_content()
-        assert ('Gartley' if tool=='xabcd' else 'AB=CD') in text
+        if harmonic: assert ('Gartley' if tool=='xabcd' else 'AB=CD') in text
+        page.evaluate('toggleDrawingLock()')
+        assert page.evaluate('loadDrawingsList()[0].locked')
+        page.evaluate('toggleDrawingLock()')
         page.evaluate('duplicateSelectedDrawing();undoDrawing();redoDrawing()')
         assert page.evaluate('loadDrawingsList().length')==2
         page.evaluate('undoDrawing();zoomChart(120)')

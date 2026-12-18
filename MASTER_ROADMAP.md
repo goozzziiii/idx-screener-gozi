@@ -2,7 +2,7 @@
 
 Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Correlations, Market Network, Dividend Calendar, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 
-Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
+Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -15,6 +15,7 @@ Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJE
 | 1.2.4 | Screener & Research | Selesai dan terdeploy |
 | 1.2.5 | Graphite Pro | Selesai dan terdeploy |
 | 1.2.6 | Shell global, Market Overview, Sector Rotation, panel chart, Quick Tester dan harmonik manual | Selesai dan terdeploy |
+| 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai |
 | 1.3 | Market Data Engine | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |
@@ -22,7 +23,7 @@ Versi aktif **1.2.6 Graphite chart workspace**. [Checkpoint dan hasil tes](PROJE
 
 ## Agenda riset, belum diimplementasikan
 
-Drawing tambahan seperti channel paralel, triangle dan Fibonacci extension menunggu prioritas berikutnya. Pertahankan komponen anchor dan histori bersama. Deteksi harmonik baru masuk agenda riset 1.4 dan screening pola di 1.5. Alat manual 1.2.6 tidak menambahkan detektor.
+Elliott Wave, Pitchfork, Fibonacci Fan dan Time Zones ditunda ke agenda 1.4. Ray, Extended Line, Parallel Channel, Trend-Based Fibonacci Extension, Triangle dan Ellipse tersedia di 1.2.7. Deteksi harmonik baru masuk agenda riset 1.4 dan screening pola di 1.5. Alat manual 1.2.6 tidak menambahkan detektor.
 
 **v1.4 · Indikator lanjutan.** Evaluasi SuperTrend, TTM Squeeze, kekuatan relatif terhadap IHSG dan profil volume. Definisikan sumber, periode pemanasan, parameter, kebutuhan granularitas volume dan perlakuan suspensi. Validasi terhadap fixture independen pada timeframe yang didukung dan uji agar replay tidak membaca masa depan. Jangan menyimpulkan distribusi volume intraday dari OHLC harian.
 

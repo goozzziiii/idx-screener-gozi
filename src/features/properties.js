@@ -1,4 +1,6 @@
 const drawingTypes = {
+  extension:'Trend-Based Fibonacci Extension', channel:'Parallel Channel',
+  extended:'Extended Line', triangle:'Triangle', ellipse:'Ellipse',
   xabcd:'XABCD', abcd:'ABCD',
   trendline:'Trend line', extline:'Ray', rect:'Rectangle', hline:'Horizontal line',
   vline:'Vertical line', text:'Text', rr:'Long position', fib:'Fibonacci retracement'
@@ -21,9 +23,9 @@ function openUniversalDrawingModal(initial) {
     schema.push(['pattern','Manual template',manualPatterns[obj.type].templates],['showRatios','Show ratios']);
   }
   if (obj.type==='text') schema.push(['text','Text','text',{required:true}]);
-  if (['trendline','extline','rect','fib'].includes(obj.type)) {
-    obj.extendLeft ??= obj.type==='extline' && resolveIndex(obj.p2)<resolveIndex(obj.p1);
-    obj.extendRight ??= obj.type==='extline' && !obj.extendLeft;
+  if (['trendline','extline','extended','rect','fib','extension'].includes(obj.type)) {
+    obj.extendLeft ??= obj.type==='extended' || obj.type==='extline' && resolveIndex(obj.p2)<resolveIndex(obj.p1);
+    obj.extendRight ??= obj.type==='extended' || obj.type==='extline' && !obj.extendLeft;
     schema.push(['extendLeft','Extend left'],['extendRight','Extend right']);
   }
   schema.push(['label','Label','text',{maxLength:100}],['showLabel','Show label']);
@@ -50,7 +52,7 @@ function openUniversalDrawingModal(initial) {
       fields(body,obj.frames,frames.map(tf=>[tf,tf.toUpperCase()]));
     }
   };
-  const saveTemplate=obj.type==='fib' ? setupFib(obj,tabs) : null;
+  const saveTemplate=['fib','extension'].includes(obj.type) ? setupFib(obj,tabs) : null;
   const ui=editor('universal-drawing-modal',drawingTypes[obj.type],tabs,()=>{
     function invalid(msg) {ui.error.textContent=msg;return false;}
     if (chartKey!==getDrawStorageKey()) return invalid('Symbol changed. Reopen properties.');

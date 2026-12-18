@@ -151,7 +151,7 @@ window.addEventListener('pointermove',e=>{
       obj.p2=pointAt(Math.max(p.logical,resolveIndex(obj.p1)+1),obj.tpPrice);
     }
   } else {
-    if (e.shiftKey && ['trendline','extline'].includes(obj.type)) p.price=obj[mode==='p1'?'p2':'p1'].price;
+    if (e.shiftKey && ['trendline','extline','extended'].includes(obj.type)) p.price=obj[mode==='p1'?'p2':'p1'].price;
     obj[mode]=p;
   }
   renderDrawings();
@@ -190,12 +190,12 @@ svgCanvas.addEventListener('click', (e) => {
   if (!pt) return;
   if (activeDrawTool === 'measure') { if (!pendingPoint) pendingPoint = pt; else { pendingPoint = null; measurePreview = null; setDrawTool('cursor'); } return; }
   const list = loadDrawingsList(), newId = 'obj_' + Date.now();
-  if (manualPatterns[activeDrawTool]) return addPatternAnchor(pt,list,newId);
+  if (pointTools[activeDrawTool]) return addToolAnchor(pt,list,newId);
   if (activeDrawTool === 'hline' || activeDrawTool === 'vline') { list.push({ id: newId, type: activeDrawTool, p1: pt, color: defaultDrawColor, width: 1.5, dash: '5 3' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); return; }
   if (activeDrawTool === 'text') { const txt = prompt('Catatan analisis:'); if (txt && txt.trim()) { list.push({ id: newId, type: 'text', p1: pt, text: txt.trim(), color: defaultDrawColor, width: 1.5, dash: '' }); createDrawing(list); setDrawTool('cursor'); selectDrawing(newId); } else setDrawTool('cursor'); return; }
   if (!pendingPoint) { pendingPoint = pt; }
   else {
-    if (e.shiftKey && ['trendline', 'extline'].includes(activeDrawTool)) pt.price = pendingPoint.price;
+    if (e.shiftKey && ['trendline', 'extline', 'extended'].includes(activeDrawTool)) pt.price = pendingPoint.price;
     if (activeDrawTool === 'rr') {
       const entryP = snapToIDXTick(pendingPoint.price), tick = getIDXTickSize(entryP), clickedP = snapToIDXTick(pt.price);
       let initSl = clickedP < entryP ? clickedP : snapToIDXTick(entryP * 0.96);
@@ -203,6 +203,7 @@ svgCanvas.addEventListener('click', (e) => {
       const initTp = clickedP > entryP ? clickedP : snapToIDXTick(entryP + Math.max(tick * 2, entryP - initSl) * 2.5);
       list.push({ id: newId, type: 'rr', p1: pointAt(Math.min(pendingPoint.logical, pt.logical),entryP), p2: pointAt(Math.max(pendingPoint.logical + 6, pt.logical),initTp), entryPrice: entryP, tpPrice: initTp, slPrice: initSl, color: '#fb8b1e', width: 1.5, dash: '' });
     } else list.push({ id: newId, type: activeDrawTool, p1: pendingPoint, p2: pt, color: defaultDrawColor, width: 1.5, dash: activeDrawTool === 'fib' ? '4 3' : '' });
+    if (activeDrawTool==='extended') Object.assign(list.at(-1),{extendLeft:true,extendRight:true});
     if (activeDrawTool==='fib') Object.assign(list.at(-1), preferences.read('fibDefault') || {levels:legacyRatios});
     pendingPoint = null; createDrawing(list); setDrawTool('cursor'); selectDrawing(newId);
   }

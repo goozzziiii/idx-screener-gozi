@@ -14,6 +14,15 @@ with sync_playwright() as pw:
         p.set_default_timeout(10000)
         p.goto(os.getenv('GOZI_TEST_URL','http://127.0.0.1:8121/'))
         p.wait_for_function('!!window.goziShell')
+        p.wait_for_timeout(450)
+        metrics=p.evaluate('''()=>{
+          const status=document.getElementById('status-info'),box=status.getBoundingClientRect();
+          return {width:mainChart.priceScale('right').width(),plot:mainChart.timeScale().width(),
+            end:box.right,vol:status.textContent.includes('Vol '),overflow:status.scrollWidth-status.clientWidth};
+        }''')
+        print('Chart',width,metrics)
+        assert metrics['width']>=54 and metrics['plot']>0
+        assert metrics['vol'] and metrics['end']<=width and metrics['overflow']<=1
         if width>768:
             p.click('#tab-screener')
         else:

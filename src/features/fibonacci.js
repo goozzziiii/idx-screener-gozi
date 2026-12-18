@@ -15,9 +15,11 @@ function validLevels(obj) {
     obj.levels.every(l=>Number.isFinite(l.ratio)) &&
     new Set(obj.levels.map(l=>l.ratio)).size===obj.levels.length;
 }
+const extensionDefaults={...fibDefaults,levels:[0,.382,.618,1,1.272,1.618,2.618],extendRight:true};
 function setupFib(obj,tabs) {
+  const defaults=obj.type==='extension'?extensionDefaults:fibDefaults;
   const levels = fibLevels(obj);
-  for (const [key,value] of Object.entries(fibDefaults)) obj[key] ??= value;
+  for (const [key,value] of Object.entries(defaults)) obj[key] ??= value;
   obj.levels = levels;
   const templates = preferences.read('fibTemplates') || {};
   const draft = {name:'',saveDefault:false};
@@ -51,14 +53,14 @@ function setupFib(obj,tabs) {
       obj.levels=fibLevels(obj);
       feedback.textContent='Loaded. Review Levels and Apply.';
     }
-    action(body,'Reset defaults',()=>apply(fibDefaults));
+    action(body,'Reset defaults',()=>apply(defaults));
     action(body,'Extended',()=>apply({...fibDefaults,levels:[0,.382,.5,.618,.705,.786,1,1.272,1.618]}));
     for (const [name,template] of Object.entries(templates)) action(body,name,()=>apply(template));
     const feedback=element(body,'p');
     fields(body,draft,[['name','Save template on Apply','text',{maxLength:40}],['saveDefault','Save as default']]);
   };
   return ()=>{
-    if (draft.saveDefault) preferences.write('fibDefault',fibTemplate(obj));
+    if (draft.saveDefault) preferences.write(obj.type==='extension'?'extensionDefault':'fibDefault',fibTemplate(obj));
     const name=draft.name.trim();
     if (name) preferences.write('fibTemplates',{...templates,[name]:fibTemplate(obj)});
   };
@@ -67,7 +69,9 @@ function fibMarkup(obj,first,last,width) {
   const left=obj.extendLeft?0:Math.min(first.x,last.x);
   const right=obj.extendRight?width:Math.max(first.x,last.x);
   const rows=fibLevels(obj).filter(l=>l.enabled).map(level=>{
-    const price=fibPrice(obj.p1.price,obj.p2.price,level.ratio,obj.reverse);
+    const price=obj.type==='extension'
+      ? extensionPrice(obj.p1.price,obj.p2.price,obj.p3.price,level.ratio,obj.reverse)
+      : fibPrice(obj.p1.price,obj.p2.price,level.ratio,obj.reverse);
     return {...level,price,color:level.color||obj.color,y:candleSeries.priceToCoordinate(price)};
   }).filter(l=>Number.isFinite(l.y)).sort((a,b)=>a.y-b.y);
   let result='';

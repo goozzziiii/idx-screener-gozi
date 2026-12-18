@@ -160,7 +160,7 @@ function setDrawTool(t) {
   if (t === 'cursor') { svg.style.pointerEvents = 'none'; svg.style.cursor = 'default'; hint.classList.add('hidden'); }
   else {
     svg.style.pointerEvents = 'auto'; svg.style.cursor = 'crosshair'; hint.classList.remove('hidden');
-    document.getElementById('draw-hint-text').textContent = manualPatterns[t] ? manualPatterns[t].labels+' · Place '+manualPatterns[t].labels[0] : t === 'measure' ? 'Penggaris Ukur: Klik titik awal, lalu arahkan ke tujuan.' : 'Klik pada area chart (tahan Shift pada garis untuk horizontal)...';
+    document.getElementById('draw-hint-text').textContent = pointTools[t] ? drawingTypes[t]+' · Place '+pointTools[t].labels[0] : t === 'measure' ? 'Penggaris Ukur: Klik titik awal, lalu arahkan ke tujuan.' : 'Klik pada area chart (tahan Shift pada garis untuk horizontal)...';
   }
   renderDrawings();
 }

@@ -58,8 +58,8 @@ function arrangeTools() {
   const end=document.createComment('tool groups');
   document.getElementById('tool-trendline').before(end);
   for(const [label,keys] of Object.entries({
-    'Lines & Channels':['trendline','extline','hline','vline'],Fibonacci:['fib'],
-    'Patterns & Harmonics':['xabcd','abcd'],Geometry:['rect'],
+    'Lines & Channels':['trendline','channel','extline','extended','hline','vline'],Fibonacci:['fib','extension'],
+    'Patterns & Harmonics':['xabcd','abcd'],Geometry:['rect','triangle','ellipse'],
     'Measurement & Positions':['measure','rr'],'Text & Annotations':['text']
   })) {
     const group=document.createElement('div');

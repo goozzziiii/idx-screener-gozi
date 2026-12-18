@@ -1,4 +1,10 @@
-# GOZI Terminal · Status rilis 1.2.6
+# GOZI Terminal · Status rilis 1.2.7
+
+## 1.2.7 · Final UX & Drawing Polish
+
+Backup GitHub `backup/v1.2.7-1ee06aff`. [Screener desktop](docs/screenshots/v1.2.7/screener-1440.png) · [Screener mobile](docs/screenshots/v1.2.7/screener-390.png) · [Toolbar manual](docs/screenshots/v1.2.7/manual-menu.png).
+
+Milestone `0c715755` merapikan Screener dan membedakan indikator otomatis dari drawing manual. Milestone drawing menambahkan Trend-Based Fibonacci Extension, Parallel Channel, Extended Line, Triangle dan Ellipse. Ray, XABCD dan ABCD tetap tersedia. Elliott Wave, Pitchfork, Fibonacci Fan dan Time Zones ditunda ke 1.4. Tidak ada pemindaian harmonik baru atau pekerjaan v1.3.
 
 ## 1.2.6 · Koreksi navigasi global
 
