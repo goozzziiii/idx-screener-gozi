@@ -1,4 +1,10 @@
-# GOZI Terminal · Status rilis 1.2.7
+# GOZI Terminal · v1.3.0 P0 — Shared Data Foundation
+
+Baseline dan backup GitHub `backup/v1.3-2b264539` terverifikasi di `2b264539`. Versi situs tetap 1.2.7.
+
+Modul harian opsional menyediakan registry provider, validasi OHLCV, metadata sumber dan waktu, serta pemulihan snapshot terakhir dari pemanggil. Uji offline `python -m unittest discover -s tests` lulus 13 tes termasuk regresi pipeline harian, CRT dan intraday. Tidak ada unduhan pasar, perubahan data, UI atau workflow.
+
+Belum terhubung ke produksi. Cache persisten, kalender bursa dan validasi data aktual belum diuji. Intraday IDX ditunda. Langkah berikutnya di [roadmap](MASTER_ROADMAP.md).
 
 ## 1.2.7 · Final UX & Drawing Polish
 

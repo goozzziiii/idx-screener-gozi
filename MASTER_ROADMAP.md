@@ -16,7 +16,10 @@ Versi aktif **1.2.7 Final UX & Drawing Polish**. [Checkpoint dan hasil tes](PROJ
 | 1.2.5 | Graphite Pro | Selesai dan terdeploy |
 | 1.2.6 | Shell global, Market Overview, Sector Rotation, panel chart, Quick Tester dan harmonik manual | Selesai dan terdeploy |
 | 1.2.7 | Screener ringkas, kategori manual, Fibonacci Extension dan geometri | Selesai dan terdeploy |
-| 1.3 | Market Data Engine | Direncanakan |
+| 1.3.0 P0 | Fondasi bersama untuk OHLCV harian | Selesai, diuji offline |
+| 1.3.0 P1 | Pipeline produksi harian, validasi, GitHub Actions dan pembaruan data aktual | Direncanakan |
+| 1.3.1 | Macro Data dan Economic Calendar | Direncanakan |
+| 1.3.2 | Fundamental dan Corporate Actions | Direncanakan |
 | 1.4 | Advanced Technical Analysis | Direncanakan |
 | 1.5 | Advanced Screener | Direncanakan |
 | 1.6 | Market Correlations dan Market Network | Riset direncanakan |
@@ -31,7 +34,7 @@ Elliott Wave, Pitchfork, Fibonacci Fan dan Time Zones ditunda ke agenda 1.4. Ray
 
 ## Rekomendasi berikutnya
 
-1. **1.3** — Mulai dengan audit hak penggunaan feed, kalender BEI, latensi dan kontrak timestamp. Uji rekonsiliasi data parsial dengan EOD serta pemulihan saat provider gagal sebelum mempertimbangkan penjadwalan.
+1. **1.3.0 P1** — Prioritaskan data harian dan verifikasi kalender serta hak penggunaan feed. Intraday IDX ditunda.
 2. **1.4** — Tetapkan fixture referensi dan toleransi numerik untuk analisis lanjutan. Periksa paritas kalkulasi dan perilaku replay.
 3. **1.5** — Ukur latensi filter, pengurutan dan rendering seluruh daftar. Evaluasi virtualisasi berdasarkan hasil pengukuran.
 

@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.3.0 P0 · Shared Data Foundation
+
+Kontrak OHLCV harian dan adapter Yahoo opsional dengan validasi per batch, deteksi duplikat dan fallback snapshot. Pipeline produksi dan format JSON publik tetap sama.
+
 ## 1.2.7 · Final UX & Drawing Polish
 
 - Screener memakai chip kategori dan panel Filters untuk batas harga serta nilai transaksi. Badge jumlah filter tetap terlihat saat panel dilipat. Tabel menggunakan angka tabular dan baris desktop ringkas.

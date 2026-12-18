@@ -1,5 +1,13 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## 1.3.0 P0 — Daily IDX foundation
+
+`backend/gozi/daily.py` accepts a provider registry mapping source IDs to callables taking a bare ticker and yielding time, open, high, low, close and volume. Only Yahoo is registered. Its optional adapter requests one month of unadjusted daily bars with a ten-second timeout. Existing batch downloads and the private intraday prototype remain separate.
+
+`refresh` normalizes aware timestamps to Asia/Jakarta session dates. Naive midnight represents the exchange date. Duplicate sessions use the last row and increment the duplicate count. Any invalid row rejects the batch. Zero volume is valid. Missing sessions are never synthesized. Accepted rows merge into a new immutable snapshot for the same symbol and source.
+
+`data_as_of` is the latest session date. `retrieved_at` is the last accepted UTC Unix second. Callers supply an optional minimum session via `expected_day` and a trusted previous snapshot via `prior`. Failed, empty, invalid, future or regressive responses preserve previous observations with a stale reason or raise DailyUnavailable on cold start. Without an expected session, absolute freshness and calendar gaps remain unknown. Persistence and publication are outside P0.
+
 ## 1.2.7 — Compact screener and manual geometry
 
 The drawer and full screener use the same filter DOM. The tray in `src/features/table.js` changes visibility without clearing input state. `src/styles/polish.css` scopes row density, filter chips and drawing labels. The 54 px minimum auto-sizing scale and four-bar right offset are unchanged. Volume remains in the chart legend.
