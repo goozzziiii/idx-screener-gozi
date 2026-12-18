@@ -56,6 +56,13 @@ jobs:
       - name: Validated daily IDX
         run: python screener.py
 
+      - name: Authorized company profiles
+        if: env.GOZI_YAHOO_SCOPE == 'all'
+        run: python fundamentals.py
+
+      - name: Summarize verified coverage
+        run: python -m backend.gozi.coverage
+
       - name: Official economic schedule
         run: python calendar_feed.py
 

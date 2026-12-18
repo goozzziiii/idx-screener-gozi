@@ -1,7 +1,7 @@
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import yfinance as yf
@@ -25,8 +25,9 @@ def _load_cache():
 
 
 def _save_cache(cache_obj):
-    with open(CACHE_PATH, "w", encoding="utf-8") as f:
-        json.dump(cache_obj, f, separators=(",", ":"))
+    from backend.gozi.production import write
+    from pathlib import Path
+    write(Path(CACHE_PATH), cache_obj)
 
 
 def _is_fresh(entry):
@@ -34,7 +35,7 @@ def _is_fresh(entry):
         return False
     try:
         dt = datetime.fromisoformat(entry["updated_at"])
-        return (datetime.now() - dt) < timedelta(days=CACHE_TTL_DAYS)
+        return timedelta(0) <= datetime.now(dt.tzinfo) - dt < timedelta(days=CACHE_TTL_DAYS)
     except Exception:
         return False
 
@@ -110,41 +111,46 @@ def _fetch_single_fundamental(ticker):
             "eps": None,
             "revenue_growth_pct": None,
             "profit_margin_pct": None,
-            "updated_at": datetime.now().isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     try:
         tk = yf.Ticker(f"{ticker}.JK")
         info = tk.info or {}
+        if not info.get("symbol") or info["symbol"] != ticker+".JK" or not info.get("marketCap"):
+            return ticker, None
 
         mcap_raw = info.get("marketCap")
         mcap_t = _safe_round(mcap_raw / 1_000_000_000_000, 2) if mcap_raw else None
 
         roe_raw = info.get("returnOnEquity")
         roa_raw = info.get("returnOnAssets")
-        dy_raw = info.get("dividendYield")
         rg_raw = info.get("revenueGrowth")
         pm_raw = info.get("profitMargins")
 
-        # Yahoo Finance terkadang mengembalikan dividendYield dalam desimal (0.045) atau persen (4.5)
+        # The provider's dividendYield unit has varied across versions.
+        # Do not infer percent vs. fraction from the magnitude.
         dy_pct = None
-        if dy_raw is not None:
-            try:
-                dy_f = float(dy_raw)
-                dy_pct = round(dy_f * 100, 2) if dy_f < 1.0 else round(dy_f, 2)
-            except Exception:
-                dy_pct = None
 
         der_raw = info.get("debtToEquity")
         der_val = _safe_round(der_raw / 100.0, 2) if der_raw is not None else None
 
         data = {
             "ticker": ticker,
+            "source": "Yahoo Finance",
+            "currency": info.get("currency"),
+            "publication_date": None,
+            "reporting_period": None,
+            "fiscal_year": None,
+            "period_type": "snapshot",
+            "shares_outstanding": info.get("sharesOutstanding"),
+            "eps_basis": "trailing",
+            "per_basis": "trailing" if info.get("trailingPE") is not None else "forward",
             "name": info.get("longName") or info.get("shortName") or ticker,
             "sector": info.get("sector") or "IDX Equity",
             "industry": info.get("industry") or "-",
             "market_cap_t": mcap_t,
-            "per": _safe_round(info.get("trailingPE") or info.get("forwardPE"), 2),
+            "per": _safe_round(info.get("trailingPE") if info.get("trailingPE") is not None else info.get("forwardPE"), 2),
             "pbv": _safe_round(info.get("priceToBook"), 2),
             "roe_pct": _safe_round(roe_raw * 100, 2) if roe_raw is not None else None,
             "roa_pct": _safe_round(roa_raw * 100, 2) if roa_raw is not None else None,
@@ -153,7 +159,7 @@ def _fetch_single_fundamental(ticker):
             "eps": _safe_round(info.get("trailingEps"), 2),
             "revenue_growth_pct": _safe_round(rg_raw * 100, 2) if rg_raw is not None else None,
             "profit_margin_pct": _safe_round(pm_raw * 100, 2) if pm_raw is not None else None,
-            "updated_at": datetime.now().isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         return ticker, data
     except Exception:
@@ -161,6 +167,9 @@ def _fetch_single_fundamental(ticker):
 
 
 def run_fundamentals():
+    if os.getenv("GOZI_YAHOO_SCOPE") != "all":
+        print("Retaining existing company profile snapshot")
+        return
     if not os.path.exists(SCREENER_PATH):
         print(f"PERINGATAN: {SCREENER_PATH} belum ditemukan. Jalankan screener.py terlebih dahulu.")
         return
@@ -199,6 +208,8 @@ def run_fundamentals():
         tf_data = screener_obj.get(tf, {}).get("all_data", {})
         for tkr, item in tf_data.items():
             fa = cache.get(tkr, {})
+            if not fa:
+                continue
             if syariah_set:
                 item["is_syariah"] = bool(tkr in syariah_set)
             elif "is_syariah" not in item:

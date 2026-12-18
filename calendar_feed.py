@@ -94,6 +94,7 @@ def _classify_sentiment(title):
 def build_market_news_feed(known_tickers):
     """Mengambil berita pasar modal Indonesia (TOP / CN) & menautkannya ke kode saham IDX."""
     articles = []
+    seen_urls = set()
     seen_titles = set()
 
     for feed in NEWS_RSS_FEEDS:
@@ -114,16 +115,17 @@ def build_market_news_feed(known_tickers):
                 pub_raw = (it.findtext("pubDate") or "").strip()
                 desc = _clean_html(it.findtext("description"))[:220]
 
-                if not title or title.lower() in seen_titles:
+                if not title or title.lower() in seen_titles or link in seen_urls or not link.startswith("https://"):
                     continue
                 seen_titles.add(title.lower())
+                seen_urls.add(link)
 
                 ts_sort = 0.0
                 pub_fmt = pub_raw
                 try:
                     dt = parsedate_to_datetime(pub_raw)
                     ts_sort = dt.timestamp()
-                    pub_fmt = dt.strftime("%Y-%m-%d %H:%M")
+                    pub_fmt = dt.isoformat()
                 except Exception:
                     pass
 
@@ -132,7 +134,7 @@ def build_market_news_feed(known_tickers):
 
                 articles.append({
                     "title": title,
-                    "summary": desc,
+                    "summary": None,
                     "source": feed["source"],
                     "url": link,
                     "published_at": pub_fmt,
@@ -143,6 +145,8 @@ def build_market_news_feed(known_tickers):
         except Exception as e:
             print(f"[NEWS WARN] Gagal ambil RSS {feed['source']}: {e}")
 
+    if not articles:
+        return
     articles.sort(key=lambda x: x.get("ts", 0.0), reverse=True)
     for a in articles:
         a.pop("ts", None)

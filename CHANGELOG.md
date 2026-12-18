@@ -80,3 +80,7 @@ Tidak ada perubahan file data, jadwal pasar, sumber data atau strategi. Pengujia
 ### v1.3.1 · Macro and calendar
 
 Added provider instrument definitions, a BLS subscription reader and nullable calendar fields. Removed the synthetic fallback from active calendars. Official US schedule coverage depends on network availability. No Yahoo snapshot prices were refreshed.
+
+### v1.3.2 · Coverage and disclosure contracts
+
+Added same-day breadth and per-field coverage, a corporate action validator, protected snapshot access and news deduplication. No historical accounting values inferred.

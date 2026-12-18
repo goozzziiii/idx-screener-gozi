@@ -13,3 +13,11 @@ Private Actions cache stores unadjusted daily rows by symbol. Cold start uses fi
 market_macro.json adds instrument name, kind, currency, unit, source, definition, market_date and interval. Legacy NDX is ^IXIC (Nasdaq Composite). GC=F and CL=F are futures. RRG tracks proxy baskets. Per-series market dates take precedence over file timestamps.
 
 economic_calendar.json schema 1 keeps events, date and time_wib. BLS IDs come from iCalendar UIDs. scheduled_at is UTC, date and time_wib use Asia/Jakarta. Released status requires explicit release evidence. Missing means a schedule passed without a supplied result. Disappearing entries become stale. Delayed status requires a source announcement. No forecast, actual, previous, revised_previous, unit or released_at is inferred. Invalid feeds retain prior trusted events. Unverified fallback values no longer enter the public payload.
+
+## Coverage and enrichment · v1.3.2
+
+coverage.json describes the archived screener universe excluding IHSG. Eligible means the benchmark observation day matches the daily row and its chart has a consistent latest OHLCV and close. Missing changes never count as unchanged. Each MA denominator requires both a positive MA and an explicit boolean. Sector counts exclude unknowns. RRG remains a basket proxy with its own dates.
+
+fundamentals_cache.json holds point-in-time provider profile snapshots only. Legacy updated_at is a retrieval label with unspecified timezone. Reporting period, fiscal year, currency, publication date and ratio basis are unknown unless explicitly supplied. Market cap uses trillions of local currency, EPS currency per share, PER/PBV multiples, other displayed ratios percent. No use of snapshots as historical filings or backtest inputs. New profile requests require explicit scope all. No new news collection. Legacy timestamps retain their original unspecified timezone.
+
+corporate_actions.json contains reviewed events only. id, ticker, type, source and HTTPS source_url identify disclosures. announcement_date, effective_date, ex_date and payment_date are exchange dates when supplied. Cash dividends require amount per share, currency and ex_date. Splits, reverse splits and rights require effective_date and terms. This dataset cannot adjust historical candles.
