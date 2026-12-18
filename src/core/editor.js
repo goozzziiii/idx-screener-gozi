@@ -77,3 +77,8 @@ function fields(parent, state, schema, change = () => {}) {
     };
   }
 }
+function escapeLabel(value) {
+  const node=document.createElement('span');
+  node.textContent=value;
+  return node.innerHTML;
+}

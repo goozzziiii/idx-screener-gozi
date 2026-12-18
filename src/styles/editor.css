@@ -17,3 +17,9 @@
 .gozi-editor button[aria-selected=true],.gozi-editor button:hover {color:var(--accent);border-color:var(--accent)}
 .gozi-editor footer>button:last-child {background:var(--accent);color:#111;font-weight:bold}
 .gozi-editor output:not(:empty) {padding:6px 12px;color:var(--bear)}
+.draw-menu {position:fixed;z-index:100;background:var(--bg-panel);padding:4px;border:1px solid var(--border-main);box-shadow:0 8px 20px #0006}
+.draw-menu button {display:block;width:135px;text-align:left;font-size:12px}
+.draw-menu button:hover {color:var(--accent)}
+#drawing-svg {touch-action:none}
+#drawing-svg g[data-object]:hover {filter:drop-shadow(0 0 3px var(--accent))}
+#drawing-svg g.chosen {filter:drop-shadow(0 0 2px var(--text-main))}

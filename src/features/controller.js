@@ -17,6 +17,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
 
   const json = await requestChart(0, tkr, tf);
   if (!json) return;
+  dragState = null; pendingPoint = null; measurePreview = null; menu.hidden = true;
   currentTicker = tkr;
   activeChartTF = tf;
   paneStates[0].ticker = tkr;

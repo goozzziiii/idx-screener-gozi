@@ -79,6 +79,33 @@ def regression(page):
     assert page.evaluate('loadDrawingsList().length===0')
     page.keyboard.press('Control+y')
     assert page.evaluate('loadDrawingsList().length===1')
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    def line_y():
+        return box['y'] + page.evaluate("chartCoordToPixel(loadDrawingsList()[0].p1).y")
+
+    old = line_y()
+    page.mouse.move(x, old)
+    page.mouse.down()
+    page.mouse.move(x, old+55, steps=4)
+    page.mouse.up()
+    assert line_y() > old+20
+    page.keyboard.press('Control+z')
+    assert abs(line_y()-old) < 1
+    page.mouse.dblclick(x, line_y())
+    prop = page.locator('#universal-drawing-modal')
+    prop.locator('[name=width]').fill('4')
+    prop.get_by_text('Apply', exact=True).click()
+    assert page.evaluate("loadDrawingsList()[0].width===4")
+    page.mouse.click(x, line_y(), button='right')
+    page.locator('.draw-menu').get_by_text('Duplicate').click()
+    assert page.evaluate("loadDrawingsList().length===2")
+    page.evaluate("drawingMenu(selectedDrawId,100,100)")
+    page.locator('.draw-menu').get_by_text('Lock').click()
+    page.evaluate("deleteSelectedDrawing()")
+    assert page.evaluate("loadDrawingsList()[1].locked")
+    page.keyboard.press('Control+z')
+    page.keyboard.press('Control+z')
+    assert page.evaluate("loadDrawingsList().length===1")
     for tf in ('1w', '1m', '1d'):
         page.evaluate("tf => loadHTFChart('BBCA',tf,0)", tf)
         assert page.evaluate("tf=>currentChartData.tf===tf && currentChartData.candles.length>0", tf)
