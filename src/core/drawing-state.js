@@ -148,6 +148,7 @@ function toggleMagnetMode() {
 
 function setDrawTool(t) {
   activeDrawTool = t; pendingPoint = null; measurePreview = null;
+  syncFavoriteStates();
   if (t !== 'cursor') deselectDrawing();
   document.querySelectorAll('.tool-btn').forEach(b => { if (b.id !== 'tool-magnet') b.classList.remove('active'); });
   document.getElementById(`tool-${t}`)?.classList.add('active');

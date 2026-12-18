@@ -44,3 +44,22 @@
   #sel-obj-width {width:54px}
   #sel-obj-dash {width:68px}
 }
+
+#chart-top-toolbar>div:last-child {border-left:var(--hairline);padding-left:4px}
+#chart-shortcuts,#chart-shortcuts nav {display:flex;align-items:center;gap:2px}
+#chart-shortcuts {
+  flex:none;padding:2px 5px;background:var(--bg-panel);border-top:var(--hairline);
+  color:var(--text-muted);font-size:11px;font-weight:600
+}
+#chart-shortcuts nav {overflow-x:auto;scrollbar-width:thin;min-width:0}
+#favorites {flex:1}
+#date-ranges {max-width:46%;border-left:var(--hairline);padding-left:4px}
+#chart-shortcuts button {flex:none;min-width:28px;height:26px;padding:0 6px;border-radius:5px}
+#chart-shortcuts button:hover {background:var(--bg-hover);color:var(--text-main)}
+#chart-shortcuts button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
+#chart-shortcuts #manage-favorites {font-size:15px;color:var(--accent)}
+#chart-shortcuts button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#terminal-workspace.chart-full #chart-shortcuts {display:none}
+@media(max-width:767px) {
+  #chart-shortcuts button {height:32px;min-width:32px}
+}

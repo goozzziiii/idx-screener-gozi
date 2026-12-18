@@ -244,6 +244,7 @@ function toggleFavoriteIndicator(e, key) {
   if (favoriteIndicators.includes(key)) favoriteIndicators = favoriteIndicators.filter(k => k !== key);
   else favoriteIndicators.push(key);
   localStorage.setItem('gozi_fav_indicators', JSON.stringify(favoriteIndicators));
+  renderFavorites();
   renderIndicatorsCatalogList();
 }
 function renderIndicatorsCatalogList() {
@@ -366,6 +367,7 @@ function renderActiveIndicatorsLegend() {
   }
 }
 function syncAllIndicatorStates() {
+  syncFavoriteStates();
   renderActiveIndicatorsLegend();
   if (ma1Series) ma1Series.applyOptions({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width || 1.5, visible: isIndShown('ma1') });
   if (ma2Series) ma2Series.applyOptions({ color: indConfig.ma2.color, lineWidth: indConfig.ma2.width || 1.5, visible: isIndShown('ma2') });
