@@ -1,4 +1,28 @@
-# GOZI Terminal · Status rilis 1.2
+# GOZI Terminal · Status rilis 1.2.1
+
+**Graphite Pro UX** · [Aplikasi](https://goozzziiii.github.io/idx-screener-gozi/) · [main](https://github.com/goozzziiii/idx-screener-gozi/commits/main/) · [Arsitektur](docs/architecture.md)
+
+## Checkpoint v1.2.1
+
+Backup GitHub `backup/v1.2.1-67c80a78` menunjuk ke baseline `67c80a78`. Commit terakhir yang mengubah aplikasi adalah `eb65bae6`. Commit dokumentasi tidak memicu workflow Terminal.
+
+| Fase | Implementasi | Commit | GitHub Actions dan Pages |
+|---|---|---|---|
+| P0 | Rail, Watchlist, toolbar kontekstual dan aksi objek bersama | `afbf224e` | [Run 50262439210](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50262439210) · success |
+| P1 | Favorit persisten, kontrol rentang kalender dan pengelompokan toolbar | `eb65bae6` | [Run 50262725183](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50262725183) · success |
+
+## Verifikasi 1.2.1
+
+- Kedua fase lulus 9 tes Python, registry, Fibonacci, build, pemeriksaan diff dan regresi Chromium. Browserslist memberi peringatan data browser kedaluwarsa.
+- Regresi Playwright mencakup navigasi keyboard, pemulihan tab dan ukuran panel, posisi toolbar, pengubahan garis, lock, duplicate, delete, undo/redo, pin dan unpin setelah reload, akhir bulan tahun kabisat dan rentang chart. Regresi lama mencakup migrasi drawing, persistensi, replay, multi-chart, riset dan eksekusi backtest.
+- Pemeriksaan tambahan melalui rail membuka Overview, Financials, News, Object Manager, Script dan Backtest serta membuka dan menutup Screener pada kedua viewport. Pemeriksaan 768 dan 1024 px mencakup filter dan backtest. Favorit dapat digeser saat ruang terbatas.
+- Screenshot Chromium lokal dengan trend line terpilih tersedia untuk [desktop 1440×900](docs/screenshots/v1.2.1/desktop.png) dan [mobile 390×844](docs/screenshots/v1.2.1/mobile.png). Perangkat sentuh fisik dan browser lain belum diuji.
+- Verifikasi deployment menggunakan status GitHub Actions dan GitHub Pages per SHA. Akses langsung ke domain Pages dari cloud mendapat HTTP 403.
+- Data, strategi, perhitungan indikator, engine Python dan workflow GitHub tetap seperti baseline. Pekerjaan berhenti di v1.2.1. Market Data Engine belum dimulai.
+
+---
+
+# Arsip rilis 1.2
 
 **Graphite** · commit aplikasi terakhir [e921cd9b](https://github.com/goozzziiii/idx-screener-gozi/commit/e921cd9b) · [HEAD main](https://github.com/goozzziiii/idx-screener-gozi/commits/main/). Commit dokumentasi sesudah rilis tidak memicu deployment ulang.
 

@@ -1,5 +1,13 @@
 # GOZI Terminal
 
+## 1.2.1 — Graphite Pro UX
+
+- P0 (`afbf224e`) menambahkan rail kanan dengan Watchlist dari pin Symbols, Screener, riset, Object Manager, Script dan Backtest. Pada ponsel gunakan **Tools**. Panel menyimpan tab dan lebar desktop.
+- Toolbar seleksi mengikuti objek. Ubah warna, ketebalan dan pola garis, buka properti, kunci, duplikasi atau hapus dengan riwayat undo/redo yang sama.
+- P1 (`eb65bae6`) menambahkan tombol ★ di bawah chart untuk mengelola favorit drawing dan indikator. Tombol indikator mengatur visibilitas atau mengaktifkan indikator yang belum aktif.
+- Pilihan 1M, 3M, 6M, YTD, 1Y dan All mengikuti riwayat pane aktif hingga candle terakhir yang tersedia. Pada layar sempit, geser baris favorit dan rentang secara terpisah.
+- [Checkpoint dan verifikasi](PROJECT_STATUS.md)
+
 ## 1.2 — GOZI Graphite
 
 Commit aplikasi `e921cd9b` dengan baseline `58720b39`. Lihat [status dan verifikasi](PROJECT_STATUS.md).

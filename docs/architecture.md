@@ -1,8 +1,18 @@
-# Arsitektur GOZI Terminal 1.2
+# Arsitektur GOZI Terminal 1.2.1
+
+## Graphite Pro UX
+
+`index.html` memuat `src/app/pro.js` dan `src/app/shortcuts.js` sesudah workspace dan sebelum bootstrap di `main.js`. Keduanya menggunakan helper DOM dan dialog native di `src/core/editor.js`. `src/styles/pro.css` memakai token Graphite dan breakpoint 768 px.
+
+- Rail kanan menghubungkan tab drawer ke `switchScreenerTab` dan memakai aksi riset serta dialog yang sama dengan navigasi lama. Panah atas/bawah, Home dan End memindahkan fokus. Enter atau Space menjalankan aksi. Watchlist memfilter Symbols melalui `pinnedTickers`. Preferensi `sidebarTab`, `sidebar` dan `width` tetap dikelola workspace. Di ponsel, Tools membuka rail sementara.
+- `selectDrawing` menyinkronkan kontrol dan status kunci. `renderDrawings` memanggil `positionDrawingBar` untuk mencari ruang bebas di sekitar anchor dalam batas chart. Menu konteks dan toolbar menggunakan fungsi lock dan duplicate yang sama di `interactions.js`. Semua perubahan melewati riwayat drawing yang ada.
+- `preferences` menyimpan `favoriteTools`. Indikator menggunakan `gozi_fav_indicators` bersama katalog. Dialog favorit menyimpan draf saat Apply. Tombol cepat memanggil `setDrawTool`, `setIndicatorActive` atau `toggleIndicatorVisibility`.
+- `syncQuote` memperbarui rentang tersedia. Tanggal awal dihitung dalam UTC dengan koreksi akhir bulan. Pilihan rentang mengubah visible logical range Lightweight Charts pada pane aktif, tanpa permintaan data baru.
+- Jalankan `python tests/browser.py` dengan server lokal di port 8000 atau atur `GOZI_TEST_URL`. Profil terpisah mengisolasi pengujian toolbar dan pin dari migrasi drawing v1.1.
 
 ## Graphite dan workspace
 
-Rilis aplikasi `e921cd9b`. [Status pengujian](../PROJECT_STATUS.md) dan [roadmap](../MASTER_ROADMAP.md).
+Baseline v1.2 `e921cd9b`. [Status pengujian](../PROJECT_STATUS.md) dan [roadmap](../MASTER_ROADMAP.md).
 
 - `src/styles/graphite.css` dimuat setelah gaya terminal dan editor lama. Variabel CSS mengatur palet, ukuran, tipografi dan kontras. Container query memilih kontrol compact menurut lebar panel. Opsi canvas Lightweight Charts tetap mengikuti preferensi per tema di `settings.js`.
 - `src/app/workspace.js` mengelola menu, navigasi, sinkronisasi harga dan pemulihan layout. `initializeWorkspace()` dijalankan setelah inisialisasi chart dan pemuatan screener. `research.js` menghubungkan tombol langsung dengan command DES, FA dan NEWS yang sama dengan Ctrl+K.
