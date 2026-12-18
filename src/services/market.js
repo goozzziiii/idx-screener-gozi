@@ -33,11 +33,55 @@ async function fetchJsonWithFallback(relPath) {
 }
 
 
+// Optional files must not block chart bootstrap. Cache successful reads only.
+const datasets = new Map();
+function dataset(file) {
+  if(!datasets.has(file)){
+    const pending=fetchJsonWithFallback(file).catch(()=>null).then(value=>{
+      if(!value) datasets.delete(file);
+      return value;
+    });
+    datasets.set(file,pending);
+  }
+  return datasets.get(file);
+}
+function dailyStatus(row) {
+  const date=row?.last_date;
+  if(!date) return 'Date unavailable';
+  if(market.coverage?.excluded?.includes(row.ticker)) return date+' · OHLC warning';
+  const latest=market.getSnapshot('IHSG')?.last_date;
+  return date+(latest && date<latest?' · Behind IHSG':' · Snapshot');
+}
 const market = {
+  coverage:null,
+  async loadCoverage(){
+    const result=await dataset('coverage.json');
+    if(result?.as_of===market.getSnapshot('IHSG')?.last_date && Array.isArray(result?.eligible))
+      market.coverage=result;
+    return market.coverage;
+  },
+  getMacro:()=>dataset('market_macro.json'),
+  getObservations:()=>dataset('economic_observations.json'),
+  getCalendar:()=>dataset('economic_calendar.json'),
+  getActions:()=>dataset('corporate_actions.json'),
+  async getProfile(symbol){
+    const cache=await dataset('fundamentals_cache.json');
+    return cache?.[symbol]||null;
+  },
   getSymbols: () => Object.keys(screenerData?.['1d']?.all_data ?? {}),
   getSnapshot: symbol => screenerData?.['1d']?.all_data?.[symbol] ?? null,
   getCandles: symbol => fetchJsonWithFallback(`data/charts/${symbol}.json`),
-  getNews: () => fetchJsonWithFallback('market_news.json')
+  async getNews(){
+    const feed=await dataset('market_news.json');
+    if(!Array.isArray(feed?.articles)) return null;
+    const seen=new Set();
+    const articles=feed.articles.filter(a=>{
+      if(!a?.title || !a.source || !/^https?:\/\//i.test(a.url) || seen.has(a.url)) return false;
+      seen.add(a.url);
+      return true;
+    });
+    return {...feed,articles};
+  }
 };
 
 // Commit labels, drawing keys and prices together only after the latest request wins.

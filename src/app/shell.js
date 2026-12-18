@@ -50,7 +50,7 @@ function initShell() {
   }
   const links=new Map();
   function link(path,title,icon){
-    const planned=analyticsRoute(path)||path==='risk';
+    const planned=path!=='dividends' && (analyticsRoute(path)||path==='risk');
     const a=element(nav,'a');
     a.href='#/'+path;
     a.title=a.ariaLabel=title+(planned?' · Planned':'');
@@ -125,7 +125,8 @@ function initShell() {
     } else if(path==='settings'){
       action(page,'Toggle theme',toggleTheme);
       action(page,'Toggle density',()=>deskNode('density-toggle').click());
-    } else if(analyticsRoute(path)||path==='risk'){
+    } else if(path==='dividends') renderMarketView(element(page,'section'),path);
+    else if(analyticsRoute(path)||path==='risk'){
       const view=element(page,'article');view.id='planned-view';
       analyticsHost(view,analyticsRenderers).show(analyticsRoute(path)||{title:heading.textContent,available:false});
       action(view,'Return to chart',()=>navigate('chart'));

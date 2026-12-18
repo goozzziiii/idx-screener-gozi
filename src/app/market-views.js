@@ -2,11 +2,17 @@
 async function renderMarketView(root,path) {
   const calendar=path==='economic-calendar';
   root.textContent='Loading snapshot…';
-  const data=await fetchJsonWithFallback(calendar?'economic_calendar.json':'market_macro.json');
+  const dividends=path==='dividends';
+  const [data,coverage,monthly]=await Promise.all([
+    dividends?market.getActions():calendar?market.getCalendar():market.getMacro(),
+    path==='market/overview'?market.loadCoverage():null,
+    calendar?market.getObservations():null
+  ]);
   if(!root.isConnected) return;
   root.replaceChildren();
-  if(!data) return element(root,'p','Snapshot unavailable');
-  element(root,'small',[data.last_updated,data.source].filter(Boolean).join(' · '));
+  if(!data && !coverage && !monthly) return element(root,'p','Snapshot unavailable');
+  element(root,'small',[data?.source||(!calendar&&!dividends?'Yahoo Finance · Archive':''),
+    data?.last_updated && 'File timestamp '+data.last_updated].filter(Boolean).join(' · '));
   const number=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):'—';
   function change(node,v){
     node.textContent=Number.isFinite(v)?(v>0?'+':'')+number(v)+'%':'—';
@@ -38,11 +44,40 @@ async function renderMarketView(root,path) {
     for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
     node.textContent=text;parent.append(node);return node;
   }
+  if(dividends){
+    const panel=element(root,'article');
+    element(panel,'h2','Dividend coverage');
+    element(panel,'p',data.coverage||'Coverage not specified');
+    const records=(data.events||[]).filter(e=>e.type==='dividend');
+    if(records.length) table(panel,['Ticker','Announced','Ex-date','Payment','Per share','Source'],
+      records.map(e=>[e.ticker,e.announcement_date,e.ex_date,e.payment_date,number(e.amount)+' '+e.currency,
+        td=>{const link=element(td,'a',e.source);if(/^https:\/\//.test(e.source_url)) link.href=e.source_url;}]));
+    return;
+  }
   if(calendar){
+    const monthlyPanel=element(root,'article');
+    element(monthlyPanel,'h3','US monthly observations · Bureau of Labor Statistics');
+    const series=Object.values(monthly?.series||{}).filter(s=>Number.isFinite(s.history?.[s.as_of]));
+    if(!series.length) element(monthlyPanel,'p','Monthly observations unavailable.');
+    else table(monthlyPanel,['Series','Period','Value','Units','Last data change (UTC)'],series.map(s=>[
+      td=>{
+        const link=element(td,'a',s.name);
+        link.style.color='var(--accent)';
+        if(s.source_url?.startsWith('https://api.bls.gov/')) link.href=s.source_url;
+        if(s.revisions?.length){
+          const revisions=element(td,'details');
+          element(revisions,'summary','Observed revisions');
+          for(const rev of s.revisions) element(revisions,'p',rev.period+' · '+number(rev.previous)+' → '+number(rev.value));
+        }
+      },s.as_of,number(s.history[s.as_of]),s.unit,s.updated_at?.slice(0,10)
+    ]));
+    if(series.length) element(monthlyPanel,'small','SA = seasonally adjusted · NSA = not seasonally adjusted · Employment is a level, not a monthly change.');
+    element(root,'h3','Release schedule · Asia/Jakarta');
     const info=element(root,'details');
     element(info,'summary','Calendar coverage');
-    element(info,'p',data.coverage||'Unverified calendar excluded');
-    const events=data.source==='BLS' ? (data.events||[]).map(e=>({
+    element(info,'p',data?.coverage||'Unverified calendar excluded');
+    if(data?.source==='BLS') element(info,'a','BLS subscription').href='https://www.bls.gov/schedule/subscribe.htm';
+    const events=data?.source==='BLS' ? (data.events||[]).map(e=>({
       ...e,status:e.status==='upcoming' && Date.parse(e.scheduled_at)<Date.now()?'missing':e.status
     })) : [];
     if(!events.length) return element(root,'p','Verified release schedule unavailable. No forecast or release values supplied.');
@@ -68,6 +103,7 @@ async function renderMarketView(root,path) {
     function draw(){
       panel.replaceChildren();
       const rows=(data[group.value]||[]).filter(r=>quadrant.value==='all'||r.quadrant===quadrant.value);
+      element(panel,'small','Proxy baskets · Last trail date '+(rows.map(r=>r.tail?.at(-1)?.date).filter(Boolean).sort().at(-1)||'—'));
       element(panel,'h2','Relative rotation · RS momentum ↑ / RS ratio →');
       const plot=svg(panel,'svg',{viewBox:'0 0 840 360',class:'rotation-plot'});
       const detail=element(panel,'p','Select a basket to inspect its members');
@@ -100,9 +136,12 @@ async function renderMarketView(root,path) {
     }
     return draw();
   }
+  element(root,'p',coverage?'Breadth · '+coverage.as_of+' · '+coverage.eligible.length+' of '+coverage.universe+
+    ' equities · '+coverage.excluded.length+' OHLC warnings · MA20 n='+coverage.breadth.ma20_count+
+    ' · MA50 n='+coverage.breadth.ma50_count:'Same-date breadth unavailable');
   const stats=element(root,'div');stats.className='breadth';
   for(const [key,title] of Object.entries({up:'Advancing',down:'Declining',flat:'Unchanged',above_ma20_pct:'Above MA20',above_ma50_pct:'Above MA50',bear_crt_count:'Bear CRT'})){
-    const tile=element(stats,'div'),v=data.breadth?.[key];
+    const tile=element(stats,'div'),v=coverage?.breadth?.[key];
     element(tile,'small',title);element(tile,'strong',number(v)+(key.endsWith('pct')&&Number.isFinite(v)?'%':''));
   }
   const grid=element(root,'div');grid.className='overview-grid';
@@ -122,11 +161,16 @@ async function renderMarketView(root,path) {
     svg(plot,'polyline',{points:points.join(' '),stroke:color,'stroke-width':2,fill:'none'});
     element(chart,'small',history[0].date+'  —  '+history.at(-1).date);
   }
-  const macro=Object.entries(data.macro||{});
+  const macro=Object.entries(data?.macro||{});
+  if(!macro.length) element(chart,'p','Macro snapshot unavailable');
   if(macro.length) show(...(macro.find(([k])=>k==='IHSG')||macro[0]));
-  table(list,['Market','Close','Change'],macro.map(([name,r])=>[td=>action(td,name,()=>show(name,r)),number(r.close),td=>change(td,r.change_pct)]));
-  const stocks=market.getSymbols().map(market.getSnapshot).filter(r=>Number.isFinite(r?.change_pct));
-  for(const [title,rows] of [['Top gainers',stocks.filter(r=>r.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct)],['Top losers',stocks.filter(r=>r.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct)],['Sector proxies',data.rrg||[]]]){
+  table(list,['Market','Date','Close','Change'],macro.map(([name,r])=>[td=>action(td,name,()=>show(name,r)),r.last_date,number(r.close),td=>change(td,r.change_pct)]));
+  const stocks=(coverage?.eligible||[]).map(market.getSnapshot).filter(r=>Number.isFinite(r?.change_pct));
+  const volume=element(grid,'article');
+  element(volume,'h3','Highest relative volume');
+  table(volume,['Symbol','Close','RVOL'],stocks.filter(r=>Number.isFinite(r.vol_ratio))
+    .sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8).map(r=>[r.ticker,number(r.close),number(r.vol_ratio)+'×']));
+  for(const [title,rows] of [['Top gainers',stocks.filter(r=>r.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct)],['Top losers',stocks.filter(r=>r.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct)],['Sector proxies',data?.rrg||[]]]){
     const panel=element(grid,'article');element(panel,'h3',title);
     table(panel,['Symbol','Close','Change'],rows.slice(0,title==='Sector proxies'?rows.length:8).map(r=>[r.ticker||r.sector,number(r.close),td=>change(td,r.change_pct)]));
   }

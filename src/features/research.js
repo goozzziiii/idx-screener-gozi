@@ -20,6 +20,7 @@
   function researchViews(target,valid) {
     const append=(tag,text,parent=target)=>add(tag,text,parent);
     function summary(row,financials) {
+      append('small','Yahoo Finance · '+dailyStatus(row));
       append('p',[row.sector,row.industry].filter(Boolean).join(' · ')||'Profil industri belum tersedia');
       if(financials) {
         for(const [heading,metrics] of groups) {
@@ -31,7 +32,14 @@
             append('dd',financialNumber(row[key]),pair);
           }
         }
-        append('small','—  Data tidak tersedia. Rasio berdasarkan snapshot terakhir.');
+        const provenance=append('small','Loading profile source…');
+        market.getProfile(row.ticker).then(profile=>{
+          if(!provenance.isConnected) return;
+          provenance.textContent=profile?
+            'Yahoo Finance · Profile snapshot '+(profile.updated_at||'unknown')+
+            ' · Reporting period and publication date unavailable. Ratios are not historical filings.':
+            'Profile metadata unavailable. Missing values are shown as —.';
+        });
         return;
       }
       for(const [title,values] of [
@@ -61,7 +69,8 @@
       const feed=await pendingNews;
       if(!valid(id)) return;
       if(!Array.isArray(feed?.articles)) {status.textContent='Gagal memuat berita.';return;}
-      const articles=feed.articles.filter(a=>a.title && /^https?:\/\//i.test(a.url));
+      append('small','RSS archive · File timestamp '+(feed.last_updated||'unknown')+' · Legacy article timezones unverified');
+      const articles=feed.articles;
       const tagged=articles.filter(a=>a.tickers?.includes(row.ticker));
       const items=tagged.length?tagged:articles;
       status.textContent=tagged.length?'Berita '+row.ticker:items.length?'Berita pasar umum · tanpa kecocokan emiten':'Belum ada berita';

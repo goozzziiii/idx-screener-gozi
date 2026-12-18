@@ -104,9 +104,11 @@ function syncQuote() {
   }
   const mismatch = row && row.close!==last.close;
   const info = (replay?'Replay · ':mismatch?'Chart · ':'')+last.time;
-  label('quote-date', info);
+  const daily=market.getSnapshot(pane.ticker);
+  const warning=!replay && daily && market.coverage?.excluded.includes(pane.ticker);
+  label('quote-date', info+(warning?' · OHLC !':''));
   label('quote-details', pane.ticker+' · '+pane.tf.toUpperCase()+' · '+info+' · Tick '+getIDXTickSize(last.close));
-  document.getElementById('quote').title = info+(mismatch?' | Snapshot '+row.last_date+' · Rp '+chartPrice(row.close):'');
+  document.getElementById('quote').title = (replay?info:'Yahoo Finance · '+dailyStatus(daily))+(mismatch?' | Snapshot '+row.last_date+' · Rp '+chartPrice(row.close):'');
   label('fs-ticker',pane.ticker);
   label('fs-tf',pane.tf.toUpperCase());
   label('ftr-ticker',pane.ticker);

@@ -84,3 +84,6 @@ Added provider instrument definitions, a BLS subscription reader and nullable ca
 ### v1.3.2 · Coverage and disclosure contracts
 
 Added same-day breadth and per-field coverage, a corporate action validator, protected snapshot access and news deduplication. No historical accounting values inferred.
+
+## v1.3 · Workspace integration
+Shared data adapters now show the available BLS monthly series, separate calendar availability, company snapshot metadata, archive news provenance, aligned market movers, relative volume and dividend coverage. Yahoo updates remain disabled pending permission. No intraday activation.

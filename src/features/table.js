@@ -121,6 +121,8 @@ function stockGrid(items,badges) {
         pin.classList.toggle('t-text-muted',!pinnedTickers.includes(sym));
         const link=action(cell,sym,e=>{e.stopPropagation();row.onclick();});
         link.className='ticker-link';
+        cell.title='Yahoo Finance · '+dailyStatus(market.getSnapshot(sym));
+        if(market.coverage?.excluded.includes(sym)) element(cell,'small','!').title='OHLC validation warning';
         if(isSyariahTicker(item)) element(cell,'small','S').title='Syariah';
         iconAction(cell,'launch','New tab '+sym,e=>{e.stopPropagation();newChartTab(sym,screenerTF);});
       } else if(key==='signals') {

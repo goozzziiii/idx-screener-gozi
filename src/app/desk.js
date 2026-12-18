@@ -124,7 +124,7 @@ function syncDesk(pane,bars) {
     element(prices,'dd',chartPrice(bar[key]));
   }
   if(replay || !row) return;
-  element(infoBody,'h3','Daily snapshot · '+(row.last_date||'—'));
+  element(infoBody,'h3','Daily snapshot · '+dailyStatus(row)+' · Yahoo Finance');
   const stats=element(infoBody,'dl');
   for(const [key,name] of Object.entries({change_pct:'Change %',vol_ratio:'RVOL',rsi14:'RSI 14',beta:'Beta',per:'PER',pbv:'PBV',roe_pct:'ROE %'})) {
     element(stats,'dt',name);element(stats,'dd',financialNumber(row[key]));

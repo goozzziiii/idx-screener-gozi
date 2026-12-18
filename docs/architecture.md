@@ -113,3 +113,9 @@ Run `node tests/harmonics.cjs` for ratio fixtures and `python tests/patterns.py`
 ## v1.3.0 daily production
 
 screener.run_screener delegates to backend.gozi.production. The P0 registry handles normalized rows, while the batch adapter owns symbol selection and timeout/retry. To add a source, verify terms, implement its OHLCV mapping, register in daily.PROVIDERS, give batch responses their own basis and cache namespace, and test timestamps, corrections, failure and overlap offline before enabling it. GOZI_YAHOO_SCOPE is unset by default. Only after documented authorization may an operator set idx for equities plus IHSG or all for the broader Yahoo scope. See DATA_SCHEMA.md and DATA_SOURCE_MAP.md. The manual private intraday module is separate.
+
+## v1.3 · Workspace adapters
+
+The shared market service caches successful optional JSON reads separately. Coverage is matched against the IHSG session. The chart and screener use observation dates and flag known daily OHLC errors. The overview limits movers and RVOL to the same eligible universe. RRG remains a separate proxy panel. Profile timestamps are not filing dates. News preserves original links and deduplicates by URL. Dividend coverage renders even with no feed. BLS observations remain available when the release schedule is offline.
+
+The scheduled workflow keeps its existing two weekday triggers and manual dispatch. CI validates the full chart archive before committing, uploads only site files, and skips deployment on no diff. A failed push is not rebased over concurrent writes. Inspect GOZI data notices for retained snapshots and per-provider failures. A successful workflow may contain zero new candles.

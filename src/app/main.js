@@ -20,16 +20,25 @@ async function bootstrapTerminal() {
   const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
   if (data) {
     screenerData = data;
-    document.getElementById('last-updated').textContent = `Update: ${screenerData.last_updated || '-'}`;
-    const mb = screenerData['1d']?.market_breadth || {};
+    const stamp=document.getElementById('last-updated');
+    stamp.textContent=market.getSnapshot('IHSG')?.last_date||'—';
+    stamp.title='Yahoo Finance · File timestamp '+(data.last_updated||'unknown');
+    const mb = data['1d']?.market_breadth || {};
     document.getElementById('brd-ihsg').textContent = mb.ihsg_close ? `${fmtIDXPrice(mb.ihsg_close)} (${mb.ihsg_chg > 0 ? '+' : ''}${mb.ihsg_chg}%)` : '-';
-    document.getElementById('brd-up').textContent = mb.adv || 0;
-    document.getElementById('brd-down').textContent = mb.dec || 0;
-    document.getElementById('brd-flat').textContent = mb.unch || 0;
-    document.getElementById('brd-ma20').textContent = `${mb.above_ma20_pct || 0}%`;
-    document.getElementById('brd-ma50').textContent = `${mb.above_ma50_pct || 0}%`;
-    document.getElementById('brd-bear-crt').textContent = mb.bear_crt_count || 0;
-
+    const fields={up:'up',down:'down',flat:'flat',ma20:'above_ma20_pct',ma50:'above_ma50_pct','bear-crt':'bear_crt_count'};
+    function updateBreadth(coverage){
+      for(const [id,key] of Object.entries(fields)){
+        const n=coverage?.breadth?.[key];
+        document.getElementById('brd-'+id).textContent=Number.isFinite(n)?n+(key.endsWith('_pct')?'%':''):'—';
+      }
+      document.getElementById('market-breadth-strip').title=coverage?
+        coverage.as_of+' · '+coverage.eligible.length+' / '+coverage.universe+' equities':'Aligned breadth unavailable';
+    }
+    updateBreadth(null);
+    market.loadCoverage().then(coverage=>{
+      updateBreadth(coverage);
+      if(coverage && currentChartData) syncQuote();
+    });
     renderStockList();
   }
   initializeWorkspace();
