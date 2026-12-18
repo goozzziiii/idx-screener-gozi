@@ -23,3 +23,7 @@
 #drawing-svg {touch-action:none}
 #drawing-svg g[data-object]:hover {filter:drop-shadow(0 0 3px var(--accent))}
 #drawing-svg g.chosen {filter:drop-shadow(0 0 2px var(--text-main))}
+.gozi-editor .fib-row {display:grid;grid-template-columns:58px 1fr 96px 28px;align-items:center;gap:3px}
+.gozi-editor .fib-row label {padding:5px 3px}
+.gozi-editor .fib-row input[type=number] {width:85px}
+.gozi-editor section>button,.gozi-editor section>p {margin:6px;overflow-wrap:anywhere}

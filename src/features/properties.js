@@ -3,7 +3,7 @@ const drawingTypes = {
   vline:'Vertical line', text:'Text', rr:'Long position', fib:'Fibonacci retracement'
 };
 const strokeStyles = {'':'Solid','5 3':'Dashed','2 2':'Dotted','4 3':'Short dash'};
-function openUniversalDrawingModal() {
+function openUniversalDrawingModal(initial) {
   const list = loadDrawingsList();
   const obj = list.find(o=>o.id===selectedDrawId);
   if (!obj || obj.locked) return;
@@ -46,6 +46,7 @@ function openUniversalDrawingModal() {
       fields(body,obj.frames,frames.map(tf=>[tf,tf.toUpperCase()]));
     }
   };
+  const saveTemplate=obj.type==='fib' ? setupFib(obj,tabs) : null;
   const ui=editor('universal-drawing-modal',drawingTypes[obj.type],tabs,()=>{
     function invalid(msg) {ui.error.textContent=msg;return false;}
     if (chartKey!==getDrawStorageKey()) return invalid('Symbol changed. Reopen properties.');
@@ -60,8 +61,10 @@ function openUniversalDrawingModal() {
       obj.p1.price=obj.entryPrice;
       obj.p2.price=obj.tpPrice;
     }
+    if (saveTemplate && !validLevels(obj)) return invalid('Enable a level and use unique ratios.');
     saveDrawingsList(list,true);
+    saveTemplate?.();
     if (obj.hidden || !obj.frames[activeChartTF]) deselectDrawing();
     else selectDrawing(obj.id);
-  });
+  },null,initial);
 }

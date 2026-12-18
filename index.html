@@ -327,7 +327,7 @@
               <option value="">Solid</option><option value="5 3">Dash</option><option value="2 2">Dot</option>
             </select>
             <button id="sel-obj-edit-text" onclick="editSelectedObjText()" class="hidden px-1.5 py-0.5 t-bg-sub rounded-xs text-[10px]">Edit</button>
-            <button id="sel-obj-edit-fib" onclick="openUniversalDrawingModal()" class="hidden px-1.5 py-0.5 t-bg-sub border t-border t-accent-text rounded-xs font-bold text-[10px]">Settings</button>
+            <button id="sel-obj-edit-fib" onclick="openUniversalDrawingModal('Levels')" class="hidden px-1.5 py-0.5 t-bg-sub border t-border t-accent-text rounded-xs font-bold text-[10px]">Settings</button>
             <button onclick="openUniversalDrawingModal()" class="px-1.5 py-0.5 t-bg-sub border t-border t-text-main rounded-xs text-[10px]">More</button>
             <button onclick="deleteSelectedDrawing()" class="px-1.5 py-0.5 rounded-xs font-bold text-[10px]" style="background:rgba(255,67,61,0.16);color:var(--bear)">Del</button>
             <button data-always onclick="drawingMenu(selectedDrawId,event.clientX,event.clientY)" title="Object menu">•••</button>
@@ -997,32 +997,6 @@
   </div>
 </div>
 
-<!-- MODAL 6: FIBONACCI RETRACEMENT SETTINGS -->
-<div id="fib-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeFibObjModal()">
-  <div class="t-bg-panel border t-border rounded-xs w-full max-w-sm p-4 space-y-3 shadow-2xl">
-    <div class="flex items-center justify-between border-b t-border pb-2">
-      <h3 class="font-bold text-xs t-accent-text uppercase">Fibonacci Retracement Levels</h3>
-      <button onclick="closeFibObjModal()" class="t-text-muted hover:text-white font-bold">X</button>
-    </div>
-    <div class="space-y-2 text-xs">
-      <label class="block t-text-muted text-[10.5px]">Level Rasio (pisahkan dengan koma):</label>
-      <input type="text" id="inp-fib-levels" class="w-full px-2.5 py-1.5 rounded-xs font-mono text-xs" placeholder="0, 0.236, 0.382, 0.5, 0.618, 0.786, 1">
-      <div class="flex items-center justify-between gap-1.5 pt-1 text-[10px]">
-        <button type="button" onclick="document.getElementById('inp-fib-levels').value='0, 0.236, 0.382, 0.5, 0.618, 0.786, 1'" class="px-2 py-0.5 rounded-xs t-bg-sub border t-border t-text-muted hover:text-white">Default</button>
-        <button type="button" onclick="document.getElementById('inp-fib-levels').value='0, 0.382, 0.5, 0.618, 0.705, 0.786, 1, 1.272, 1.618'" class="px-2 py-0.5 rounded-xs t-bg-sub border t-border t-text-muted hover:text-white">Golden + Ext</button>
-        <label class="flex items-center space-x-1 t-text-muted cursor-pointer">
-          <input type="checkbox" id="chk-fib-save-default" class="accent-[#fb8b1e]">
-          <span>Jadikan Default</span>
-        </label>
-      </div>
-    </div>
-    <div class="flex justify-end space-x-2 pt-2 border-t t-border">
-      <button onclick="closeFibObjModal()" class="px-3 py-1 rounded-xs t-bg-sub t-text-muted">Batal</button>
-      <button onclick="saveFibObjLevels()" class="px-3 py-1 rounded-xs t-accent-bg font-bold">Terapkan</button>
-    </div>
-  </div>
-</div>
-
 <script src="src/core/registry.js"></script>
 <!-- TOAST -->
 <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
@@ -1035,6 +1009,7 @@
 <script src="src/services/market.js"></script>
 <script src="src/features/controller.js"></script>
 <script src="src/core/drawing-state.js"></script>
+<script src="src/features/fibonacci.js"></script>
 <script src="src/features/properties.js"></script>
 <script src="src/features/interactions.js"></script>
 <script src="src/features/drawings.js"></script>

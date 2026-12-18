@@ -194,6 +194,7 @@ svgCanvas.addEventListener('click', (e) => {
       const initTp = clickedP > entryP ? clickedP : snapToIDXTick(entryP + Math.max(tick * 2, entryP - initSl) * 2.5);
       list.push({ id: newId, type: 'rr', p1: pointAt(Math.min(pendingPoint.logical, pt.logical),entryP), p2: pointAt(Math.max(pendingPoint.logical + 6, pt.logical),initTp), entryPrice: entryP, tpPrice: initTp, slPrice: initSl, color: '#fb8b1e', width: 1.5, dash: '' });
     } else list.push({ id: newId, type: activeDrawTool, p1: pendingPoint, p2: pt, color: defaultDrawColor, width: 1.5, dash: activeDrawTool === 'fib' ? '4 3' : '' });
+    if (activeDrawTool==='fib') Object.assign(list.at(-1), preferences.read('fibDefault') || {levels:legacyRatios});
     pendingPoint = null; saveDrawingsList(list, true); setDrawTool('cursor'); selectDrawing(newId);
   }
 });

@@ -281,13 +281,8 @@ function renderDrawings() {
       } else if (item.type === 'rect') {
         svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')"><rect x="${item.extendLeft?0:Math.min(px1.x, px2.x)}" y="${Math.min(px1.y, px2.y)}" width="${(item.extendRight?w:Math.max(px1.x,px2.x))-(item.extendLeft?0:Math.min(px1.x,px2.x))}" height="${Math.abs(px2.y - px1.y)}" fill="${col}22" stroke="${col}" stroke-width="${sw}" ${dashAttr}/></g>`;
       } else if (item.type === 'fib') {
-        const diff = item.p2.price - item.p1.price, xMin = item.extendLeft ? 0 : Math.min(px1.x, px2.x), xMax = item.extendRight ? w : Math.max(px1.x, px2.x);
-        let fg = `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">`;
-        (Array.isArray(item.levels) && item.levels.length ? item.levels : DEFAULT_FIB_LEVELS).forEach(lvl => {
-          const fp = snapToIDXTick(fibPrice(item.p1.price, item.p2.price, lvl)), fy = candleSeries.priceToCoordinate(fp);
-          if (fy !== null) fg += `<line x1="${xMin}" y1="${fy}" x2="${xMax}" y2="${fy}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/><text x="${xMin + 4}" y="${fy - 2}" fill="${col}" font-size="9.5" font-weight="bold">${lvl} (${fmtIDXPrice(fp)})</text>`;
-        });
-        svgCanvas.innerHTML += fg + `</g>`;
+        svgCanvas.innerHTML += `<g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">
+          ${fibMarkup(item,px1,px2,w)}</g>`;
       }
       if (isSel && !item.locked) svgCanvas.innerHTML += `<circle cx="${px1.x}" cy="${px1.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p1')"/><circle cx="${px2.x}" cy="${px2.y}" r="5.5" fill="#fff" stroke="${col}" stroke-width="2" style="pointer-events:auto; cursor:grab;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'p2')"/>`;
     }

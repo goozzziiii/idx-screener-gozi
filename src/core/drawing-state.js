@@ -181,47 +181,6 @@ function selectDrawing(id) {
 }
 function deselectDrawing() { selectedDrawId = null; document.getElementById('floating-draw-toolbar').classList.add('hidden'); document.getElementById('tool-del-selected').classList.add('hidden'); renderDrawings(); }
 function updateSelectedObjProp(prop, val) { if (!selectedDrawId) return; const l = loadDrawingsList(); const idx = l.findIndex(x => x.id === selectedDrawId); if (idx !== -1) { l[idx][prop] = val; saveDrawingsList(l, true); renderDrawings(); } }
-const DEFAULT_FIB_LEVELS = JSON.parse(localStorage.getItem('gozi_default_fib_levels_v1')) || [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-
-function parseFibLevelsInput(raw) {
-  const nums = String(raw || '')
-    .split(',')
-    .map(s => parseFloat(s.trim()))
-    .filter(n => !isNaN(n) && isFinite(n));
-  return nums.length ? Array.from(new Set(nums)).sort((a, b) => a - b) : [...DEFAULT_FIB_LEVELS];
-}
-
-function openFibObjModal() {
-  if (!selectedDrawId) return;
-  const obj = loadDrawingsList().find(x => x.id === selectedDrawId);
-  if (!obj || obj.type !== 'fib') return;
-  const lvls = Array.isArray(obj.levels) && obj.levels.length ? obj.levels : DEFAULT_FIB_LEVELS;
-  document.getElementById('inp-fib-levels').value = lvls.join(', ');
-  document.getElementById('chk-fib-save-default').checked = false;
-  document.getElementById('fib-settings-modal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('inp-fib-levels').focus(), 30);
-}
-
-function closeFibObjModal() {
-  document.getElementById('fib-settings-modal').classList.add('hidden');
-}
-
-function saveFibObjLevels() {
-  if (!selectedDrawId) return;
-  const levels = parseFibLevelsInput(document.getElementById('inp-fib-levels').value);
-  if (document.getElementById('chk-fib-save-default').checked) {
-    localStorage.setItem('gozi_default_fib_levels_v1', JSON.stringify(levels));
-  }
-  const list = loadDrawingsList();
-  const idx = list.findIndex(x => x.id === selectedDrawId);
-  if (idx !== -1) {
-    list[idx].levels = levels;
-    saveDrawingsList(list, true);
-    renderDrawings();
-  }
-  closeFibObjModal();
-  showToast(`Level Fib diperbarui: ${levels.join(', ')}`);
-}
 function editSelectedObjText() { if (!selectedDrawId) return; const l = loadDrawingsList(); const idx = l.findIndex(x => x.id === selectedDrawId); if (idx !== -1 && l[idx].type === 'text') { const t = prompt('Edit catatan:', l[idx].text); if (t && t.trim()) { l[idx].text = t.trim(); saveDrawingsList(l, true); renderDrawings(); } } }
 function deleteSelectedDrawing() { if (!selectedDrawId) return; deleteDrawingById(selectedDrawId); }
 function clearAllDrawings() { saveDrawingsList(loadDrawingsList().filter(o=>o.locked || !o.frames[activeChartTF]), true); deselectDrawing(); }

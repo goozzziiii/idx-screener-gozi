@@ -122,7 +122,6 @@ window.addEventListener('keydown', (e) => {
     if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) { closeSymbolSearch(); return; }
     if (!document.getElementById('indicators-catalog-modal').classList.contains('hidden')) { closeIndicatorsCatalog(); return; }
     if (!document.getElementById('indicator-modal').classList.contains('hidden')) { closeIndSettingsModal(); return; }
-    if (document.getElementById('fib-settings-modal') && !document.getElementById('fib-settings-modal').classList.contains('hidden')) { closeFibObjModal(); return; }
     if (!document.getElementById('appearance-modal').classList.contains('hidden')) { toggleAppearanceModal(); return; }
     if (!document.getElementById('object-tree-modal').classList.contains('hidden')) { toggleObjectTreeModal(); return; }
     if (!document.getElementById('script-quick-modal').classList.contains('hidden')) { closeScriptModal(); return; }
