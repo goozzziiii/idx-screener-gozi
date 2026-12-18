@@ -6,6 +6,14 @@ Backup `backup/shell-e171c034`. Uji rute pada 1440 dan 390 px, termasuk histori 
 
 Navigasi `a13ec522` berhasil di-deploy melalui [Actions 50327529921](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50327529921). Halaman langsung memakai #/market/overview, #/market/rotation, #/economic-calendar, #/research, #/financials, #/news, #/chart, #/screener, #/backtest dan #/settings. Kalender menampilkan sumber snapshot, termasuk fallback. [Tampilan ponsel](docs/screenshots/shell/overview-390.png).
 
+### Checkpoint akhir · Shell dan drawing manual
+
+[Aplikasi 0429b308](https://github.com/goozzziiii/idx-screener-gozi/commit/0429b308) · [Actions 50328280888](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50328280888) · [GitHub Pages](https://goozzziiii.github.io/idx-screener-gozi/). API GitHub mengonfirmasi status sukses untuk workflow dan deployment kedua milestone. Proxy cloud menolak koneksi langsung ke domain Pages (HTTP 403). Screenshot dan tes interaksi berasal dari server HTTP lokal.
+
+- Lulus 9 tes Python, registry, Fibonacci, harmonik, build, browser, sprint, desk, lifecycle, shell dan patterns. Chromium menguji breakpoint 390, 1440 dan 1920 px. Pemeriksaan tambahan 768 dan 1024 px memeriksa ruang plot dan skala. Layout dua chart mempertahankan rentang chart kedua setelah membuka Research.
+- XABCD dan ABCD diuji untuk arah akhir, pembagi nol, drag anchor terakhir, template, undo/redo, zoom, resize, reload dan visibilitas 1D/1W/1M. Label bullish dan bearish hanya menunjukkan arah kaki CD. Tujuh rute berstatus Planned tidak menyajikan analitik.
+- Data, layanan pasar dan workflow harian tetap sama dengan e171c034. Workflow Terminal menjalankan tes rasio tambahan. Tidak ada perubahan gozi-lab maupun implementasi v1.3.
+
 ## Arsip 1.2.6 — Graphite chart workspace
 
 Commit aplikasi [835bbfa7](https://github.com/goozzziiii/idx-screener-gozi/commit/835bbfa7) · [Actions 50320453471](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50320453471) dan [GitHub Pages](https://goozzziiii.github.io/idx-screener-gozi/) berhasil menurut API GitHub untuk SHA yang sama. Permintaan langsung ke domain Pages mendapat HTTP 403 dari cloud. Commit checkpoint hanya mengubah dokumentasi.
