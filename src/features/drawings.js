@@ -291,6 +291,7 @@ function renderDrawings() {
     }
   });
   const objects = new Map(list.map(obj=>[obj.id,obj]));
+  positionDrawingBar(objects.get(selectedDrawId));
   for (const group of svgCanvas.querySelectorAll('[data-object]')) {
     const obj = objects.get(group.dataset.object);
     group.style.opacity = (obj.opacity ?? 100)/100;

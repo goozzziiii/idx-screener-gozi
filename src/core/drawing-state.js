@@ -171,6 +171,7 @@ function selectDrawing(id) {
   for (const control of bar.querySelectorAll('input,select,button:not([data-always])')) control.disabled=!!obj.locked;
   delBtn.disabled=!!obj.locked;
   bar.classList.remove('hidden'); delBtn.classList.remove('hidden');
+  setLockButton(obj.locked);
   document.getElementById('flt-obj-type').textContent = obj.type === 'rr' ? 'LONG R:R' : obj.type.toUpperCase();
   document.getElementById('sel-obj-color').value = obj.color || '#fb8b1e';
   document.getElementById('sel-obj-width').value = String(obj.width || 1.5);

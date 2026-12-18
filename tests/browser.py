@@ -1,4 +1,5 @@
 """Run against a local static server with Chromium and Python Playwright."""
+import os
 from playwright.sync_api import sync_playwright
 
 
@@ -308,6 +309,49 @@ def regression(page):
     assert page.evaluate('!isDark && loadDrawingsList().length===1')
 
 
+def graphite_pro(page, width):
+    page.set_default_timeout(5000)
+    if width < 768:
+        page.click('#rail-toggle')
+    watch = page.locator('#workspace-rail [data-action=watch]')
+    watch.press('ArrowDown')
+    assert page.evaluate("document.activeElement.dataset.action==='all'")
+    watch.press('Enter')
+    assert page.evaluate("activeScreenerTab==='watch'")
+    if width >= 768:
+        page.reload()
+        page.wait_for_function("!!currentChartData && activeScreenerTab==='watch'")
+        assert watch.get_attribute('aria-expanded') == 'true'
+    page.click('#tab-all')
+    if width < 768:
+        page.click('#mob-nav-chart')
+    page.wait_for_timeout(350)
+    plot = page.locator('#drawing-svg').bounding_box()
+    page.click('#tool-hline')
+    y = plot['y'] + plot['height']*.62
+    page.mouse.click(plot['x'] + plot['width']*.55, y)
+    bar = page.locator('#floating-draw-toolbar')
+    bar.wait_for()
+    rect = bar.bounding_box()
+    assert rect['x'] >= 0 and rect['x'] + rect['width'] <= width
+    assert not rect['y'] < y < rect['y'] + rect['height']
+    page.select_option('#sel-obj-width', '3')
+    page.select_option('#sel-obj-dash', '5 3')
+    assert page.evaluate("loadDrawingsList()[0].width==3 && loadDrawingsList()[0].dash==='5 3'")
+    bar.locator('[data-action=lock]').click()
+    assert bar.locator('[data-action=delete]').is_disabled()
+    bar.locator('[data-action=lock]').click()
+    bar.locator('[data-action=duplicate]').click()
+    assert page.evaluate("loadDrawingsList().length===2")
+    bar.locator('[data-action=delete]').click()
+    assert page.evaluate("loadDrawingsList().length===1")
+    page.evaluate('undoDrawing()')
+    assert page.evaluate("loadDrawingsList().length===2")
+    page.evaluate('redoDrawing()')
+    assert page.evaluate("loadDrawingsList().length===1")
+
+
+URL = os.getenv('GOZI_TEST_URL', 'http://127.0.0.1:8000/')
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path='/usr/bin/chromium')
     for width, height in [(390, 844), (1440, 900)]:
@@ -315,7 +359,13 @@ with sync_playwright() as engine:
         tab = browser.new_page(viewport=dict(width=width, height=height))
         tab.on('pageerror', lambda error: errors.append(str(error)))
         tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
-        tab.goto('http://127.0.0.1:8000/')
+        pro = browser.new_page(viewport=tab.viewport_size)
+        pro.on('pageerror', lambda error: errors.append(str(error)))
+        pro.goto(URL)
+        pro.wait_for_function("!!currentChartData")
+        graphite_pro(pro, width)
+        pro.close()
+        tab.goto(URL)
         tab.wait_for_function("currentChartData?.candles?.length>0 && document.querySelector('canvas')!==null")
         graphite(tab,width)
         workspace(tab)

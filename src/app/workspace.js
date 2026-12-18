@@ -27,6 +27,7 @@ function resizeWorkspace() {
   if (range) mainChart.timeScale().setVisibleLogicalRange(range);
 }
 function syncSidebar() {
+  syncRail();
   const visible = !sidebar.classList.contains('hidden');
   document.getElementById('btn-toggle-screener').setAttribute('aria-expanded', String(visible));
   document.getElementById('nav-chart').setAttribute('aria-current', String(!isScreenerFullscreen));
@@ -67,7 +68,8 @@ function restoreWorkspace() {
 
 function initializeWorkspace() {
   if (innerWidth >= 768 && preferences.read('sidebar') === false) sidebar.classList.add('hidden');
-  if (preferences.read('sidebarTab') === 'screener') switchScreenerTab('screener');
+  const tab = preferences.read('sidebarTab');
+  if (['screener','watch'].includes(tab)) switchScreenerTab(tab);
   syncSidebar();
   let wide;
   new ResizeObserver(() => {

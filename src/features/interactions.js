@@ -27,6 +27,27 @@ const svgCanvas = document.getElementById('drawing-svg');
 const menu = element(document.body,'div');
 menu.className = 'draw-menu';
 menu.hidden = true;
+function duplicateSelectedDrawing() {
+  const list = loadDrawingsList();
+  const obj = list.find(o=>o.id===selectedDrawId);
+  if (!obj) return;
+  const copy = structuredClone(obj);
+  copy.id = 'obj_'+Date.now();
+  copy.locked = false;
+  const tick = getIDXTickSize(copy.p1.price);
+  for (const p of [copy.p1,copy.p2].filter(Boolean)) {
+    Object.assign(p,pointAt((resolveIndex(p) ?? p.logical)+2,p.price+tick));
+  }
+  if (obj.type==='rr') for (const key of ['entryPrice','tpPrice','slPrice']) copy[key]+=tick;
+  saveDrawingsList([...list,copy],true);
+  selectDrawing(copy.id);
+}
+function toggleDrawingLock() {
+  const obj = loadDrawingsList().find(o=>o.id===selectedDrawId);
+  if (!obj) return;
+  updateSelectedObjProp('locked', !obj.locked);
+  selectDrawing(obj.id);
+}
 function drawingMenu(id,x,y) {
   selectDrawing(id);
   const list = loadDrawingsList();
@@ -37,23 +58,8 @@ function drawingMenu(id,x,y) {
     action(menu,title,()=>{menu.hidden=true;fn();}).disabled = disabled;
   }
   choice('Properties',openUniversalDrawingModal,obj.locked);
-  choice('Duplicate',()=>{
-    const copy = structuredClone(obj);
-    copy.id = 'obj_'+Date.now();
-    copy.locked = false;
-    const tick = getIDXTickSize(copy.p1.price);
-    for (const p of [copy.p1,copy.p2].filter(Boolean)) {
-      Object.assign(p,pointAt((resolveIndex(p) ?? p.logical)+2,p.price+tick));
-    }
-    if (obj.type==='rr') for (const key of ['entryPrice','tpPrice','slPrice']) copy[key]+=tick;
-    saveDrawingsList([...list,copy],true);
-    selectDrawing(copy.id);
-  });
-  choice(obj.locked?'Unlock':'Lock',()=>{
-    obj.locked = !obj.locked;
-    saveDrawingsList(list,true);
-    selectDrawing(id);
-  });
+  choice('Duplicate', duplicateSelectedDrawing);
+  choice(obj.locked?'Unlock':'Lock', toggleDrawingLock);
   choice(obj.hidden?'Show':'Hide',()=>toggleSingleDrawingVisibility(id));
   choice('Delete',()=>deleteDrawingById(id),obj.locked);
   menu.hidden = false;

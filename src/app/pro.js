@@ -1,0 +1,124 @@
+// Compact actions share the same callbacks as menus and keyboard commands.
+const proPaths = {
+  watch:'M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+  all:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
+  screener:'M3 4h18l-7 9v6l-4 2v-8z',
+  DES:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  FA:'M3 3v18h18M8 17v-5m5 5V6m5 11V9',
+  NEWS:'M5 5h16v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9h2zM5 9v10M9 9h8m-8 4h8m-8 4h5',
+  objects:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  script:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  backtest:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2',
+  properties:'M3 6h4m4 0h10M3 18h10m4 0h4M3 12h10m4 0h4M7 4h4v4H7zm6 6h4v4h-4zm0 6h4v4h-4z',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
+  unlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0',
+  duplicate:'M8 8h12v13H8zM4 16H3V3h12v1',
+  delete:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  close:'M6 6l12 12M6 18L18 6', text:'M4 8V4h16v4M12 4v16m-4 0h8',
+  fib:'M3 5h18M3 10h14M3 14h11M3 19h18', more:'M4 12h1m6 0h1m6 0h1'
+};
+function decorateAction(button, key, label) {
+  button.title = label;
+  button.setAttribute('aria-label',label);
+  button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="${proPaths[key]}"/></svg>`;
+}
+function iconAction(parent,key,label,run) {
+  const button = action(parent,'',run);
+  decorateAction(button,key,label);
+  button.dataset.action = key;
+  return button;
+}
+
+const rail = document.getElementById('workspace-rail');
+const railToggle = document.getElementById('rail-toggle');
+function mobileRail(open) {
+  rail.classList.toggle('expanded',open);
+  railToggle.setAttribute('aria-expanded',String(open));
+}
+railToggle.onclick = () => mobileRail(!rail.classList.contains('expanded'));
+function toggleRailPanel(tab) {
+  if (activeScreenerTab===tab && !sidebar.classList.contains('hidden')) {
+    toggleScreenerDrawer();
+    return;
+  }
+  if (sidebar.classList.contains('hidden')) toggleScreenerDrawer();
+  switchScreenerTab(tab);
+}
+const railItems = [
+  ['watch','Watchlist'], ['all','Symbols'], ['screener','Screener'],
+  ['DES','Overview'], ['FA','Financials'], ['NEWS','News'],
+  ['objects','Object manager',toggleObjectTreeModal],
+  ['script','Script',openScriptModal], ['backtest','Backtest',()=>openBacktestStudio()]
+];
+for (const [key,title,run] of railItems) {
+  const research = document.querySelector(`#primary-nav [data-research="${key}"]`);
+  const button = iconAction(rail,key,title,()=>{
+    mobileRail(false);
+    if (run) run();
+    else if (research) research.click();
+    else toggleRailPanel(key);
+  });
+  if (!run && !research) button.setAttribute('aria-controls',sidebar.id);
+}
+function syncRail() {
+  const visible = !sidebar.classList.contains('hidden');
+  for (const button of rail.querySelectorAll('[aria-controls]')) {
+    button.setAttribute('aria-expanded',String(visible && activeScreenerTab===button.dataset.action));
+  }
+}
+new MutationObserver(syncRail).observe(sidebar,{attributes:true,attributeFilter:['class']});
+rail.onkeydown = e=>{
+  const buttons = [...rail.children];
+  const index = buttons.indexOf(document.activeElement);
+  const next = {ArrowUp:index-1,ArrowDown:index+1,Home:0,End:buttons.length-1}[e.key];
+  if (typeof next==='number') {
+    e.preventDefault();
+    e.stopPropagation();
+    buttons[(next+buttons.length)%buttons.length].focus();
+  }
+};
+document.addEventListener('pointerdown',e=>{
+  if (!rail.contains(e.target) && !railToggle.contains(e.target)) mobileRail(false);
+});
+document.addEventListener('keydown',e=>{if (e.key==='Escape') mobileRail(false);});
+
+const drawingBar = document.getElementById('floating-draw-toolbar');
+const widthSelect = document.getElementById('sel-obj-width');
+for (let w=.5;w<=8;w+=.5) widthSelect.add(new Option(w+' px',w));
+for (const [value,label] of Object.entries(strokeStyles)) {
+  document.getElementById('sel-obj-dash').add(new Option(label,value));
+}
+iconAction(drawingBar,'text','Edit text',editSelectedObjText).id='sel-obj-edit-text';
+iconAction(drawingBar,'fib','Fibonacci levels',()=>openUniversalDrawingModal('Levels')).id='sel-obj-edit-fib';
+iconAction(drawingBar,'properties','Properties',()=>openUniversalDrawingModal());
+const lockButton = iconAction(drawingBar,'lock','Lock',toggleDrawingLock);
+function setLockButton(locked) {
+  decorateAction(lockButton,locked?'lock':'unlock',locked?'Unlock':'Lock');
+  lockButton.setAttribute('aria-pressed',String(!!locked));
+}
+lockButton.dataset.always='';
+iconAction(drawingBar,'duplicate','Duplicate',duplicateSelectedDrawing).dataset.always='';
+iconAction(drawingBar,'delete','Delete',deleteSelectedDrawing);
+iconAction(drawingBar,'more','Object menu',e=>drawingMenu(selectedDrawId,e.clientX,e.clientY)).dataset.always='';
+iconAction(drawingBar,'close','Deselect',deselectDrawing).dataset.always='';
+
+// Choose a free band around the selected handles, including the SL on R:R boxes.
+function positionDrawingBar(obj) {
+  if (!obj || drawingBar.classList.contains('hidden')) return;
+  const stack = drawingBar.parentElement.getBoundingClientRect();
+  const plot = svgCanvas.getBoundingClientRect();
+  const height = drawingBar.offsetHeight;
+  const width = drawingBar.offsetWidth;
+  const points = [obj.p1,obj.p2].filter(Boolean);
+  if (obj.type==='rr') points.push({...obj.p2,price:obj.slPrice});
+  const anchors = points.map(chartCoordToPixel).filter(Boolean);
+  const clamp = (value,max) => Math.max(4,Math.min(value,max-4));
+  const center = anchors.length ? anchors.reduce((sum,p)=>sum+p.x,0)/anchors.length : plot.width/2;
+  const x = clamp(plot.left-stack.left+center-width/2,stack.width-width);
+  const ys = anchors.map(p=>p.y+plot.top-stack.top);
+  const candidates = [Math.min(...ys)-height-26, Math.max(...ys)+26, 6, plot.height-height-6, stack.height-height-6];
+  const free = y=>ys.every(py=>py<y-14 || py>y+height+14);
+  const y = candidates.filter(Number.isFinite).map(v=>clamp(v,stack.height-height)).find(free) ?? 6;
+  drawingBar.style.left = x+'px';
+  drawingBar.style.top = y+'px';
+}

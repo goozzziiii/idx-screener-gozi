@@ -230,10 +230,12 @@ function selectTimeframe(tf) {
 
 function switchScreenerTab(tab) {
   activeScreenerTab = tab;
+  document.getElementById('watch-only').setAttribute('aria-pressed',String(tab==='watch'));
+  syncRail();
   preferences.write('sidebarTab',tab);
-  document.getElementById('tab-all').className = tab === 'all' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
+  document.getElementById('tab-all').className = tab !== 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
   document.getElementById('tab-screener').className = tab === 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
-  document.getElementById('panel-all-search').classList.toggle('hidden', tab !== 'all');
+  document.getElementById('panel-all-search').classList.toggle('hidden', tab === 'screener');
   document.getElementById('panel-screener-filters').classList.toggle('hidden', tab !== 'screener');
   if (tab === 'screener') renderSubPills();
   renderStockList();
@@ -401,20 +403,28 @@ function renderStockList() {
   const visibleAllArr = syariahOnly ? allArr.filter(s => isSyariahTicker(s)) : allArr;
   document.getElementById('count-all').textContent = visibleAllArr.length;
 
-  if (activeScreenerTab==='all') {
+  if (activeScreenerTab!=='screener') {
     document.getElementById('count-filtered').textContent = '';
   }
   const isWide = document.getElementById('screener-drawer').clientWidth>=455;
-  hdr.parentElement.dataset.columns = activeScreenerTab==='all' ? (isWide?'wide':'compact') : 'filters';
+  hdr.parentElement.dataset.columns = activeScreenerTab!=='screener' ? (isWide?'wide':'compact') : 'filters';
 
-  if (activeScreenerTab === 'all') {
+  if (activeScreenerTab !== 'screener') {
     hdr.innerHTML = isWide
       ? `<div class="col-span-2">EMITEN</div><div class="col-span-2 text-right">HARGA</div><div class="col-span-1 text-right">%CHG</div><div class="col-span-2 text-right">TX (M)</div><div class="col-span-1 text-right">RVOL</div><div class="col-span-4 pl-2">SIGNALS</div>`
       : `<div class="col-span-3">EMITEN</div><div class="col-span-3 text-right">HARGA</div><div class="col-span-2 text-right">%CHG</div><div class="col-span-4 text-right">TX / RVOL</div>`;
 
     const q = (document.getElementById('all-quick-search').value || '').trim().toUpperCase();
     const sortMode = document.getElementById('all-sort').value;
-    let items = visibleAllArr.filter(s => !q || s.ticker.includes(q));
+    const watch = activeScreenerTab === 'watch';
+    const pool = watch ? visibleAllArr.filter(s=>pinnedTickers.includes(s.ticker)) : visibleAllArr;
+    document.getElementById('count-all').textContent = pool.length;
+    let items = pool.filter(s => !q || s.ticker.includes(q));
+    if (!items.length) {
+      renderedTickersList = [];
+      listEl.textContent = watch ? 'No matching pins. Use ★ in Symbols to pin a stock.' : 'No matches.';
+      return;
+    }
     items.sort((a, b) => {
       const aP = pinnedTickers.includes(a.ticker) ? 1 : 0, bP = pinnedTickers.includes(b.ticker) ? 1 : 0;
       if (aP !== bP) return bP - aP;
