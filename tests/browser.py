@@ -1,0 +1,102 @@
+"""Run against a local static server with Chromium and Python Playwright."""
+from playwright.sync_api import sync_playwright
+
+
+def commands(page):
+    dialog = page.locator('#research')
+
+    def run(line):
+        page.fill('#command-input', line)
+        page.keyboard.press('Enter')
+
+    page.keyboard.press('Control+k')
+    assert dialog.is_visible()
+    run('idx:bbri.jk')
+    page.wait_for_selector('#research h2:has-text("BBRI")')
+    assert page.evaluate("currentTicker==='BBRI'")
+    assert dialog.evaluate('e=>e.scrollWidth<=e.clientWidth')
+    run('FA BBCA')
+    page.wait_for_selector('#research dt:has-text("PER")')
+    run('NEWS')
+    page.wait_for_selector('#research a')
+    run('BAD SYMBOL')
+    assert 'HELP' in dialog.inner_text()
+    run('CHART TLKM')
+    page.wait_for_selector('#research', state='hidden')
+    assert page.evaluate("currentTicker==='TLKM'")
+    page.keyboard.press('Control+k')
+    page.keyboard.press('Escape')
+    assert not dialog.is_visible()
+    page.click('#command-open')
+    run('SCAN')
+    assert page.locator('#screener-drawer').is_visible()
+
+
+def regression(page):
+    page.evaluate("toggleTheme();openSymbolSearch('BBCA')")
+    assert page.locator('#symbol-search-modal').is_visible()
+    page.evaluate("closeSymbolSearch();toggleSyariahOnly();toggleSyariahOnly()")
+    assert page.evaluate("!isDark && renderedTickersList.length > 0")
+    page.fill('#all-quick-search', 'TLKM')
+    assert 'TLKM' in page.locator('#stock-list').inner_text()
+    assert 'BBCA' not in page.locator('#stock-list').inner_text()
+    page.fill('#all-quick-search', '')
+    page.evaluate("setIndicatorActive('instVwap',true);setIndicatorActive('autoHarmonic',true)")
+    assert page.evaluate("isIndShown('instVwap') && isIndShown('autoHarmonic')")
+    page.click('#tool-hline')
+    box = page.locator('#drawing-svg').bounding_box()
+    page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
+    assert page.evaluate('loadDrawingsList().length===1')
+    page.keyboard.press('Control+z')
+    assert page.evaluate('loadDrawingsList().length===0')
+    page.keyboard.press('Control+y')
+    assert page.evaluate('loadDrawingsList().length===1')
+    for tf in ('1w', '1m', '1d'):
+        page.evaluate("tf => loadHTFChart('BBCA',tf,0)", tf)
+        assert page.evaluate("tf=>currentChartData.tf===tf && currentChartData.candles.length>0", tf)
+    assert page.evaluate("!!currentChartData.crt && loadDrawingsList().length===1")
+    page.evaluate("toggleReplayMode();stepReplayBar(1)")
+    assert page.evaluate("isReplayActive && currentChartData.candles.length<fullTickerJson['1d'].candles.length")
+    page.evaluate("exitReplayMode();openBacktestStudio()")
+    assert page.locator('#backtest-workspace').is_visible()
+    page.evaluate("closeBacktestStudio()")
+    assert page.evaluate("""async()=>{
+        const old = market.getCandles;
+        market.getCandles = async s=>{
+            if(s==='TLKM') await new Promise(r=>setTimeout(r,250));
+            return old(s);
+        };
+        await Promise.all([loadHTFChart('TLKM','1d'),loadHTFChart('BBRI','1w')]);
+        market.getCandles = async()=>null;
+        await loadHTFChart('BBCA','1d');
+        market.getCandles=old;
+        return currentTicker==='BBRI' && fullTickerJson.ticker==='BBRI' && currentChartData.tf==='1w';
+    }""")
+    grip = page.locator('#screener-drawer-resizer').bounding_box()
+    page.mouse.move(grip['x'] + 1, grip['y'] + 30)
+    page.mouse.down()
+    page.mouse.move(grip['x'] + 60, grip['y'] + 30)
+    page.wait_for_timeout(250)
+    page.mouse.up()
+    assert page.evaluate("preferences.read('width') > 320 && preferences.read('width') < 540")
+    page.evaluate("setChartLayout('2v')")
+    page.reload()
+    page.wait_for_function("currentLayoutMode==='2v' && !!paneStates[1].data")
+    assert page.evaluate('!isDark && loadDrawingsList().length===1')
+
+
+with sync_playwright() as engine:
+    browser = engine.chromium.launch(executable_path='/usr/bin/chromium')
+    for width, height in [(390, 844), (1440, 900)]:
+        errors = []
+        tab = browser.new_page(viewport=dict(width=width, height=height))
+        tab.on('pageerror', lambda error: errors.append(str(error)))
+        tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+        tab.goto('http://127.0.0.1:8000/')
+        tab.wait_for_function("currentChartData?.candles?.length>0 && document.querySelector('canvas')!==null")
+        if width > 768:
+            regression(tab)
+        commands(tab)
+        assert not errors, errors
+        print('Passed', width, height)
+        tab.close()
