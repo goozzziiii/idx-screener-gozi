@@ -46,3 +46,28 @@ class Economy(unittest.TestCase):
         payload = load(Path("data/market_macro.json"))
         self.assertEqual(describe(payload)["macro"]["GOLD"]["kind"], "futures")
         self.assertEqual(payload["macro"]["NDX"]["name"], "Nasdaq Composite")
+
+
+class Monthly(unittest.TestCase):
+    def test_revision_and_failures(self):
+        from backend.gozi.bls import update
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"monthly.json"
+            write(path, {"series": {}})
+            value = "10.1"
+            def fetch(key):
+                if key != "CUUR0000SA0":
+                    raise TimeoutError()
+                return dict(status="REQUEST_SUCCEEDED", Results={"series": [
+                    dict(seriesID=key, data=[dict(year="2024", period="M12", value=value),
+                                             dict(year="2024", period="M13", value="900")])]})
+            update(path, fetch, NOW)
+            value = "10.2"
+            update(path, fetch, NOW.replace(day=2))
+            series = load(path)["series"]["CUUR0000SA0"]
+            self.assertEqual(series["history"], {"2024-12": 10.2})
+            self.assertEqual(series["revisions"][0]["previous"], 10.1)
+            before = path.read_bytes()
+            value = "NaN"
+            update(path, fetch, NOW)
+            self.assertEqual(path.read_bytes(), before)

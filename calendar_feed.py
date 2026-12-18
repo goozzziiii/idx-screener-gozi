@@ -7,6 +7,7 @@ from pathlib import Path
 from email.utils import parsedate_to_datetime
 from urllib.request import Request, urlopen
 
+from backend.gozi.bls import update as update_observations
 from backend.gozi.economy import download_schedule, update_calendar
 
 OUTPUT_DIR = "data"
@@ -171,6 +172,7 @@ def build_market_news_feed(known_tickers):
 
 def run_calendar_feed():
     update_calendar(Path(OUTPUT_DIR) / "economic_calendar.json", datetime.now(timezone.utc), download_schedule)
+    update_observations(Path(OUTPUT_DIR) / "economic_observations.json")
 
 
 if __name__ == "__main__":
