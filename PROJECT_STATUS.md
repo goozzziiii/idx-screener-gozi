@@ -1,4 +1,14 @@
-# GOZI Terminal · Status rilis 1.2.5
+# GOZI Terminal · Status rilis 1.2.6
+
+## 1.2.6 — Graphite chart workspace
+
+Baseline `c72b94c5` mencakup update data terjadwal setelah 1.2.5. Backup GitHub `backup/v1.2.6-c72b94c5`. Riwayat data dan workflow tetap utuh.
+
+- Panel indikator, instrument inspector dan Quick Strategy Tester dapat dilipat terpisah. Backtest penuh tersedia untuk riset lebih lanjut.
+- Rute untuk enam modul bersifat persiapan. Pembahasan indikator dan clustering ada di [roadmap](MASTER_ROADMAP.md).
+- Screenshot lokal [390 × 844](docs/screenshots/v1.2.6/390.png), [1440 × 900](docs/screenshots/v1.2.6/1440.png) dan [1920 × 1080](docs/screenshots/v1.2.6/1920.png).
+- Perbandingan lokal dengan engine baseline mencakup BBCA dan TLKM, tiga timeframe serta tiga preset. Seluruh 18 kombinasi menghasilkan transaksi, marker, kurva ekuitas, drawdown dan nilai bersih yang identik.
+- Sembilan tes Python, registry, Fibonacci, build, browser.py, sprint.py, desk.py dan lifecycle.py lulus. Quick dan Full menampilkan hasil yang sama untuk tiga preset. Selama empat siklus tab dan grid, jumlah listener tetap 731 dan canvas tetap 28. Uji lokal menggunakan Chromium, tanpa perangkat fisik. Browserslist memberi peringatan basis data usang.
 
 ## Checkpoint akhir Graphite Pro
 

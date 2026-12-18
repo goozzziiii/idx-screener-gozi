@@ -1,0 +1,77 @@
+#terminal-workspace.chart-full :is(#instrument,#quick-test),
+#chart-section.hidden ~ #instrument {display:none}
+#terminal-top-header #rail-switch {display:grid;place-items:center}
+@media(min-width:768px) {#workspace-rail.rail-closed {display:none}}
+@media(max-width:767px) {#terminal-top-header #rail-switch {display:none}}
+#charts-stack-wrapper {min-width:0}
+#charts-stack-wrapper .folded {height:28px!important;max-height:28px;border-top:var(--hairline)}
+.folded>:not(.study-header) {visibility:hidden}
+#charts-stack-wrapper .study-header {
+  inset:2px auto auto 4px;gap:4px;align-items:center;max-width:calc(100% - 6px);
+  background:color-mix(in srgb,var(--bg-main) 90%,transparent);font-size:11px;color:var(--text-muted);
+  white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 3px
+}
+.study-header button {min-width:22px;height:22px;font-size:15px;color:var(--text-muted)}
+.study-header button:hover,#rail-switch:hover {color:var(--accent);background:var(--bg-hover)}
+#charts-stack-wrapper>div[id^=pane-]:not(#pane-main-wrap) {max-height:22%;min-height:26px}
+#chart-shortcuts button[aria-expanded=true] {color:var(--accent);background:var(--accent-soft)}
+#chart-shortcuts #tester-toggle,#chart-shortcuts #inspect-toggle {border:var(--hairline)}
+#instrument,#quick-test {background:var(--bg-panel);color:var(--text-main);font-size:12px;overflow:auto}
+#instrument {width:225px;flex:none;border-left:var(--hairline)}
+#instrument>div {padding:12px}
+#instrument h2 {font-size:21px;font-weight:700}
+#instrument h3 {margin-top:18px;color:var(--accent);font-size:11px;font-weight:600}
+#instrument dl {display:grid;grid-template-columns:1fr auto;line-height:2.2;margin-top:6px}
+#instrument dl>* {border-top:var(--hairline)}
+#instrument dd {text-align:right;font-weight:600}
+#instrument dt {text-transform:capitalize}
+#quick-test {border-top:var(--hairline);max-height:32%;flex:none;padding-bottom:6px}
+:is(#quick-test,#instrument) header,.test-controls {display:flex;align-items:center;gap:10px;padding:4px 10px}
+:is(#quick-test,#instrument) header {border-bottom:var(--hairline)}
+:is(#quick-test,#instrument) header button {margin-left:auto;padding:4px;color:var(--text-muted)}
+#quick-test header span {color:var(--accent);font-weight:600}
+#quick-test :is(dt,small),#instrument :is(small,dt),.test-controls label {color:var(--text-muted)}
+.test-controls {overflow-x:auto;gap:6px}
+.test-controls label {display:grid;gap:2px;font-size:10px}
+.test-controls :is(input,select,button) {background:var(--bg-sub);border:var(--hairline);height:28px;border-radius:5px;
+  color:var(--text-main);padding:2px 6px;font-size:11px;flex:none;white-space:nowrap}
+.test-controls input {width:58px;text-align:right}
+#quick-capital {width:100px}
+#quick-run {background:var(--accent);color:#10151d;font-weight:700;padding:0 16px}
+#quick-test output {display:block;padding:4px 12px;color:var(--text-muted)}
+#quick-test dl {display:flex;gap:15px;justify-content:space-between;overflow:auto;padding:4px 0}
+#quick-test dl div {flex:none}
+#quick-test dd {font-size:15px;color:var(--text-main);font-weight:650}
+#quick-test dt {font-size:11px}
+@media(max-width:1250px) {
+ #instrument {position:absolute;right:40px;inset-block:0;z-index:35;border:var(--hairline)}
+}
+@container(max-width:650px) {
+ #chart-shortcuts #date-ranges {max-width:27%}
+ #quick-test .test-controls {flex-wrap:wrap}
+ #quick-test .test-controls :is(button,select) {order:-1}
+ #quick-preset {max-width:52%}
+ #quick-test header {gap:5px;font-size:11px}
+ #charts-stack-wrapper .study-header {gap:1px;font-size:10px}
+}
+@media(max-width:767px) {
+ #instrument {right:0;width:min(270px,85vw)}
+ #quick-test {max-height:30dvh}
+ #quick-test .test-controls :is(input,button,select) {height:32px}
+}
+#planned-view {padding:20px;margin:auto}
+#planned-view h2 {font-size:18px;font-weight:650;margin-bottom:8px}
+.analytics-grid :is(th,td) {border:var(--hairline);padding:6px;text-align:right}
+.study-header button svg {width:14px;height:14px;margin:auto}
+#quick-test .test-controls input {appearance:textfield}
+#quick-test .test-controls input::-webkit-inner-spin-button {appearance:none}
+@media(min-width:768px) and (max-width:1250px) {
+ #terminal-workspace:has(#screener-drawer.hidden) #instrument {position:static}
+ #terminal-workspace:has(#screener-drawer:not(.hidden)) #instrument {max-width:unset}
+}
+.pane-resizer.hidden {display:none}
+#chart-shortcuts[hidden],#mobile-bottom-nav[hidden] {display:none}
+@media(min-width:768px) {#more-menu #toggle-mobile-bottom-nav {display:none}}
+#quick-test .test-controls {flex-wrap:wrap}
+#instrument header {position:sticky;top:0;background:var(--bg-panel)}
+#quick-test button:disabled {opacity:.5}

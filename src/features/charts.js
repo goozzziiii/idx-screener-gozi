@@ -280,6 +280,7 @@ function initCharts() {
 
   mainChart.timeScale().subscribeVisibleTimeRangeChange(range=>syncDates(0,range));
   mainChart.subscribeCrosshairMove((param) => {
+    syncStudyPointer(mainChart,param.time);
     updateStatus(param?.time);
     syncPointer(0,param?.time);
     if (!param?.time) return;
@@ -291,16 +292,6 @@ function initCharts() {
     if (m2 && document.getElementById('leg-val-ma2')) document.getElementById('leg-val-ma2').textContent = fmtIDXPrice(m2.value);
     const fl = param.seriesData.get(flowProxySeries);
     if (fl) document.getElementById('leg-flow').textContent = fl.value;
-    const rv = param.seriesData.get(rsiSeries);
-    const rm = param.seriesData.get(rsiMaSeries);
-    if (rv) {
-      const maTxt = (rm && indConfig.rsi.showMa) ? ` <span class="t-accent-text ml-1">SMA(${indConfig.rsi.maPeriod || 14}): ${rm.value}</span>` : '';
-      document.getElementById('pane-rsi-val').innerHTML = `${rv.value}${maTxt}`;
-    }
-    const sk = param.seriesData.get(stochKSeries), sd = param.seriesData.get(stochDSeries);
-    if (sk && sd) document.getElementById('pane-stoch-val').textContent = `K ${sk.value} / D ${sd.value}`;
-    const ml = param.seriesData.get(macdLineSeries), mh = param.seriesData.get(macdHistSeries);
-    if (ml && mh) document.getElementById('pane-macd-val').textContent = `Line ${ml.value} / Hist ${mh.value}`;
   });
 
   // Double-click pada chart membuka Chart Settings
@@ -311,6 +302,7 @@ function initCharts() {
   renderAppearancePresetDropdown();
   syncAppearanceInputs();
   syncAllIndicatorStates();
+  wireOscillators();
   initPaneResizers();
   initScreenerDrawerResizer();
   initPriceScaleSyncLoop();
@@ -377,11 +369,11 @@ function resizeAllCharts() {
     }
   });
   const rWrap = document.getElementById('pane-rsi-wrap');
-  if (rsiChart && isPaneVisible('rsi') && rWrap.clientHeight > 0) rsiChart.resize(rWrap.clientWidth, rWrap.clientHeight);
+  if (!rWrap.classList.contains("folded") && rsiChart && isPaneVisible('rsi') && rWrap.clientHeight > 0) rsiChart.resize(rWrap.clientWidth, rWrap.clientHeight);
   const stWrap = document.getElementById('pane-stoch-wrap');
-  if (stochChart && isPaneVisible('stoch') && stWrap.clientHeight > 0) stochChart.resize(stWrap.clientWidth, stWrap.clientHeight);
+  if (!stWrap.classList.contains("folded") && stochChart && isPaneVisible('stoch') && stWrap.clientHeight > 0) stochChart.resize(stWrap.clientWidth, stWrap.clientHeight);
   const mcWrap = document.getElementById('pane-macd-wrap');
-  if (macdChart && isPaneVisible('macd') && mcWrap.clientHeight > 0) macdChart.resize(mcWrap.clientWidth, mcWrap.clientHeight);
+  if (!mcWrap.classList.contains("folded") && macdChart && isPaneVisible('macd') && mcWrap.clientHeight > 0) macdChart.resize(mcWrap.clientWidth, mcWrap.clientHeight);
   renderAllOverlays();
 }
 

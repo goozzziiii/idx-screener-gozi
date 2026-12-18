@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="src/styles/pro.css">
 <script src="vendor/charts.js"></script>
 <link rel="stylesheet" href="src/styles/sprint.css">
+<link rel="stylesheet" href="src/styles/desk.css">
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
 
@@ -21,6 +22,7 @@
 <div id="terminal-workspace" class="h-full w-full flex flex-col overflow-hidden">
 
   <header id="terminal-top-header">
+    <button id="rail-switch" aria-controls="workspace-rail" title="Toggle navigation"></button>
     <div class="brand"><img src="src/app/icon.svg" width="24" height="24" alt="">GOZI</div>
     <button class="symbol-picker" title="Search symbol" onclick="openSymbolSearch('')">
           <svg class="w-3 h-3 t-accent-text" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -467,12 +469,16 @@
 
         </div>
       </div>
+      <section id="quick-test" aria-label="Quick Strategy Tester" hidden></section>
       <div id="chart-shortcuts">
+        <button id="tester-toggle" aria-controls="quick-test">Tester</button>
+        <button id="inspect-toggle" aria-controls="instrument" title="Instrument inspector">Info</button>
         <button id="manage-favorites" aria-label="Manage favorites" title="Manage favorites">★</button>
         <nav id="favorites" aria-label="Pinned tools and indicators"></nav>
         <nav id="date-ranges" aria-label="Date range"></nav>
       </div>
     </main>
+    <aside id="instrument" aria-label="Instrument inspector" hidden></aside>
 
     <!-- VERTICAL DRAG-RESIZER FOR SCREENER DRAWER -->
     <div id="screener-drawer-resizer" class="drawer-resizer hidden md:block" title="Tarik untuk mengubah lebar Screener"></div>
@@ -1023,6 +1029,9 @@
 <script src="src/app/layouts.js"></script>
 <script src="src/app/studio.js"></script>
 <script src="src/app/keys.js"></script>
+<script src="src/features/oscillators.js"></script>
+<script src="src/app/desk.js"></script>
+<script src="src/app/analytics.js"></script>
 <script src="src/app/main.js"></script>
 <script src="search-filter-ui.js"></script>
 </body>

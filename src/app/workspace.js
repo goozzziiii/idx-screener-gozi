@@ -87,6 +87,7 @@ function syncQuote() {
   const bars = data?.candles;
   if (!bars?.length) return;
   syncRanges(bars);
+  syncDesk(pane,bars);
   const last = bars.at(-1);
   const previous = bars.at(-2)?.close;
   const replay = !activePaneIdx && isReplayActive;

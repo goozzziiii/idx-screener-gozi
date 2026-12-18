@@ -1,4 +1,26 @@
-# Arsitektur GOZI Terminal 1.2.5
+# Arsitektur GOZI Terminal 1.2.6
+
+## 1.2.6 — Chart, inspector dan strategi
+
+- `src/features/oscillators.js` menghubungkan satu listener per chart indikator saat inisialisasi. Sumbu waktu memakai sinkronisasi rentang di `charts.js`. Indeks timestamp untuk data aktif dibangun saat diperlukan. Legenda mengambil nilai dari seri yang dirender dan menandai data kosong dengan tanda pisah. State lipat terpisah dari aktif, visibilitas dan tinggi panel.
+- `src/app/desk.js` mengikuti pane aktif melalui `syncQuote`. Inspector membedakan timeframe chart dan snapshot harian. Tester mereset hasil ketika input, data atau konteks berubah. Preferensi panel memakai namespace `gozi_v1_` yang ada. `src/styles/desk.css` menyembunyikan panel saat fullscreen dan memakai overlay inspector di layar sempit.
+- `backtestInputs` membaca parameter kedua UI. `evaluateStrategy` di `src/features/backtest.js` menjalankan kode dan perhitungan lama, lalu mengembalikan transaksi, marker, kurva dan ringkasan tanpa menulis DOM. Quick memakai salinan riwayat pane aktif hingga batas replay atau candle terakhir. Full mengambil berkas sejarah lengkap dan tetap memiliki chart, daftar transaksi dan ekspor. Skrip pengguna berjalan dalam konteks aplikasi. Hanya gunakan skrip yang dipercaya. Biaya nol mengikuti perilaku fallback engine lama.
+- Pengujian lokal menggunakan server statis di root repo. Jalankan `python tests/browser.py`, `python tests/sprint.py`, `python tests/desk.py` dan `python tests/lifecycle.py` dengan GOZI_TEST_URL mengarah ke server tersebut.
+
+### Housing analitik
+
+`src/app/analytics.js` mendefinisikan rute hash yang kompatibel dengan GitHub Pages. Membuka rute langsung menampilkan status rencana. Rail tidak menampilkan tombol fitur yang belum tersedia.
+
+| Rute | Tujuan | Komponen |
+|---|---|---|
+| `#/market/correlations` | Market Correlations | heatmap |
+| `#/market/network` | Market Network | network |
+| `#/dividends` | Dividends | table |
+| `#/workbench` | Workbench | workspace |
+| `#/trading-journal` | Trading Journal | table |
+| `#/portfolio` | Portfolio | table |
+
+`analyticsHost(root, renderers)` menyediakan `show(route, model, onSelect)` dan `clear()`. Setiap renderer mengembalikan fungsi cleanup. `GridModel` menerima kolom, baris, teks sel dan warna semantik siap tampil. `GraphModel` menerima node dengan koordinat SVG 1000 × 600 dan link ber-ID. Penyedia bertanggung jawab atas tata letak, unit, cakupan dan validasi. Tidak ada kalkulasi statistik di renderer. Registrasi komponen workbench dan penyedia data ditunda.
 
 ## 1.2.5 — Graphite Pro
 

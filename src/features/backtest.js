@@ -143,29 +143,43 @@ async function runBacktestEngine() {
   errBox.classList.add('hidden');
   const ticker = (document.getElementById('bt-ticker').value || 'BBCA').trim().toUpperCase();
   const tf = document.getElementById('bt-tf').value || '1d';
-  const initCapital = Math.max(1000000, parseFloat(document.getElementById('bt-capital').value) || 100000000);
-  const riskPct = Math.max(0.1, parseFloat(document.getElementById('bt-risk-pct').value) || 1.0) / 100;
-  const feeBuy = Math.max(0, parseFloat(document.getElementById('bt-fee-buy').value) || 0.15) / 100;
-  const feeSell = Math.max(0, parseFloat(document.getElementById('bt-fee-sell').value) || 0.25) / 100;
   const code = document.getElementById('bt-script-code').value;
 
-  let strategyFn = null;
-  try {
-    strategyFn = new Function('ctx', `${code}\nif (typeof onBar === 'function') return onBar(ctx); return null;`);
-  } catch (e) {
-    errBox.textContent = 'Syntax Error: ' + e.message;
-    errBox.classList.remove('hidden');
-    return;
-  }
-
+  const options=backtestInputs('bt-');
   const json = await fetchJsonWithFallback(`data/charts/${ticker}.json`);
   if (!json?.[tf]?.candles?.length) {
     showToast(`Data historis ${ticker} (${tf.toUpperCase()}) tidak ditemukan.`);
     return;
   }
 
-  const candles = json[tf].candles;
-  const volumes = json[tf].volume || [];
+  try {
+    const result=evaluateStrategy(json[tf],code,options);
+    lastBacktestTrades=result.trades;
+    renderBacktestResults(result);
+  } catch(error) {
+    errBox.textContent=error.message;
+    errBox.classList.remove('hidden');
+  }
+}
+
+function backtestInputs(prefix) {
+  const initCapital = Math.max(1000000, parseFloat(document.getElementById(prefix+'capital').value) || 100000000);
+  const riskPct = Math.max(0.1, parseFloat(document.getElementById(prefix+'risk-pct').value) || 1.0) / 100;
+  const feeBuy = Math.max(0, parseFloat(document.getElementById(prefix+'fee-buy').value) || 0.15) / 100;
+  const feeSell = Math.max(0, parseFloat(document.getElementById(prefix+'fee-sell').value) || 0.25) / 100;
+  return {initCapital,riskPct,feeBuy,feeSell};
+}
+
+function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
+  let strategyFn = null;
+  try {
+    strategyFn = new Function('ctx', `${code}\nif (typeof onBar === 'function') return onBar(ctx); return null;`);
+  } catch (e) {
+    throw new Error('Syntax Error: ' + e.message);
+  }
+
+  const candles = data.candles;
+  const volumes = data.volume || [];
   const volMap = new Map(volumes.map(v => [v.time, v.value]));
 
   const toMapVal = (arr) => {
@@ -268,9 +282,7 @@ async function runBacktestEngine() {
           highest, lowest, snapTick: snapToIDXTick, tickSize: getIDXTickSize
         });
       } catch (runtimeErr) {
-        errBox.textContent = `Runtime Error (bar ${i}): ${runtimeErr.message}`;
-        errBox.classList.remove('hidden');
-        return;
+        throw new Error(`Runtime Error (bar ${i}): ${runtimeErr.message}`);
       }
 
       if (sig && sig.action === 'BUY' && sig.entry > sig.sl && sig.tp > sig.entry) {
@@ -301,18 +313,7 @@ async function runBacktestEngine() {
     equityCurve.push({ time: bar.time, value: Math.round(equity) });
   }
 
-  lastBacktestTrades = trades;
-  renderBacktestResults(candles, markers, equityCurve, trades, initCapital, equity, maxDD);
-}
-
-function renderBacktestResults(candles, markers, equityCurve, trades, initCapital, finalEquity, maxDD) {
-  initBacktestCharts();
-  btCandleSeries.setData(candles);
-  btCandleSeries.setMarkers(markers);
-  btEquitySeries.setData(equityCurve);
-  btPriceChart.timeScale().fitContent();
-  btEquityChart.timeScale().fitContent();
-
+  const finalEquity=equity;
   const wins = trades.filter(t => t.netPnL > 0);
   const losses = trades.filter(t => t.netPnL <= 0);
   const winRate = trades.length ? ((wins.length / trades.length) * 100).toFixed(1) : '0.0';
@@ -321,6 +322,17 @@ function renderBacktestResults(candles, markers, equityCurve, trades, initCapita
   const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? 'INF' : '0.00');
   const netR = trades.reduce((s, t) => s + t.rMult, 0);
   const netRp = finalEquity - initCapital;
+
+  return {candles, markers, equityCurve, trades, maxDD, winRate, pf, netR, netRp};
+}
+
+function renderBacktestResults({candles,markers,equityCurve,trades,maxDD,winRate,pf,netR,netRp}) {
+  initBacktestCharts();
+  btCandleSeries.setData(candles);
+  btCandleSeries.setMarkers(markers);
+  btEquitySeries.setData(equityCurve);
+  btPriceChart.timeScale().fitContent();
+  btEquityChart.timeScale().fitContent();
 
   document.getElementById('bt-kpi-trades').textContent = trades.length;
   document.getElementById('bt-kpi-winrate').textContent = `${winRate}%`;

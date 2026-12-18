@@ -12,6 +12,7 @@ async function bootstrapTerminal() {
   restoreWidth();
   restoreComparison();
   initCharts();
+  setRail(preferences.read('railOpen')!==false);
   if (preferences.read('tools')===false) toggleTools(false);
   for (const button of document.querySelectorAll('button[title]')) {
     if (!button.textContent.trim()) button.setAttribute('aria-label',button.title);

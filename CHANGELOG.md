@@ -1,5 +1,13 @@
 # GOZI Terminal
 
+## 1.2.6 — Graphite chart workspace
+
+- **Info** menampilkan identitas, OHLC candle terakhir pada pane aktif dan snapshot harian bertanggal. Saat replay, snapshot harian disembunyikan pada inspector.
+- **Tester** menjalankan preset atau skrip tersimpan pada riwayat chart yang dimuat. **Full** membuka workspace Backtest dengan parameter yang sama dan riwayat lengkap. Saat replay, jalur Full dari Tester dinonaktifkan.
+- RSI, Stoch RSI dan MACD memiliki kontrol lipat terpisah, pengaturan kontekstual dan legenda berbasis waktu crosshair. Gunakan drag atau panah atas/bawah pada pemisah.
+- Tombol di kiri logo melipat rail desktop. Menu ⋯ memulihkan bilah shortcut dan navigasi ponsel. Fullscreen menyembunyikan panel tanpa mengubah preferensi.
+- Enam rute disiapkan untuk modul mendatang. Tidak ada data contoh atau strategi baru.
+
 ## 1.2.5 — Graphite Pro
 
 Dialog workspace, template drawing dan indikator menampilkan Done untuk perubahan yang langsung berlaku.

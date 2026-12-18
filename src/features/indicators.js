@@ -397,6 +397,7 @@ function syncAllIndicatorStates() {
   document.getElementById('pane-stoch-params').textContent = `${indConfig.stoch.rsiLen},${indConfig.stoch.stochLen},${indConfig.stoch.smoothK},${indConfig.stoch.smoothD}`;
   document.getElementById('pane-stoch-wrap').classList.toggle('hidden', !isPaneVisible('stoch'));
   document.getElementById('pane-macd-wrap').classList.toggle('hidden', !isPaneVisible('macd'));
+  refreshStudyHeaders();
 }
 
 // INDICATOR SETTINGS MODAL
