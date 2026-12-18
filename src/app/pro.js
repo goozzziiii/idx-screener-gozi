@@ -34,6 +34,7 @@ for(const [key,path] of Object.entries({xabcd:'M2 17L6 4l6 13 5-10 5 13M2 17h10l
   proPaths[key]=path;
   const button=iconAction(document.getElementById('left-drawing-bar'),key,drawingTypes[key],()=>setDrawTool(key));
   button.id='tool-'+key;
+  if(manualPatterns[key]) button.append(drawingTypes[key]);
   button.className='tool-btn';
 }
 

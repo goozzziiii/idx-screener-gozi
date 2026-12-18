@@ -131,6 +131,7 @@ function stockGrid(items,badges) {
       } else {
         const n=item[key],change=key==='change_pct';
         cell.textContent=(change && n>0?'+':'')+financialNumber(n)+(n==null?'':change?'%':key==='vol_ratio'?'×':'');
+        cell.title=cell.textContent;
         if(change && n) cell.style.color=n>0?'var(--bull)':'var(--bear)';
       }
     }
@@ -154,3 +155,26 @@ for(const id of ['all-quick-search','flt-ticker','flt-min-price','flt-min-tx']) 
     filterTimer=setTimeout(renderStockList,110);
   };
 }
+
+// Preserve applied limits when the compact filter tray closes.
+const advancedToggle=document.getElementById('advanced-toggle');
+const limits=document.getElementById('scan-advanced');
+function toggleLimits(open){
+  limits.hidden=!open;
+  advancedToggle.setAttribute('aria-expanded',open);
+  if(open) limits.querySelector('input').focus();
+  else advancedToggle.focus();
+}
+advancedToggle.onclick=()=>toggleLimits(limits.hidden);
+limits.onkeydown=e=>{if(e.key==='Escape') toggleLimits(false);};
+limits.oninput=()=>{
+  const count=[...limits.querySelectorAll('input')].filter(input=>input.valueAsNumber>0).length;
+  advancedToggle.textContent=count?'Filters · '+count:'Filters';
+  advancedToggle.classList.toggle('applied',!!count);
+};
+document.getElementById('clear-limits').onclick=()=>{
+  limits.querySelectorAll('input').forEach(input=>input.value='');
+  limits.oninput();
+  tablePage=0;
+  renderStockList();
+};

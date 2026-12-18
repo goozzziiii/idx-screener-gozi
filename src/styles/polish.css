@@ -1,0 +1,35 @@
+/* Shared by the chart drawer and the full screener. */
+#screener-drawer #panel-screener-filters{padding:6px 8px;gap:5px;scrollbar-width:thin}
+#scan-groups,#scan-search,#scan-advanced:not([hidden]),#section-sub-pills{
+  display:flex;align-items:center;gap:3px;border:0;padding:0;background:none;flex-wrap:wrap
+}
+#scan-groups button,#section-sub-pills button,#advanced-toggle,#clear-limits,#confluence-filter-bar button{
+  padding:4px 7px;border:0;border-radius:5px;font-size:11px;font-weight:550;line-height:16px;color:var(--text-muted);white-space:nowrap
+}
+#scan-groups button{flex:1;max-width:98px;padding-inline:4px}
+#scan-groups,#section-sub-pills{flex-shrink:0}
+#scan-groups button:hover,#panel-screener-filters button:hover{background:var(--bg-hover);color:var(--text-main)}
+#panel-screener-filters :is([aria-pressed=true],.applied,.t-accent-bg,[aria-expanded=true]){
+  background:var(--accent-soft)!important;color:var(--accent)!important
+}
+#section-sub-pills [data-bear=true]{color:var(--bear)}
+#scan-search,#scan-advanced:not([hidden]){gap:6px;flex-wrap:nowrap}
+#scan-search :is(input,select),#scan-advanced label{flex:1;min-width:0;max-width:220px}
+#scan-advanced label{font-size:10px;color:var(--text-muted)}
+#scan-advanced input{width:100%;display:block}
+#scan-search button,#clear-limits{background:var(--bg-sub)}
+#screener-drawer #stock-list .stock-row{min-height:30px;font-variant-numeric:tabular-nums;border-bottom-color:color-mix(in srgb,var(--border-main) 38%,transparent)}
+#screener-drawer #stock-list .stock-row>div{padding:3px 5px;font-weight:500}
+#screener-drawer #stock-list .stock-row .stock-signals{display:block;align-self:center;white-space:nowrap;text-overflow:ellipsis}
+#screener-drawer #stock-list .stock-signals span{font-size:10px;font-weight:550;line-height:17px;border:none;padding:2px 4px;border-radius:4px}
+#screener-drawer #table-header-row button:disabled,#table-header-row>div:has(button:not(:disabled)):first-child button{text-align:left}
+#screener-drawer #stock-list{scrollbar-width:thin}
+#screener-drawer #table-header-row{scrollbar-width:thin}
+body[data-density=Comfortable] #screener-drawer #stock-list .stock-row{min-height:42px}
+#left-drawing-bar .tool-section>button[aria-expanded]{height:20px;font-weight:600}
+#left-drawing-bar :is(#tool-xabcd,#tool-abcd){padding:4px 1px;font-size:9px;font-weight:600;line-height:12px}
+#left-drawing-bar :is(#tool-xabcd,#tool-abcd) svg{margin:auto}
+@media(max-width:767px){
+  #screener-drawer #stock-list .stock-row{min-height:36px}
+  #scan-groups button,#section-sub-pills button{min-height:30px}
+}

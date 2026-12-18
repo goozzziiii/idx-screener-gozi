@@ -286,10 +286,11 @@ function getConfluenceScore(s) {
 }
 
 function selectSection(sec) {
+  tablePage=0;
   activeSection = sec; activeSubFilter = 'ALL';
   document.querySelectorAll('.sec-btn').forEach(b => {
     const isSel = b.id === `sec-btn-${sec}`;
-    b.className = isSel ? 'sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-accent-bg text-left truncate' : 'sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate';
+    b.setAttribute('aria-pressed',isSel);
   });
   document.getElementById('flt-sort').value = SECTION_CONFIG[sec]?.defaultSort || 'TX_DESC';
   document.getElementById('vol-proxy-note').classList.toggle('hidden', sec !== 'vol');
@@ -322,10 +323,7 @@ function renderSubPills() {
   wrap.innerHTML = pills.map(p => {
     const isAct = activeSubFilter === p.id;
     const isBear = p.id.includes('BEAR');
-    let cls = 'px-2 py-0.5 text-[10px] rounded-xs font-semibold ';
-    if (isAct) cls += isBear ? 'bg-red-600 text-white font-bold' : 't-accent-bg font-bold';
-    else cls += isBear ? 'bg-red-950/40 text-red-400 border border-red-900/50' : 't-bg-sub t-text-muted hover:text-white';
-    return `<button onclick="activeSubFilter='${p.id}'; renderSubPills(); renderStockList();" class="${cls}">${p.label}</button>`;
+    return `<button aria-pressed="${isAct}" data-bear="${isBear}" onclick="activeSubFilter='${p.id}'; tablePage=0; renderSubPills(); renderStockList();">${p.label}</button>`;
   }).join('');
 }
 
@@ -474,7 +472,7 @@ function renderStockList() {
       badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-purple-500/20 text-purple-300 font-bold text-[9px]">RVOL ${s.vol_ratio}x · Tx ${s.tx_value_m}M</span>`);
       if (s.dip_absorption) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">ABSORP</span>`);
     } else if (activeSection === 'trend') {
-      if (s.pattern_name) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-cyan-500/20 text-cyan-300 font-bold text-[9px]">[PAT] ${s.pattern_name}</span>`);
+      if (s.pattern_name) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-cyan-500/20 text-cyan-300 font-bold text-[9px]">${s.pattern_name}</span>`);
       if (s.perfect_ma) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">MA20>50>200</span>`);
       if (s.golden_cross) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-amber-500/20 text-amber-300 text-[9px]">GOLDEN X</span>`);
       if (s.pb_ma20) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-blue-500/20 text-blue-300 text-[9px]">PB MA20</span>`);

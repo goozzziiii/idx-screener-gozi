@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="src/styles/sprint.css">
 <link rel="stylesheet" href="src/styles/desk.css">
 <link rel="stylesheet" href="src/styles/shell.css">
+<link rel="stylesheet" href="src/styles/polish.css">
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
 
@@ -266,7 +267,7 @@
           <button onclick="setDrawTool('trendline')" id="tool-trendline" class="tool-btn p-1.5 rounded-xs" title="Trendline">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/></svg>
           </button>
-          <button onclick="setDrawTool('extline')" id="tool-extline" class="tool-btn p-1.5 rounded-xs" title="Extended Ray Line">
+          <button onclick="setDrawTool('extline')" id="tool-extline" class="tool-btn p-1.5 rounded-xs" title="Ray">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="3" y1="21" x2="21" y2="3"/><circle cx="6" cy="18" r="2"/><circle cx="13" cy="11" r="2"/></svg>
           </button>
           <button onclick="setDrawTool('hline')" id="tool-hline" class="tool-btn p-1.5 rounded-xs" title="Horizontal Level (Auto Tick BEI)">
@@ -523,16 +524,15 @@
       </div>
 
       <div id="panel-screener-filters" class="hidden border-b t-border shrink-0 flex flex-col">
-        <div class="p-2 grid grid-cols-4 gap-1 border-b t-border">
-          <button onclick="selectSection('confluence')" id="sec-btn-confluence" class="sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-bg-sub t-accent-text text-left truncate border border-[#fb8b1e]/40">[CONF]</button>
-          <button onclick="selectSection('crt')" id="sec-btn-crt" class="sec-btn px-2 py-1.5 text-[10px] font-bold rounded-xs t-accent-bg text-left truncate">1. CRT</button>
-          <button onclick="selectSection('div')" id="sec-btn-div" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">2. DIV</button>
-          <button onclick="selectSection('smc')" id="sec-btn-smc" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">3. SMC/ICT</button>
-          <button onclick="selectSection('vol')" id="sec-btn-vol" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">4. VOL</button>
-          <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate">5. PAT/MA</button>
-          <button onclick="selectSection('hedge')" id="sec-btn-hedge" class="sec-btn px-2 py-1.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted text-left truncate col-span-2">6. LOW BETA</button>
+        <div id="scan-groups" role="group" aria-label="Signal families">
+          <button onclick="selectSection('confluence')" id="sec-btn-confluence" class="sec-btn" aria-pressed="false" title="Confluence">Conf</button>
+          <button onclick="selectSection('crt')" id="sec-btn-crt" class="sec-btn" aria-pressed="true" title="CRT">CRT</button>
+          <button onclick="selectSection('div')" id="sec-btn-div" class="sec-btn" aria-pressed="false" title="Divergence">Div</button>
+          <button onclick="selectSection('smc')" id="sec-btn-smc" class="sec-btn" aria-pressed="false" title="SMC / ICT">SMC</button>
+          <button onclick="selectSection('vol')" id="sec-btn-vol" class="sec-btn" aria-pressed="false" title="Volume">Vol</button>
+          <button onclick="selectSection('trend')" id="sec-btn-trend" class="sec-btn" aria-pressed="false" title="Patterns & MA">Pat/MA</button>
+          <button onclick="selectSection('hedge')" id="sec-btn-hedge" class="sec-btn" aria-pressed="false" title="Low beta">Low β</button>
         </div>
-
         <!-- Confluence Filter Bar (Visible when CONFLUENCE active) -->
         <div id="confluence-filter-bar" class="hidden px-2 py-1.5 border-b t-border bg-black/25 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
           <div class="flex items-center space-x-1">
@@ -556,11 +556,9 @@
         <div id="vol-proxy-note" class="hidden px-2.5 py-1 border-b t-border text-[9.5px]" style="background:rgba(56,189,248,0.08);color:var(--cyan)">
           <b>Volume Flow Proxy:</b> Akumulasi/distribusi dari posisi close bar, RVOL &amp; OBV.
         </div>
-        <div class="p-1.5 grid grid-cols-4 gap-1.5">
+        <div id="scan-search">
           <input type="text" id="flt-ticker" oninput="renderStockList()" placeholder="Ticker" class="rounded-xs px-2 py-1 text-[10px] uppercase">
-          <input type="number" id="flt-min-price" oninput="renderStockList()" placeholder="Min Harga" class="rounded-xs px-2 py-1 text-[10px]">
-          <input type="number" id="flt-min-tx" oninput="renderStockList()" placeholder="Min Tx (M)" class="rounded-xs px-2 py-1 text-[10px]">
-          <select id="flt-sort" onchange="renderStockList()" class="rounded-xs px-1.5 py-1 text-[10px]">
+          <select id="flt-sort" aria-label="Sort results" onchange="renderStockList()" class="rounded-xs px-1.5 py-1 text-[10px]">
             <option value="DEFAULT">Urutan Default</option>
             <option value="CONF_DESC">Confluence Score</option>
             <option value="TX_DESC">Tx Tertinggi</option>
@@ -568,6 +566,12 @@
             <option value="FLOW_DESC">Flow Score</option>
             <option value="BETA_ASC">Beta Terendah</option>
           </select>
+          <button id="advanced-toggle" aria-controls="scan-advanced" aria-expanded="false">Filters</button>
+        </div>
+        <div id="scan-advanced" hidden>
+          <label>Min price <input type="number" id="flt-min-price" oninput="renderStockList()" placeholder="Min Harga" class="rounded-xs px-2 py-1 text-[10px]"></label>
+          <label>Min Tx (M) <input type="number" id="flt-min-tx" oninput="renderStockList()" placeholder="Min Tx (M)" class="rounded-xs px-2 py-1 text-[10px]"></label>
+          <button id="clear-limits">Clear</button>
         </div>
       </div>
 

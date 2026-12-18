@@ -2,8 +2,8 @@
 const drawingChoices = Object.entries({...drawingTypes,measure:'Measure'});
 const indicatorChoices = INDICATOR_CATALOG_META.map(({key,title})=>[key,title]);
 const indicatorLabels = {
-  instVwap:'VWAP',autoHarmonic:'Harmonic',divLines:'Divergence',
-  autoPattern:'Patterns',autoFibo:'Auto Fib'
+  instVwap:'VWAP',autoHarmonic:'Auto Harmonic',divLines:'Divergence',
+  autoPattern:'Auto Patterns',autoFibo:'Auto Fib'
 };
 const savedTools = preferences.read('favoriteTools');
 let favoriteTools = Array.isArray(savedTools) ? savedTools : ['trendline','hline','fib'];

@@ -58,9 +58,9 @@ function arrangeTools() {
   const end=document.createComment('tool groups');
   document.getElementById('tool-trendline').before(end);
   for(const [label,keys] of Object.entries({
-    Lines:['trendline','extline','hline','vline'],Fibonacci:['fib'],
+    'Lines & Channels':['trendline','extline','hline','vline'],Fibonacci:['fib'],
     'Patterns & Harmonics':['xabcd','abcd'],Geometry:['rect'],
-    Measurement:['measure','rr'],Annotations:['text']
+    'Measurement & Positions':['measure','rr'],'Text & Annotations':['text']
   })) {
     const group=document.createElement('div');
     group.className='tool-section';
@@ -73,11 +73,11 @@ function arrangeTools() {
       preferences.write('toolGroups',[...folded]);
       sync();
     });
-    toggle.title=toggle.ariaLabel=label;
+    toggle.title=toggle.ariaLabel=label==='Patterns & Harmonics'?'Manual '+label:label;
     for(const key of keys) group.append(document.getElementById('tool-'+key));
     function sync(){
       toggle.setAttribute('aria-expanded',!folded.has(label));
-      const short={Lines:'Line',Fibonacci:'Fib','Patterns & Harmonics':'Harm',Geometry:'Geo',Measurement:'Meas',Annotations:'Text'};
+      const short={'Lines & Channels':'Line',Fibonacci:'Fib','Patterns & Harmonics':'Harm',Geometry:'Geo','Measurement & Positions':'Meas','Text & Annotations':'Text'};
       toggle.textContent=short[label]+(folded.has(label)?' ›':' ⌄');
     }
     sync();
