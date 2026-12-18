@@ -1,5 +1,21 @@
 # GOZI Terminal · Status rilis 1.2.5
 
+## Checkpoint akhir Graphite Pro
+
+[Aplikasi](https://goozzziiii.github.io/idx-screener-gozi/) · [Riwayat sprint](https://github.com/goozzziiii/idx-screener-gozi/compare/bdecc5a1...f84829c0) · [Screenshot](https://github.com/goozzziiii/idx-screener-gozi/tree/main/docs/screenshots/v1.2.5)
+
+API GitHub mengonfirmasi keberhasilan workflow Terminal dan deployment Pages untuk setiap SHA di bawah. Permintaan langsung dari cloud ke domain Pages mendapat HTTP 403. Uji interaksi dan screenshot berasal dari server statis lokal. Commit dokumentasi setelah commit aplikasi tidak memicu deployment.
+
+| Versi | Aplikasi | Actions dan Pages |
+|---|---|---|
+| 1.2.2 | [`55578fe1`](https://github.com/goozzziiii/idx-screener-gozi/commit/55578fe1) | [Run 50265689516](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50265689516) |
+| 1.2.3 | [`b3c10a58`](https://github.com/goozzziiii/idx-screener-gozi/commit/b3c10a58) | [Run 50265991166](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50265991166) |
+| 1.2.4 | [`390cfaa2`](https://github.com/goozzziiii/idx-screener-gozi/commit/390cfaa2) | [Run 50266527173](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50266527173) |
+| 1.2.5 | [`586ade01`](https://github.com/goozzziiii/idx-screener-gozi/commit/586ade01) | [Run 50267322566](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50267322566) |
+| 1.2.5 · dialog | [`f84829c0`](https://github.com/goozzziiii/idx-screener-gozi/commit/f84829c0) | [Run 50267706005](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50267706005) |
+
+**Batas sprint** · Data dan workflow terjadwal tidak berubah dari bdecc5a1. Simulasi sentuh Chromium pada 390 × 844 mencakup duplikasi tab, rename workspace, create/duplicate/delete watchlist serta penyimpanan konfigurasi MA. Screenshot [workspace](docs/screenshots/v1.2.5/layouts-390.png), [watchlist](docs/screenshots/v1.2.5/watch-390.png) dan [light theme](docs/screenshots/v1.2.5/light-1440.png) tersedia untuk peninjauan. Fase selanjutnya menunggu keputusan pengguna.
+
 ## 1.2.5 — Graphite Pro
 
 Menu ⋯ → Density memilih Compact atau Comfortable. Header menampilkan workspace aktif. Resizer kolom mendukung tombol panah. Tab memulihkan rentang bersama panel indikator. Pengaturan sinkronisasi dan simbol pembanding dipulihkan saat reload.
