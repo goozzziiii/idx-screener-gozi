@@ -103,7 +103,7 @@ function renderSymbolSearchList() {
     <div onclick="closeSymbolSearch(); loadHTFChart('${s.ticker}', '${paneStates[activePaneIdx].tf}', ${activePaneIdx})"
       class="px-4 py-2 flex items-center justify-between gap-2 cursor-pointer t-row ${isSel ? 't-row-active' : ''}">
       <div class="flex items-center space-x-2.5 min-w-0">
-        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isPin ? '[PIN]' : '[ ]'}</button>
+        <button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-xs font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted hover:text-white'}">${isPin ? '★' : '☆'}</button>
         <span class="font-bold text-xs t-text-main w-14 shrink-0">${s.ticker}</span>
         ${isSyr ? '<span class="px-1 py-0.2 rounded-xs bg-[#4af6c3]/15 text-[#4af6c3] text-[9px] font-bold">SYR</span>' : ''}
         <div class="flex flex-wrap gap-1 truncate">
@@ -169,7 +169,9 @@ function toggleScreenerDrawer() {
     resizer?.classList.add('hidden');
     if (window.innerWidth < 768) mobileSwitchView('chart', true);
   }
-  setTimeout(resizeAllCharts, 40);
+  if (innerWidth>=768) preferences.write('sidebar',!drawer.classList.contains('hidden'));
+  syncSidebar();
+  resizeWorkspace();
 }
 
 function mobileSwitchView(view, skipToggle = false) {
@@ -218,7 +220,8 @@ function toggleScreenerFullscreen() {
     lbl.textContent = 'Full';
   }
   renderStockList();
-  setTimeout(resizeAllCharts, 40);
+  syncSidebar();
+  resizeWorkspace();
 }
 
 function selectTimeframe(tf) {
@@ -227,6 +230,7 @@ function selectTimeframe(tf) {
 
 function switchScreenerTab(tab) {
   activeScreenerTab = tab;
+  preferences.write('sidebarTab',tab);
   document.getElementById('tab-all').className = tab === 'all' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
   document.getElementById('tab-screener').className = tab === 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
   document.getElementById('panel-all-search').classList.toggle('hidden', tab !== 'all');
@@ -397,11 +401,15 @@ function renderStockList() {
   const visibleAllArr = syariahOnly ? allArr.filter(s => isSyariahTicker(s)) : allArr;
   document.getElementById('count-all').textContent = visibleAllArr.length;
 
-  const isWide = isScreenerFullscreen || window.innerWidth >= 1100;
+  if (activeScreenerTab==='all') {
+    document.getElementById('count-filtered').textContent = '';
+  }
+  const isWide = document.getElementById('screener-drawer').clientWidth>=455;
+  hdr.parentElement.dataset.columns = activeScreenerTab==='all' ? (isWide?'wide':'compact') : 'filters';
 
   if (activeScreenerTab === 'all') {
     hdr.innerHTML = isWide
-      ? `<div class="col-span-2">EMITEN</div><div class="col-span-2 text-right">HARGA</div><div class="col-span-1 text-right">%CHG</div><div class="col-span-2 text-right">TX VALUE</div><div class="col-span-1 text-right">RVOL</div><div class="col-span-4 pl-2">STATUS CRT / SMC / PATTERN</div>`
+      ? `<div class="col-span-2">EMITEN</div><div class="col-span-2 text-right">HARGA</div><div class="col-span-1 text-right">%CHG</div><div class="col-span-2 text-right">TX (M)</div><div class="col-span-1 text-right">RVOL</div><div class="col-span-4 pl-2">SIGNALS</div>`
       : `<div class="col-span-3">EMITEN</div><div class="col-span-3 text-right">HARGA</div><div class="col-span-2 text-right">%CHG</div><div class="col-span-4 text-right">TX / RVOL</div>`;
 
     const q = (document.getElementById('all-quick-search').value || '').trim().toUpperCase();
@@ -423,7 +431,7 @@ function renderStockList() {
       const tags = [s.crt, s.pattern_name, s.ifvg || s.fvg, s.sweep, s.cisd].filter(Boolean);
       if (isWide) {
         return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-          <div class="col-span-2 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
+          <div class="col-span-2 flex items-center space-x-1"><button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
           <div class="col-span-2 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
           <div class="col-span-1 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
           <div class="col-span-2 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M</div>
@@ -432,7 +440,7 @@ function renderStockList() {
         </div>`;
       }
       return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-1.5 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
-        <div class="col-span-3 flex items-center space-x-1"><button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
+        <div class="col-span-3 flex items-center space-x-1"><button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button><span class="font-bold t-text-main">${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
         <div class="col-span-3 text-right font-semibold tabular-nums">${fmtIDXPrice(s.close)}</div>
         <div class="col-span-2 text-right font-bold tabular-nums" style="color:${chgCol}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
         <div class="col-span-4 text-right text-[10px] t-text-muted tabular-nums">${s.tx_value_m}M · <b class="${s.vol_ratio >= 2 ? 't-accent-text' : ''}">${s.vol_ratio}x</b></div>
@@ -507,7 +515,7 @@ function renderStockList() {
 
     return `<div onclick="loadHTFChart('${s.ticker}', '${screenerTF}', ${activePaneIdx})" class="grid grid-cols-12 px-3 py-2 items-center cursor-pointer t-row ${isAct ? 't-row-active' : ''}">
       <div class="col-span-3 flex items-center space-x-1">
-        <button onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '[PIN]' : '[ ]'}</button>
+        <button title="Pin / unpin" onclick="togglePinTicker(event, '${s.ticker}')" class="text-[10px] font-bold ${isPin ? 'text-[#4af6c3]' : 't-text-muted'}">${isPin ? '★' : '☆'}</button>
         <div>
           <div class="font-bold t-text-main flex items-center space-x-1"><span>${s.ticker}</span>${isSyr ? '<span class="text-[9px] text-[#4af6c3]">SYR</span>' : ''}</div>
           <div class="text-[9px] t-text-muted">Tx ${s.tx_value_m}M</div>

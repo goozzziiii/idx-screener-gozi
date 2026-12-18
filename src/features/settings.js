@@ -1,11 +1,11 @@
 function chartDefaults() {
   return {
     body:true, wick:true, previous:false, precision:'0', zone:'Asia/Jakarta',
-    symbol:true, timeframe:true, ohlc:true, change:true, percent:true, volume:true, legend:true,
+    symbol:false, timeframe:false, ohlc:true, change:true, percent:true, volume:true, legend:true,
     mode:'0', auto:true, line:true, labels:true, prior:false, extremes:false, top:20, bottom:10,
     cross:'0', crossColor:'#fb8b1e', crossStyle:'2', crossWidth:'1',
-    background:isDark?'#000000':'#f5f7fa', ink:isDark?'#9aa5b4':'#475569',
-    horizontal:true, vertical:true, grid:15, size:11, watermark:true
+    background:isDark?'#0d1117':'#f5f7fa', ink:isDark?'#a4afbd':'#475569',
+    horizontal:true, vertical:true, grid:9, size:12, watermark:true
   };
 }
 const settingsKey = () => isDark ? 'chartDark' : 'chartLight';
@@ -31,7 +31,9 @@ function updateStatus(time) {
   const diff = bar.close - prev;
   const volume = currentChartData.volume?.find(row=>row.time===bar.time)?.value;
   document.getElementById('status-info').textContent = [
-    s.symbol && currentTicker, s.timeframe && activeChartTF.toUpperCase(),
+    time && bar.time,
+    s.symbol && currentTicker,
+    s.timeframe && activeChartTF.toUpperCase(),
     s.change && prev && 'Δ '+chartPrice(diff),
     s.percent && prev && (100*diff/prev).toFixed(2)+'%',
     s.volume && volume != null && 'Vol '+volume.toLocaleString('id-ID')
@@ -40,7 +42,7 @@ function updateStatus(time) {
   // Daily bars are exchange dates. Only convert the actual snapshot timestamp.
   const stamp = screenerData?.last_updated?.replace(' ','T').replace(' WIB','+07:00');
   if (!time && stamp && Number.isFinite(Date.parse(stamp))) {
-    document.getElementById('last-updated').textContent = 'Update: '+new Date(stamp).toLocaleString('id-ID',
+    document.getElementById('last-updated').textContent = new Date(stamp).toLocaleString('id-ID',
       {timeZone:s.zone, timeZoneName:'short'});
   }
 }
@@ -84,6 +86,7 @@ function stylePane(index, paint = appearance) {
   extraLines.set(series,lines);
   document.getElementById('wm-ticker-'+index).parentElement.style.visibility = s.watermark?'':'hidden';
   if (!index) updateStatus();
+  syncQuote();
 }
 function refreshStyle(paint) {
   for (const i of [0,1,2]) stylePane(i,paint);
@@ -138,7 +141,7 @@ function openChartSettingsModal() {
   },()=>{chartStyle=before;refreshStyle();
     if (beforeRange) mainChart.timeScale().setVisibleLogicalRange(beforeRange);});
   action(ui.tools,'Reset defaults',()=>{
-    draft = {...chartDefaults(),...DEFAULT_APPEARANCE_PRESETS['Bloomberg Mint/Red']};
+    draft = {...chartDefaults(),...DEFAULT_APPEARANCE_PRESETS['GOZI Graphite']};
     ui.render();
     preview();
   });

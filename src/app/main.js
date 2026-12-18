@@ -32,6 +32,7 @@ async function bootstrapTerminal() {
     document.getElementById('top-scr-count').textContent = allD.filter(s => s.crt).length;
     renderStockList();
   }
+  initializeWorkspace();
   await loadHTFChart('BBCA', '1d', 0);
   const layout = preferences.read('layout');
   if (desktop.matches && ['2v','2h','3v','3h','3l'].includes(layout)) setChartLayout(layout);

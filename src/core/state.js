@@ -127,6 +127,10 @@ const INDICATOR_CATALOG_META = [
 // CANDLESTICK APPEARANCE & MULTI-THEME PRESETS (#HEX + SAVE / SAVE AS)
 // ==========================================
 const DEFAULT_APPEARANCE_PRESETS = {
+  'GOZI Graphite': {
+    bodyUp:'#26a69a',bodyDown:'#ef5350',wickUp:'#26a69a',wickDown:'#ef5350',
+    bdrUp:'#26a69a',bdrDown:'#ef5350',showBorder:false,crtConf:'#26a69a',crtPot:'#f5a524'
+  },
   'Bloomberg Mint/Red': {
     bodyUp: '#4af6c3', bodyDown: '#ff433d', wickUp: '#4af6c3', wickDown: '#ff433d',
     bdrUp: '#4af6c3', bdrDown: '#ff433d', showBorder: false, crtConf: '#4af6c3', crtPot: '#fb8b1e'
@@ -142,7 +146,7 @@ const DEFAULT_APPEARANCE_PRESETS = {
 };
 
 let customAppearancePresets = JSON.parse(localStorage.getItem('gozi_custom_themes_v1')) || {};
-let activeAppearancePresetName = localStorage.getItem('gozi_active_theme_name_v1') || 'Bloomberg Mint/Red';
+let activeAppearancePresetName = localStorage.getItem('gozi_active_theme_name_v1') || 'GOZI Graphite';
 
 function getAllAppearancePresets() {
   return { ...DEFAULT_APPEARANCE_PRESETS, ...customAppearancePresets };
@@ -303,8 +307,8 @@ function toggleTheme() {
   isDark = !isDark; localStorage.setItem('gozi_theme', isDark ? 'dark' : 'light'); applyThemeUI();
   chartStyle = {...chartDefaults(), ...preferences.read(settingsKey())};
   const cOpts = {
-    layout: { background: { color: isDark ? '#000000' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569' },
-    grid: { vertLines: { color: isDark ? '#12161f' : '#e2e8f0' }, horzLines: { color: isDark ? '#12161f' : '#e2e8f0' } }
+    layout: { background: { color: isDark ? '#0d1117' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569' },
+    grid: { vertLines: { color: isDark ? '#1a212c' : '#e2e8f0' }, horzLines: { color: isDark ? '#1a212c' : '#e2e8f0' } }
   };
   [mainChart, subChartsMulti[1]?.chart, subChartsMulti[2]?.chart, rsiChart, stochChart, macdChart].forEach(c => c && c.applyOptions(cOpts));
   refreshStyle();
@@ -316,7 +320,7 @@ function toggleTools(show = document.getElementById('left-drawing-bar').classLis
   document.getElementById('left-drawing-bar').classList.toggle('hidden',!show);
   document.getElementById('tools-toggle').setAttribute('aria-expanded',String(show));
   preferences.write('tools',show);
-  resizeAllCharts();
+  resizeWorkspace();
 }
 
 let drawerWasClosed;

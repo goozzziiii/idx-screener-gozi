@@ -63,6 +63,47 @@ def tools(page):
         assert page.evaluate("!loadDrawingsList().length")
 
 
+def graphite(page, width):
+    for selector in ('#terminal-top-header', '#chart-top-toolbar', '#market-breadth-strip'):
+        assert page.locator(selector).evaluate('el=>el.scrollWidth<=el.clientWidth+1'), selector
+    for command in ('DES','FA','NEWS'):
+        if width < 768:
+            page.click('#more-toggle')
+        page.locator(f'[data-research="{command}"]:visible').click()
+        assert page.locator('#research').is_visible()
+        assert not page.locator('#more-menu').is_visible()
+        page.click('#dismiss')
+    page.click('#more-toggle')
+    page.click('#more-menu #btn-replay-mode')
+    assert page.evaluate("""isReplayActive &&
+      document.querySelector('#chart-price-lbl').textContent==='Rp '+chartPrice(currentChartData.candles.at(-1).close) &&
+      document.querySelector('#quote-date').textContent.includes('Replay')""")
+    page.evaluate('exitReplayMode()')
+    assert page.evaluate("""document.querySelector('#chart-price-lbl').textContent===
+        'Rp '+chartPrice(candleSeries.data().at(-1).close)""")
+    if width >= 768:
+        page.click('#btn-toggle-screener')
+        assert page.locator('#panel-screener-filters').is_visible()
+        page.click('#tab-all')
+        page.click('#nav-chart')
+        page.reload()
+        page.wait_for_function("!!currentChartData")
+        assert not page.locator('#screener-drawer').is_visible()
+        page.click('#btn-toggle-screener')
+        page.click('#tab-all')
+        grip = page.locator('#resizer-1').bounding_box()
+        page.mouse.move(grip['x']+30, grip['y']+2)
+        page.mouse.down()
+        page.mouse.move(grip['x']+30, grip['y']-15)
+        page.mouse.up()
+        assert page.evaluate("preferences.read('pane-rsi-wrap') > 112")
+        page.evaluate('restoreWorkspace()')
+    page.click('#more-toggle')
+    page.click('#more-menu [onclick="openBacktestStudio()"]')
+    assert page.locator('#backtest-workspace header').evaluate('el=>el.clientWidth>=el.scrollWidth')
+    page.click('#backtest-workspace [onclick="closeBacktestStudio()"]')
+
+
 def workspace(page):
     page.click('#tools-toggle')
     assert not page.locator('#left-drawing-bar').is_visible()
@@ -276,6 +317,7 @@ with sync_playwright() as engine:
         tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
         tab.goto('http://127.0.0.1:8000/')
         tab.wait_for_function("currentChartData?.candles?.length>0 && document.querySelector('canvas')!==null")
+        graphite(tab,width)
         workspace(tab)
         settings(tab)
         if width > 768:

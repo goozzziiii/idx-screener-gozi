@@ -12,6 +12,7 @@ let paneStates = [
 let subChartsMulti = { 1: null, 2: null };
 
 function toggleLayoutPopover(e) {
+  setWorkspaceMenu(false);
   e.stopPropagation();
   document.getElementById('layout-popover').classList.toggle('hidden');
 }
@@ -51,12 +52,9 @@ function setActivePane(idx) {
   const tfBtn = document.getElementById(`btn-tf-${st.tf}`);
   if (tfBtn) { tfBtn.classList.remove('t-text-muted', 'font-semibold'); tfBtn.classList.add('t-accent-bg', 'font-bold'); }
 
+  syncQuote();
   const summary = screenerData?.[st.tf]?.all_data?.[st.ticker];
   if (summary) {
-    document.getElementById('chart-price-lbl').textContent = 'Rp ' + fmtIDXPrice(summary.close);
-    const chgEl = document.getElementById('chart-chg-lbl');
-    chgEl.textContent = `${summary.change_pct > 0 ? '+' : ''}${summary.change_pct}%`;
-    chgEl.style.color = summary.change_pct >= 0 ? 'var(--bull)' : 'var(--bear)';
     document.getElementById('chart-tick-lbl').textContent = 'Tick: Rp ' + getIDXTickSize(summary.close);
     document.getElementById('chart-beta-lbl').textContent = summary.beta !== null && summary.beta !== undefined ? `Beta: ${summary.beta}` : 'Beta: -';
   }
@@ -66,6 +64,7 @@ function setChartLayout(mode) {
   if (activePaneIdx>=Number(mode[0])) setActivePane(0);
   currentLayoutMode = mode;
   preferences.write('layout', mode);
+  document.body.dataset.layout=mode;
   document.getElementById('layout-mode-badge').textContent = mode[0];
   document.querySelectorAll('.lay-opt-btn').forEach(btn => {
     btn.classList.toggle('border-[#fb8b1e]', btn.id === `lay-opt-${mode}`);
@@ -188,11 +187,11 @@ let crtPriceLines = [];
 
 function getBaseChartOptions(showTimeScale = false) {
   return {
-    layout: { background: { color: isDark ? '#000000' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569', fontFamily: "'JetBrains Mono', monospace", fontSize: 11 },
-    grid: { vertLines: { color: isDark ? '#12161f' : '#e2e8f0' }, horzLines: { color: isDark ? '#12161f' : '#e2e8f0' } },
+    layout: { background: { color: isDark ? '#0d1117' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569', fontFamily: "Inter, system-ui, sans-serif", fontSize: 12 },
+    grid: { vertLines: { color: isDark ? '#1a212c' : '#e2e8f0' }, horzLines: { color: isDark ? '#1a212c' : '#e2e8f0' } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: '#fb8b1e', width: 1, style: 2 }, horzLine: { color: '#fb8b1e', width: 1, style: 2 } },
-    rightPriceScale: { borderColor: isDark ? '#1f2633' : '#cbd5e1', minimumWidth: 64 },
-    timeScale: { borderColor: isDark ? '#1f2633' : '#cbd5e1', visible: showTimeScale, rightOffset: 14, barSpacing: 9 },
+    rightPriceScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', minimumWidth: 64 },
+    timeScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', visible: showTimeScale, rightOffset: 14, barSpacing: 9 },
     localization: {
       priceFormatter: (price) => Math.round(price).toLocaleString('id-ID')
     }
@@ -203,7 +202,7 @@ function initCharts() {
   const mainEl = document.getElementById('htf-chart-container');
   mainChart = LightweightCharts.createChart(mainEl, {
     ...getBaseChartOptions(true),
-    leftPriceScale: { visible: false, borderColor: isDark ? '#1f2633' : '#cbd5e1' }
+    leftPriceScale: { visible: false, borderColor: isDark ? '#29313d' : '#cbd5e1' }
   });
   candleSeries = mainChart.addCandlestickSeries({
     upColor: appearance.bodyUp, downColor: appearance.bodyDown, wickUpColor: appearance.wickUp, wickDownColor: appearance.wickDown,
@@ -336,7 +335,7 @@ function initScreenerDrawerResizer() {
     const onMove = (mv) => {
       const nextW = Math.max(320, Math.min(window.innerWidth * 0.65, startW - (mv.clientX - startX)));
       drawer.style.width = `${nextW}px`;
-      resizeAllCharts();
+      resizeWorkspace();
     };
     const onUp = () => {
       preferences.write('width', drawer.offsetWidth);
@@ -386,6 +385,9 @@ function resizeAllCharts() {
 
 function initPaneResizers() {
   document.querySelectorAll('.pane-resizer').forEach(resizer => {
+    const pane=document.getElementById(resizer.dataset.target);
+    const height=preferences.read(pane.id);
+    if (height && innerWidth>=768) pane.style.height=Math.min(280,height,innerHeight*.24)+'px';
     resizer.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       resizer.classList.add('dragging');
@@ -398,8 +400,8 @@ function initPaneResizers() {
         resizeAllCharts();
       };
       const onUp = () => {
-        preferences.write('width', drawer.offsetWidth);
-      resizer.classList.remove('dragging');
+        preferences.write(targetEl.id, targetEl.offsetHeight);
+        resizer.classList.remove('dragging');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
       };

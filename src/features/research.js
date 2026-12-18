@@ -63,6 +63,7 @@
     dialog.close();
     if (innerWidth < 768) mobileSwitchView('screener');
     else if (document.querySelector('#screener-drawer').classList.contains('hidden')) toggleScreenerDrawer();
+    switchScreenerTab('screener');
   });
   register('HELP', 'Bantuan', false, () => {
     add('h2', 'Perintah terminal');
@@ -104,6 +105,13 @@
     run('DES');
   }
   document.querySelector('#command-open').onclick = open;
+  for (const button of document.querySelectorAll('[data-research]')) {
+    button.onclick = () => {
+      dialog.showModal();
+      input.value = '';
+      run(button.dataset.research);
+    };
+  }
   document.querySelector('#dismiss').onclick = () => dialog.close();
   dialog.onclose = () => revision++;
   dialog.querySelector('form').onsubmit = event => {
