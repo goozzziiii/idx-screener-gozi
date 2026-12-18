@@ -167,7 +167,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
 
   const candles = json[tf].candles;
   paneStates[idx].data = json[tf];
-  subChartsMulti[idx].cSeries.setData(candles);
+  stylePane(idx);
   subChartsMulti[idx].ma1.setData(calcMA(candles, indConfig.ma1.type, indConfig.ma1.period));
   subChartsMulti[idx].ma2.setData(calcMA(candles, indConfig.ma2.type, indConfig.ma2.period));
   const total = candles.length;
@@ -274,14 +274,8 @@ function initCharts() {
   });
 
   mainChart.subscribeCrosshairMove((param) => {
-    if (!param || !param.time) return;
-    const bar = param.seriesData.get(candleSeries);
-    if (bar) {
-      document.getElementById('leg-o').textContent = fmtIDXPrice(bar.open);
-      document.getElementById('leg-h').textContent = fmtIDXPrice(bar.high);
-      document.getElementById('leg-l').textContent = fmtIDXPrice(bar.low);
-      document.getElementById('leg-c').textContent = fmtIDXPrice(bar.close);
-    }
+    updateStatus(param?.time);
+    if (!param?.time) return;
     if (layoutSync.crosshair) {
       [1, 2].forEach(idx => {
         if (subChartsMulti[idx] && paneStates[idx]?.data?.candles?.length) {

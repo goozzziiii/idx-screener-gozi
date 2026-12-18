@@ -209,93 +209,12 @@ function applyAppearance() {
   if (borderChk) appearance.showBorder = borderChk.checked;
   localStorage.setItem('gozi_bbg_appearance_v3', JSON.stringify(appearance));
 
-  const cOpts = {
-    upColor: appearance.bodyUp, downColor: appearance.bodyDown,
-    wickUpColor: appearance.wickUp, wickDownColor: appearance.wickDown,
-    borderVisible: appearance.showBorder, borderUpColor: appearance.bdrUp, borderDownColor: appearance.bdrDown
-  };
-  if (candleSeries) candleSeries.applyOptions(cOpts);
-  [1, 2].forEach(idx => subChartsMulti[idx]?.cSeries.applyOptions(cOpts));
+  refreshStyle();
   recomputeIndicators();
 }
 
 function resetAppearance() {
   selectAppearancePreset('Bloomberg Mint/Red');
-}
-
-// CHART SETTINGS MODAL (SYMBOL, STATUS LINE, SCALES, TRADING, EVENTS, TEMPLATE)
-let activeChartSettingsTab = 'symbol';
-function openChartSettingsModal(tab = 'symbol') {
-  const modal = document.getElementById('chart-settings-modal');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  switchChartSettingsTab(tab);
-}
-function closeChartSettingsModal() {
-  document.getElementById('chart-settings-modal')?.classList.add('hidden');
-}
-function switchChartSettingsTab(tab) {
-  activeChartSettingsTab = tab;
-  document.querySelectorAll('.cs-tab-btn').forEach(btn => {
-    const isSel = btn.dataset.csTab === tab;
-    btn.className = isSel
-      ? 'cs-tab-btn px-3 py-1.5 text-left text-[11px] font-bold rounded-xs t-accent-bg'
-      : 'cs-tab-btn px-3 py-1.5 text-left text-[11px] font-semibold rounded-xs t-text-muted hover:text-white';
-  });
-  renderChartSettingsBody();
-}
-function renderChartSettingsBody() {
-  const body = document.getElementById('chart-settings-body');
-  if (!body) return;
-  if (activeChartSettingsTab === 'symbol') {
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">Candlestick &amp; Wick</div>
-        <div class="flex items-center justify-between"><span>Body Up / Down</span><div class="flex items-center space-x-2"><input type="color" value="${appearance.bodyUp}" onchange="appearance.bodyUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.bodyDown}" onchange="appearance.bodyDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
-        <div class="flex items-center justify-between"><span>Wick Up / Down</span><div class="flex items-center space-x-2"><input type="color" value="${appearance.wickUp}" onchange="appearance.wickUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.wickDown}" onchange="appearance.wickDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
-        <div class="flex items-center justify-between border-t t-border pt-2"><label class="flex items-center space-x-2"><input type="checkbox" ${appearance.showBorder ? 'checked' : ''} onchange="appearance.showBorder=this.checked; syncAppearanceInputs(); applyAppearance();"><span>Show Candle Border</span></label><div class="flex items-center space-x-2"><input type="color" value="${appearance.bdrUp}" onchange="appearance.bdrUp=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"><input type="color" value="${appearance.bdrDown}" onchange="appearance.bdrDown=this.value.toUpperCase(); syncAppearanceInputs(); applyAppearance();"></div></div>
-      </div>`;
-  } else if (activeChartSettingsTab === 'status') {
-    const ohlcVis = !document.getElementById('ohlc-legend-box')?.classList.contains('hidden');
-    const indVis = !document.getElementById('active-indicators-legend')?.classList.contains('hidden');
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">Status Line &amp; HUD</div>
-        <label class="flex items-center justify-between cursor-pointer"><span>OHLC &amp; Bar Values</span><input type="checkbox" ${ohlcVis ? 'checked' : ''} onchange="document.getElementById('ohlc-legend-box')?.classList.toggle('hidden', !this.checked)"></label>
-        <label class="flex items-center justify-between cursor-pointer"><span>Active Indicators Legend</span><input type="checkbox" ${indVis ? 'checked' : ''} onchange="document.getElementById('active-indicators-legend')?.classList.toggle('hidden', !this.checked)"></label>
-      </div>`;
-  } else if (activeChartSettingsTab === 'scales') {
-    const leftVis = Boolean(isIndShown('flow'));
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">Scales &amp; Precision</div>
-        <div class="flex items-center justify-between"><span>IDX Price Precision</span><span class="font-bold t-text-main">Integer (0 Decimals, Tick Snap)</span></div>
-        <label class="flex items-center justify-between cursor-pointer"><span>Left Price Scale (Flow Proxy)</span><input type="checkbox" ${leftVis ? 'checked' : ''} onchange="mainChart?.applyOptions({ leftPriceScale: { visible: this.checked } })"></label>
-      </div>`;
-  } else if (activeChartSettingsTab === 'trading') {
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">IDX Execution Lot Size</div>
-        <div class="flex items-center justify-between"><span>Default Lot (1 Lot = 100 Lembar)</span><input type="number" min="1" value="${tradeLotSize}" onchange="updateLotSize(this.value)" class="w-24 px-2 py-1 rounded-xs text-right font-bold"></div>
-      </div>`;
-  } else if (activeChartSettingsTab === 'events') {
-    const crtVis = Boolean(isIndShown('crt'));
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">CRT &amp; Signal Markers</div>
-        <label class="flex items-center justify-between cursor-pointer"><span>Show CRT Levels &amp; Markers</span><input type="checkbox" ${crtVis ? 'checked' : ''} onchange="setIndicatorActive('crt', this.checked)"></label>
-      </div>`;
-  } else {
-    body.innerHTML = `
-      <div class="space-y-2.5 text-[11px]">
-        <div class="font-bold t-accent-text uppercase tracking-wider">Theme &amp; Layout Template</div>
-        <div class="flex items-center justify-between"><span>Active Theme</span><span class="font-bold t-text-main">${activeAppearancePresetName}</span></div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button onclick="saveGlobalPresetAsDefault()" class="px-3 py-1.5 rounded-xs t-accent-bg font-bold">Simpan Default Global</button>
-          <button onclick="resetAppearance()" class="px-3 py-1.5 rounded-xs t-bg-sub border t-border font-semibold">Reset Bloomberg Mint/Red</button>
-        </div>
-      </div>`;
-  }
 }
 
 // MANUAL DRAWING + UNDO/REDO STACK + OBJECT TREE
@@ -697,7 +616,7 @@ function renderDrawings() {
         const diff = item.p2.price - item.p1.price, xMin = Math.min(px1.x, px2.x), xMax = Math.max(px1.x, px2.x, xMin + 120);
         let fg = `<g style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">`;
         (Array.isArray(item.levels) && item.levels.length ? item.levels : DEFAULT_FIB_LEVELS).forEach(lvl => {
-          const fp = snapToIDXTick(item.p1.price + diff * lvl), fy = candleSeries.priceToCoordinate(fp);
+          const fp = snapToIDXTick(fibPrice(item.p1.price, item.p2.price, lvl)), fy = candleSeries.priceToCoordinate(fp);
           if (fy !== null) fg += `<line x1="${xMin}" y1="${fy}" x2="${xMax}" y2="${fy}" stroke="${col}" stroke-width="${lvl === 0.618 || lvl === 0.5 ? sw + 0.5 : 1}" ${dashAttr}/><text x="${xMin + 4}" y="${fy - 2}" fill="${col}" font-size="9.5" font-weight="bold">${lvl} (${fmtIDXPrice(fp)})</text>`;
         });
         svgCanvas.innerHTML += fg + `</g>`;

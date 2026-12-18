@@ -122,7 +122,6 @@ window.addEventListener('keydown', (e) => {
     if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) { closeSymbolSearch(); return; }
     if (!document.getElementById('indicators-catalog-modal').classList.contains('hidden')) { closeIndicatorsCatalog(); return; }
     if (!document.getElementById('indicator-modal').classList.contains('hidden')) { closeIndSettingsModal(); return; }
-    if (document.getElementById('chart-settings-modal') && !document.getElementById('chart-settings-modal').classList.contains('hidden')) { closeChartSettingsModal(); return; }
     if (document.getElementById('fib-settings-modal') && !document.getElementById('fib-settings-modal').classList.contains('hidden')) { closeFibObjModal(); return; }
     if (!document.getElementById('appearance-modal').classList.contains('hidden')) { toggleAppearanceModal(); return; }
     if (!document.getElementById('object-tree-modal').classList.contains('hidden')) { toggleObjectTreeModal(); return; }
@@ -283,13 +282,13 @@ function setConfluenceFilter(minScore, bias) {
   if (typeof minScore === 'number') confluenceMinScore = minScore;
   if (typeof bias === 'string') confluenceBiasFilter = bias;
   document.querySelectorAll('.conf-min-btn').forEach(btn => {
-    const v = parseInt(btn.dataset.confMin, 10);
+    const v = parseInt(btn.id.slice(9), 10);
     btn.className = v === confluenceMinScore
       ? 'conf-min-btn px-2 py-0.5 text-[10px] font-bold rounded-xs t-accent-bg'
       : 'conf-min-btn px-2 py-0.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted hover:text-white';
   });
   document.querySelectorAll('.conf-bias-btn').forEach(btn => {
-    const v = btn.dataset.confBias;
+    const v = btn.id.slice(10);
     btn.className = v === confluenceBiasFilter
       ? 'conf-bias-btn px-2 py-0.5 text-[10px] font-bold rounded-xs t-accent-bg'
       : 'conf-bias-btn px-2 py-0.5 text-[10px] font-semibold rounded-xs t-bg-sub t-text-muted hover:text-white';

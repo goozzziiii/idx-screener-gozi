@@ -301,11 +301,13 @@ function applyThemeUI() {
 }
 function toggleTheme() {
   isDark = !isDark; localStorage.setItem('gozi_theme', isDark ? 'dark' : 'light'); applyThemeUI();
+  chartStyle = {...chartDefaults(), ...preferences.read(settingsKey())};
   const cOpts = {
     layout: { background: { color: isDark ? '#000000' : '#f5f7fa' }, textColor: isDark ? '#9aa5b4' : '#475569' },
     grid: { vertLines: { color: isDark ? '#12161f' : '#e2e8f0' }, horzLines: { color: isDark ? '#12161f' : '#e2e8f0' } }
   };
   [mainChart, subChartsMulti[1]?.chart, subChartsMulti[2]?.chart, rsiChart, stochChart, macdChart].forEach(c => c && c.applyOptions(cOpts));
+  refreshStyle();
 }
 applyThemeUI();
 

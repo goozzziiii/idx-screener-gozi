@@ -7,6 +7,7 @@
 <link rel="icon" href="src/app/icon.svg">
 <link rel="stylesheet" href="vendor/utilities.css">
 <link rel="stylesheet" href="src/styles/terminal.css">
+<link rel="stylesheet" href="src/styles/editor.css">
 <script src="vendor/charts.js"></script>
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
@@ -387,6 +388,7 @@
                 </div>
 
                 <div id="ohlc-legend-box" class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] px-2 py-0.5 rounded-xs border w-fit transition-all t-bg-panel/80 t-border">
+                  <span id="status-info"></span>
                   <span class="t-text-muted">O:<b id="leg-o" class="t-text-main font-normal ml-0.5">-</b></span>
                   <span class="t-text-muted">H:<b id="leg-h" style="color:var(--bull)" class="font-normal ml-0.5">-</b></span>
                   <span class="t-text-muted">L:<b id="leg-l" style="color:var(--bear)" class="font-normal ml-0.5">-</b></span>
@@ -542,14 +544,14 @@
         <div id="confluence-filter-bar" class="hidden px-2 py-1.5 border-b t-border bg-black/25 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
           <div class="flex items-center space-x-1">
             <span class="t-text-muted font-bold">MIN:</span>
-            <button onclick="setConfluenceMin(2)" id="conf-min-2" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-accent-bg font-bold">2+</button>
-            <button onclick="setConfluenceMin(3)" id="conf-min-3" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">3+</button>
-            <button onclick="setConfluenceMin(4)" id="conf-min-4" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">4+</button>
+            <button onclick="setConfluenceFilter(2)" id="conf-min-2" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-accent-bg font-bold">2+</button>
+            <button onclick="setConfluenceFilter(3)" id="conf-min-3" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">3+</button>
+            <button onclick="setConfluenceFilter(4)" id="conf-min-4" class="conf-min-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-muted font-semibold">4+</button>
           </div>
           <div class="flex items-center space-x-1">
-            <button onclick="setConfluenceBias('ALL')" id="conf-bias-ALL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-main font-bold">ALL</button>
-            <button onclick="setConfluenceBias('BULL')" id="conf-bias-BULL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bull)">[BULL]</button>
-            <button onclick="setConfluenceBias('BEAR')" id="conf-bias-BEAR" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bear)">[BEAR]</button>
+            <button onclick="setConfluenceFilter(null,'ALL')" id="conf-bias-ALL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub t-text-main font-bold">ALL</button>
+            <button onclick="setConfluenceFilter(null,'BULL')" id="conf-bias-BULL" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bull)">[BULL]</button>
+            <button onclick="setConfluenceFilter(null,'BEAR')" id="conf-bias-BEAR" class="conf-bias-btn px-1.5 py-0.5 rounded-xs border t-border t-bg-sub font-bold" style="color:var(--bear)">[BEAR]</button>
           </div>
           <label class="flex items-center space-x-1 cursor-pointer t-text-muted">
             <input type="checkbox" id="conf-auto-overlay" checked class="accent-[#fb8b1e]">
@@ -1020,177 +1022,6 @@
   </div>
 </div>
 
-<!-- MODAL 7: CHART SETTINGS (DOUBLE-CLICK CHART) -->
-<div id="chart-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeChartSettingsModal()">
-  <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[460px] flex flex-col shadow-2xl overflow-hidden">
-    <div class="px-4 py-2.5 border-b t-border flex items-center justify-between shrink-0">
-      <span class="font-bold text-xs t-accent-text uppercase tracking-wider">Chart Settings</span>
-      <button onclick="closeChartSettingsModal()" class="t-text-muted hover:text-white font-bold">X</button>
-    </div>
-
-    <div class="flex-1 flex overflow-hidden text-xs">
-      <!-- Sidebar Navigasi Kiri -->
-      <div class="w-40 border-r t-border t-bg-sub/40 p-2 flex flex-col space-y-1 shrink-0 text-[11px]">
-        <button onclick="switchChartSettingsTab('symbol')" id="cs-tab-symbol" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-bold t-accent-bg">Symbol</button>
-        <button onclick="switchChartSettingsTab('status')" id="cs-tab-status" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Status line</button>
-        <button onclick="switchChartSettingsTab('scales')" id="cs-tab-scales" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Scales and lines</button>
-        <button onclick="switchChartSettingsTab('canvas')" id="cs-tab-canvas" class="cs-tab-btn px-2.5 py-1.5 rounded-xs text-left font-semibold t-text-muted hover:text-white">Canvas</button>
-      </div>
-
-      <!-- Konten Dua Kolom Kanan -->
-      <div class="flex-1 p-4 overflow-y-auto space-y-3">
-        <!-- Tab Symbol -->
-        <div id="cs-panel-symbol" class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="t-text-muted">Color theme</span>
-            <select id="cs-color-theme" onchange="applyChartSettingsPreset(this.value)" class="px-2 py-1 rounded-xs text-[11px]">
-              <option value="gozi_dark">Gozi Institutional Dark</option>
-              <option value="classic_green_red">Classic Bull/Bear</option>
-              <option value="mono_amber">Monochrome Amber</option>
-            </select>
-          </div>
-
-          <div class="grid grid-cols-12 text-[10px] font-bold t-text-muted pt-1">
-            <div class="col-span-6">Candle Layer</div>
-            <div class="col-span-3 text-center">Bull</div>
-            <div class="col-span-3 text-center">Bear</div>
-          </div>
-
-          <div class="grid grid-cols-12 items-center gap-2">
-            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
-              <input type="checkbox" id="cs-show-body" checked class="accent-[#fb8b1e]">
-              <span>Body</span>
-            </label>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-body-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-body-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-12 items-center gap-2">
-            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
-              <input type="checkbox" id="cs-show-border" checked class="accent-[#fb8b1e]">
-              <span>Borders</span>
-            </label>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-bdr-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-bdr-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-12 items-center gap-2">
-            <label class="col-span-6 flex items-center space-x-2 cursor-pointer">
-              <input type="checkbox" id="cs-show-wick" checked class="accent-[#fb8b1e]">
-              <span>Wick</span>
-            </label>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-wick-bull" value="#4af6c3" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-            <div class="col-span-3 flex justify-center">
-              <input type="color" id="cs-wick-bear" value="#ff433d" class="w-7 h-5 p-0 border-0 bg-transparent cursor-pointer">
-            </div>
-          </div>
-
-          <div class="border-t t-border pt-2.5 space-y-2">
-            <label class="flex items-center justify-between cursor-pointer">
-              <span>Color bars based on previous close</span>
-              <input type="checkbox" id="cs-prev-close" class="accent-[#fb8b1e]">
-            </label>
-            <div class="flex items-center justify-between">
-              <span>Precision</span>
-              <select id="cs-precision" class="px-2 py-1 rounded-xs text-[11px]">
-                <option value="0">0 (Default IDX)</option>
-                <option value="1">1 Decimal</option>
-                <option value="2">2 Decimals</option>
-              </select>
-            </div>
-            <div class="flex items-center justify-between">
-              <span>Timezone</span>
-              <select id="cs-timezone" class="px-2 py-1 rounded-xs text-[11px]">
-                <option value="Asia/Jakarta">UTC+7 (Jakarta)</option>
-                <option value="UTC">UTC+0</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab Status line -->
-        <div id="cs-panel-status" class="hidden space-y-2.5">
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>OHLC values</span>
-            <input type="checkbox" id="cs-show-ohlc" checked class="accent-[#fb8b1e]">
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>Bar change values</span>
-            <input type="checkbox" id="cs-show-change" checked class="accent-[#fb8b1e]">
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>Indicator titles &amp; legends</span>
-            <input type="checkbox" id="cs-show-ind-leg" checked class="accent-[#fb8b1e]">
-          </label>
-        </div>
-
-        <!-- Tab Scales and lines -->
-        <div id="cs-panel-scales" class="hidden space-y-2.5">
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>Last price label</span>
-            <input type="checkbox" id="cs-last-price" checked class="accent-[#fb8b1e]">
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>Previous close line</span>
-            <input type="checkbox" id="cs-prev-close-line" checked class="accent-[#fb8b1e]">
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span>High and low price line</span>
-            <input type="checkbox" id="cs-hl-line" class="accent-[#fb8b1e]">
-          </label>
-        </div>
-
-        <!-- Tab Canvas -->
-        <div id="cs-panel-canvas" class="hidden space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span>Background</span>
-            <select id="cs-bg-type" class="px-2 py-1 rounded-xs text-[11px]">
-              <option value="solid">Solid</option>
-              <option value="gradient">Gradient</option>
-            </select>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Background color</span>
-            <input type="color" id="cs-bg-color" value="#000000" class="w-8 h-6 p-0 border-0 bg-transparent cursor-pointer">
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Grid lines opacity</span>
-            <input type="range" id="cs-grid-opacity" min="0" max="100" value="25" class="w-28 accent-[#fb8b1e]">
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Crosshair mode</span>
-            <select id="cs-crosshair-mode" class="px-2 py-1 rounded-xs text-[11px]">
-              <option value="normal">Normal</option>
-              <option value="magnet">Magnet</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Footer Aksi -->
-    <div class="px-4 py-2.5 border-t t-border t-bg-sub/50 flex items-center justify-between shrink-0">
-      <button type="button" onclick="applyChartSettingsTemplate()" class="px-2.5 py-1 rounded-xs t-bg-panel border t-border text-[10.5px] font-bold t-text-main hover:border-[#fb8b1e]">
-        Template: Apply Defaults
-      </button>
-      <div class="flex space-x-2">
-        <button type="button" onclick="closeChartSettingsModal()" class="px-3 py-1 rounded-xs t-bg-sub t-text-muted text-[11px]">Cancel</button>
-        <button type="button" onclick="saveChartSettingsModal()" class="px-3 py-1 rounded-xs t-accent-bg font-bold text-[11px]">OK</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL 8: UNIVERSAL DRAWING SETTINGS (DOUBLE-CLICK DRAWING) -->
 <div id="universal-drawing-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) closeUniversalDrawingModal()">
   <div class="t-bg-panel border t-border rounded-xs w-full max-w-2xl h-[470px] flex flex-col shadow-2xl overflow-hidden">
@@ -1344,6 +1175,9 @@
 <!-- TOAST -->
 <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 t-bg-panel border border-[#fb8b1e] t-accent-text px-3 py-2 rounded-xs text-[11px] font-bold shadow-xl"></div>
 <script src="src/core/state.js"></script>
+<script src="src/core/geometry.js"></script>
+<script src="src/core/editor.js"></script>
+<script src="src/features/settings.js"></script>
 <script src="src/features/charts.js"></script>
 <script src="src/features/indicators.js"></script>
 <script src="src/services/market.js"></script>

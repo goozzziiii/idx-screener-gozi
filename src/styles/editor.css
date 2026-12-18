@@ -1,0 +1,19 @@
+.gozi-editor {
+  width:min(455px,96vw); max-height:92dvh; margin:auto 3vw auto auto;
+  font:12px/1.45 ui-monospace,monospace; color:var(--text-main); background:var(--bg-panel);
+  border:1px solid var(--border-main); box-shadow:0 14px 42px #0007;
+}
+.gozi-editor[open] {display:flex;flex-direction:column}
+.gozi-editor::backdrop {background:#0002}
+.gozi-editor :is(header,footer,nav,label) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px}
+.gozi-editor :is(header,label) {justify-content:space-between}
+.gozi-editor :is(header,nav,label) {border-bottom:1px solid var(--border-main)}
+.gozi-editor section {overflow:auto;min-height:140px}
+.gozi-editor footer div {margin-right:auto}
+.gozi-editor :is(button,input,select),.draw-menu button {padding:5px 7px;background:var(--bg-sub);border:1px solid var(--border-main);border-radius:3px;accent-color:var(--accent)}
+.gozi-editor :is(input,select) {max-width:55%;min-width:0}
+.gozi-editor input[type=color] {padding:1px;width:54px;height:26px}
+.gozi-editor input[type=checkbox] {width:16px;height:16px}
+.gozi-editor button[aria-selected=true],.gozi-editor button:hover {color:var(--accent);border-color:var(--accent)}
+.gozi-editor footer>button:last-child {background:var(--accent);color:#111;font-weight:bold}
+.gozi-editor output:not(:empty) {padding:6px 12px;color:var(--bear)}

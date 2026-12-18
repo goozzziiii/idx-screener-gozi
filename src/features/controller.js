@@ -189,12 +189,6 @@ function recomputeIndicators() {
     }
   }
 
-  if (candles.length) {
-    const last = candles[candles.length-1];
-    document.getElementById('leg-o').textContent = fmtIDXPrice(last.open);
-    document.getElementById('leg-h').textContent = fmtIDXPrice(last.high);
-    document.getElementById('leg-l').textContent = fmtIDXPrice(last.low);
-    document.getElementById('leg-c').textContent = fmtIDXPrice(last.close);
-  }
+  stylePane(0);
   renderAllOverlays();
 }

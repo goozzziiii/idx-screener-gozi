@@ -2,6 +2,34 @@
 from playwright.sync_api import sync_playwright
 
 
+def settings(page):
+    page.evaluate("openChartSettingsModal()")
+    dialog = page.locator('#chart-settings-modal')
+    dialog.locator('[name=precision]').select_option('2')
+    assert page.evaluate('candleSeries.options().priceFormat.precision===2')
+    dialog.get_by_text('Status line', exact=True).click()
+    dialog.locator('[name=ohlc]').uncheck()
+    assert not page.locator('#leg-o').is_visible()
+    dialog.get_by_text('Scales and lines', exact=True).click()
+    dialog.locator('[name=mode]').select_option('1')
+    assert page.evaluate("mainChart.priceScale('right').options().mode===1")
+    dialog.get_by_text('Canvas', exact=True).click()
+    dialog.locator('[name=vertical]').uncheck()
+    assert page.evaluate("!mainChart.options().grid.vertLines.visible")
+    dialog.get_by_text('Cancel', exact=True).click()
+    assert page.evaluate("chartStyle.precision==='0' && chartStyle.vertical && chartStyle.ohlc")
+    page.evaluate("openChartSettingsModal()")
+    dialog.locator('[name=wick]').uncheck()
+    dialog.get_by_text('Apply', exact=True).click()
+    page.reload()
+    page.wait_for_function("!!currentChartData")
+    assert page.evaluate('!candleSeries.options().wickVisible')
+    page.evaluate("openChartSettingsModal()")
+    dialog.get_by_text('Reset defaults', exact=True).click()
+    dialog.get_by_text('Apply', exact=True).click()
+    assert page.evaluate('candleSeries.options().wickVisible')
+
+
 def commands(page):
     dialog = page.locator('#research')
 
@@ -94,6 +122,7 @@ with sync_playwright() as engine:
         tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
         tab.goto('http://127.0.0.1:8000/')
         tab.wait_for_function("currentChartData?.candles?.length>0 && document.querySelector('canvas')!==null")
+        settings(tab)
         if width > 768:
             regression(tab)
         commands(tab)
