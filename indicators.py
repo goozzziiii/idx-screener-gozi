@@ -268,8 +268,16 @@ def detect_smc_patterns(df):
     return out
 
 
-def is_last_candle_closed(last_daily_date, tf_name):
-    dt = pd.to_datetime(last_daily_date)
+def is_last_candle_closed(last_daily_date, tf_name, *, now=None):
+    """Conservative WIB cutoff for the scheduled EOD pipeline only."""
+    dt = pd.Timestamp(last_daily_date)
+    if dt.tzinfo is not None:
+        dt = dt.tz_convert("Asia/Jakarta")
+    clock = pd.Timestamp.now(tz="Asia/Jakarta") if now is None else pd.Timestamp(now).tz_convert("Asia/Jakarta")
+    if pd.isna(dt) or dt.date() > clock.date():
+        return False
+    if dt.date() == clock.date() and (clock.hour, clock.minute) < (16, 30):
+        return False
     if tf_name == "1d":
         return True
     if tf_name == "1w":
