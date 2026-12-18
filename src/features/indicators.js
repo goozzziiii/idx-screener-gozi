@@ -371,7 +371,7 @@ function syncAllIndicatorStates() {
   renderActiveIndicatorsLegend();
   if (ma1Series) ma1Series.applyOptions({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width || 1.5, visible: isIndShown('ma1') });
   if (ma2Series) ma2Series.applyOptions({ color: indConfig.ma2.color, lineWidth: indConfig.ma2.width || 1.5, visible: isIndShown('ma2') });
-  [1, 2].forEach(idx => {
+  [1, 2, 3].forEach(idx => {
     if (subChartsMulti[idx]) {
       subChartsMulti[idx].ma1.applyOptions({ color: indConfig.ma1.color, visible: isIndShown('ma1') });
       subChartsMulti[idx].ma2.applyOptions({ color: indConfig.ma2.color, visible: isIndShown('ma2') });

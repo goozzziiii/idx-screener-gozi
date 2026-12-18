@@ -1,5 +1,5 @@
 // ==========================================
-// 3. MULTI-CHART LAYOUT (MAX 3 EMITEN) & SYNC IN LAYOUT
+// 3. MULTI-CHART LAYOUT (MAX 4 EMITEN) & SYNC IN LAYOUT
 // ==========================================
 let currentLayoutMode = '1';
 let activePaneIdx = 0;
@@ -35,7 +35,7 @@ function updateLayoutSync() {
 
 function setActivePane(idx) {
   activePaneIdx = idx;
-  [0, 1, 2].forEach(i => {
+  [0, 1, 2, 3].forEach(i => {
     document.getElementById(`chart-slot-${i}`)?.classList.toggle('pane-active', i === idx);
   });
   const st = paneStates[idx];
@@ -71,6 +71,8 @@ function setChartLayout(mode) {
     btn.classList.toggle('t-accent-text', btn.id === `lay-opt-${mode}`);
   });
 
+  const fourth = document.getElementById('chart-slot-3');
+  fourth.classList.toggle('hidden',mode!=='4');
   const wrap = document.getElementById('pane-main-wrap');
   const s0 = document.getElementById('chart-slot-0');
   const s1 = document.getElementById('chart-slot-1');
@@ -99,20 +101,24 @@ function setChartLayout(mode) {
     wrap.className = 'relative w-full overflow-hidden grid grid-cols-1 grid-rows-3';
     s1.classList.remove('hidden');
     s2.classList.remove('hidden');
-  } else if (mode === '3l') {
+  } else if (mode === '3l' || mode==='4') {
     wrap.className = 'relative w-full overflow-hidden grid grid-cols-2 grid-rows-2';
-    s0.style.gridRow = 'span 2 / span 2';
+    if(mode==='3l') s0.style.gridRow = 'span 2 / span 2';
     s1.classList.remove('hidden');
     s2.classList.remove('hidden');
   }
 
-  if (mode !== '1') {
-    ensureSubPaneChart(1);
-    loadSubPaneChart(1, layoutSync.symbol ? paneStates[0].ticker : paneStates[1].ticker, layoutSync.interval ? paneStates[0].tf : paneStates[1].tf);
-  }
-  if (mode.startsWith('3')) {
-    ensureSubPaneChart(2);
-    loadSubPaneChart(2, layoutSync.symbol ? paneStates[0].ticker : paneStates[2].ticker, layoutSync.interval ? paneStates[0].tf : paneStates[2].tf);
+  for(let idx=1;idx<4;idx++) {
+    if(idx<Number(mode[0])) {
+      ensureSubPaneChart(idx);
+      loadSubPaneChart(idx,layoutSync.symbol?paneStates[0].ticker:paneStates[idx].ticker,
+        layoutSync.interval?paneStates[0].tf:paneStates[idx].tf);
+    } else if(subChartsMulti[idx]) {
+      requests.delete(idx);
+      subChartsMulti[idx].chart.remove();
+      subChartsMulti[idx]=null;
+      paneStates[idx].data=null;
+    }
   }
 
   setTimeout(resizeAllCharts, 40);
@@ -130,16 +136,8 @@ function ensureSubPaneChart(idx) {
   const ma1 = chart.addLineSeries({ color: indConfig.ma1.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
   const ma2 = chart.addLineSeries({ color: indConfig.ma2.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
 
-  chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-    if (!layoutSync.daterange || window._syncingRange || !range) return;
-    window._syncingRange = true;
-    mainChart.timeScale().setVisibleLogicalRange(range);
-    [1, 2].forEach(other => {
-      if (other !== idx && subChartsMulti[other]) subChartsMulti[other].chart.timeScale().setVisibleLogicalRange(range);
-    });
-    window._syncingRange = false;
-  });
-
+  chart.timeScale().subscribeVisibleTimeRangeChange(range=>syncDates(idx,range));
+  chart.subscribeCrosshairMove(event=>syncPointer(idx,event.time));
   subChartsMulti[idx] = { chart, cSeries, ma1, ma2 };
 }
 
@@ -173,6 +171,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
   const total = candles.length;
   if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 8 });
   if (activePaneIdx === idx) setActivePane(idx);
+  requestAnimationFrame(()=>syncDates(activePaneIdx,chartAt(activePaneIdx)?.timeScale().getVisibleRange()));
 }
 
 // ==========================================
@@ -257,9 +256,6 @@ function initCharts() {
     if (window._syncingRange || !range) return;
     window._syncingRange = true;
     subCharts.forEach(sc => sc && sc.timeScale().setVisibleLogicalRange(range));
-    if (layoutSync.daterange) {
-      [1, 2].forEach(idx => subChartsMulti[idx]?.chart.timeScale().setVisibleLogicalRange(range));
-    }
     window._syncingRange = false;
   });
   subCharts.forEach(sc => {
@@ -273,20 +269,11 @@ function initCharts() {
     });
   });
 
+  mainChart.timeScale().subscribeVisibleTimeRangeChange(range=>syncDates(0,range));
   mainChart.subscribeCrosshairMove((param) => {
     updateStatus(param?.time);
-    if (!param?.time) {
-      for (const pane of Object.values(subChartsMulti)) pane?.chart.clearCrosshairPosition();
-      return;
-    }
-    if (layoutSync.crosshair) {
-      [1, 2].forEach(idx => {
-        if (subChartsMulti[idx] && paneStates[idx]?.data?.candles?.length) {
-          const match = paneStates[idx].data.candles.find(c => c.time === param.time);
-          if (match) subChartsMulti[idx].chart.setCrosshairPosition(match.close, param.time, subChartsMulti[idx].cSeries);
-        }
-      });
-    }
+    syncPointer(0,param?.time);
+    if (!param?.time) return;
     const vwVal = param.seriesData.get(vwapMainSeries);
     if (vwVal && document.getElementById('leg-val-instVwap')) document.getElementById('leg-val-instVwap').textContent = fmtIDXPrice(vwVal.value);
     const m1 = param.seriesData.get(ma1Series);
@@ -368,7 +355,7 @@ function initPriceScaleSyncLoop() {
 function resizeAllCharts() {
   const mWrap = document.getElementById('chart-slot-0');
   if (mainChart && mWrap && mWrap.clientWidth > 0) mainChart.resize(mWrap.clientWidth, mWrap.clientHeight);
-  [1, 2].forEach(idx => {
+  [1, 2, 3].forEach(idx => {
     const sWrap = document.getElementById(`chart-slot-${idx}`);
     if (subChartsMulti[idx] && sWrap && !sWrap.classList.contains('hidden') && sWrap.clientWidth > 0) {
       subChartsMulti[idx].chart.resize(sWrap.clientWidth, sWrap.clientHeight);

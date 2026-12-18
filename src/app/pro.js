@@ -51,7 +51,7 @@ const railItems = [
   ['script','Script',openScriptModal], ['backtest','Backtest',()=>openBacktestStudio()]
 ];
 for (const [key,title,run] of railItems) {
-  const research = document.querySelector(`#primary-nav [data-research="${key}"]`);
+  const research = document.querySelector(`#more-menu [data-research="${key}"]`);
   const button = iconAction(rail,key,title,()=>{
     mobileRail(false);
     if (run) run();

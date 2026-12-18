@@ -28,9 +28,6 @@ function resizeWorkspace() {
 }
 function syncSidebar() {
   syncRail();
-  const visible = !sidebar.classList.contains('hidden');
-  document.getElementById('btn-toggle-screener').setAttribute('aria-expanded', String(visible));
-  document.getElementById('nav-chart').setAttribute('aria-current', String(!isScreenerFullscreen));
 }
 function openScreenerPanel() {
   if (sidebar.classList.contains('hidden')) toggleScreenerDrawer();

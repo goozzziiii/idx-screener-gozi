@@ -70,7 +70,8 @@ def graphite(page, width):
     for command in ('DES','FA','NEWS'):
         if width < 768:
             page.click('#more-toggle')
-        page.locator(f'[data-research="{command}"]:visible').click()
+        target = f'[data-research="{command}"]' if width < 768 else f'#workspace-rail [data-action="{command}"]'
+        page.locator(target).click()
         assert page.locator('#research').is_visible()
         assert not page.locator('#more-menu').is_visible()
         page.click('#dismiss')
@@ -83,14 +84,14 @@ def graphite(page, width):
     assert page.evaluate("""document.querySelector('#chart-price-lbl').textContent===
         'Rp '+chartPrice(candleSeries.data().at(-1).close)""")
     if width >= 768:
-        page.click('#btn-toggle-screener')
+        page.click('#workspace-rail [data-action=screener]')
         assert page.locator('#panel-screener-filters').is_visible()
         page.click('#tab-all')
-        page.click('#nav-chart')
+        page.click('#workspace-rail [data-action=all]')
         page.reload()
         page.wait_for_function("!!currentChartData")
         assert not page.locator('#screener-drawer').is_visible()
-        page.click('#btn-toggle-screener')
+        page.click('#workspace-rail [data-action=screener]')
         page.click('#tab-all')
         grip = page.locator('#resizer-1').bounding_box()
         page.mouse.move(grip['x']+30, grip['y']+2)
@@ -306,6 +307,8 @@ def regression(page):
     page.evaluate("setChartLayout('2v')")
     page.reload()
     page.wait_for_function("currentLayoutMode==='2v' && !!paneStates[1].data")
+    assert page.evaluate("currentTicker==='BBRI' && activeChartTF==='1w' && loadDrawingsList().length===0")
+    page.evaluate("loadHTFChart('BBCA','1d',0)")
     assert page.evaluate('!isDark && loadDrawingsList().length===1')
 
 
@@ -383,10 +386,10 @@ with sync_playwright() as engine:
     for width, height in [(390, 844), (1440, 900)]:
         errors = []
         tab = browser.new_page(viewport=dict(width=width, height=height))
-        tab.on('pageerror', lambda error: errors.append(str(error)))
+        tab.on('pageerror', lambda error: errors.append(error.stack))
         tab.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
         pro = browser.new_page(viewport=tab.viewport_size)
-        pro.on('pageerror', lambda error: errors.append(str(error)))
+        pro.on('pageerror', lambda error: errors.append(error.stack))
         pro.goto(URL)
         pro.wait_for_function("!!currentChartData")
         graphite_pro(pro, width)

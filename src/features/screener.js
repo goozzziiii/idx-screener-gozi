@@ -151,7 +151,7 @@ function togglePinTicker(e, ticker) {
   e.stopPropagation();
   if (pinnedTickers.includes(ticker)) pinnedTickers = pinnedTickers.filter(t => t !== ticker);
   else pinnedTickers.push(ticker);
-  localStorage.setItem('gozi_pinned_tickers', JSON.stringify(pinnedTickers));
+  saveLists();
   renderStockList();
   if (!document.getElementById('symbol-search-modal').classList.contains('hidden')) renderSymbolSearchList();
 }
@@ -230,6 +230,8 @@ function selectTimeframe(tf) {
 
 function switchScreenerTab(tab) {
   activeScreenerTab = tab;
+  document.getElementById('lists').hidden=tab!=='watch';
+  if(tab==='watch') document.getElementById('all-sort').value='CUSTOM';
   document.getElementById('watch-only').setAttribute('aria-pressed',String(tab==='watch'));
   syncRail();
   preferences.write('sidebarTab',tab);
@@ -426,6 +428,7 @@ function renderStockList() {
       return;
     }
     items.sort((a, b) => {
+      if(watch && sortMode==='CUSTOM') return pinnedTickers.indexOf(a.ticker)-pinnedTickers.indexOf(b.ticker);
       const aP = pinnedTickers.includes(a.ticker) ? 1 : 0, bP = pinnedTickers.includes(b.ticker) ? 1 : 0;
       if (aP !== bP) return bP - aP;
       if (sortMode === 'TX_DESC') return (b.tx_value_m || 0) - (a.tx_value_m || 0);
@@ -483,7 +486,6 @@ function renderStockList() {
   });
 
   document.getElementById('count-filtered').textContent = filtered.length;
-  document.getElementById('top-scr-count').textContent = filtered.length;
   renderedTickersList = filtered.map(s => s.ticker);
 
   if (!filtered.length) {

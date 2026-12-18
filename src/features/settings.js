@@ -89,7 +89,7 @@ function stylePane(index, paint = appearance) {
   syncQuote();
 }
 function refreshStyle(paint) {
-  for (const i of [0,1,2]) stylePane(i,paint);
+  for (const i of [0,1,2,3]) stylePane(i,paint);
   renderAllOverlays();
 }
 function openChartSettingsModal() {

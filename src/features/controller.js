@@ -19,6 +19,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   if (!json) return;
   dragState = null; pendingPoint = null; measurePreview = null; menu.hidden = true;
   currentTicker = tkr;
+  updateTab(tkr,tf);
   activeChartTF = tf;
   paneStates[0].ticker = tkr;
   paneStates[0].tf = tf;
@@ -84,8 +85,8 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
 
   const linked = [];
   if (currentLayoutMode !== '1') {
-    [1, 2].forEach(idx => {
-      if ((idx === 1 || currentLayoutMode.startsWith('3')) && (layoutSync.symbol || layoutSync.interval)) {
+    [1, 2, 3].forEach(idx => {
+      if (idx < Number(currentLayoutMode[0]) && (layoutSync.symbol || layoutSync.interval)) {
         const nextSym = layoutSync.symbol ? tkr : paneStates[idx].ticker;
         const nextTf = layoutSync.interval ? tf : paneStates[idx].tf;
         linked.push(loadSubPaneChart(idx, nextSym, nextTf));

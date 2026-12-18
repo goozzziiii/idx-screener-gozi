@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## 1.2.2 — Advanced Workspace
+
+Header memakai tab chart. Gunakan + untuk menambah, klik kanan atau ⋯ untuk rename, duplicate, urutkan dan tutup. Panah kiri dan kanan berpindah tab. Menu layout menyimpan preset, split dan dimensi. Watchlist mendukung beberapa daftar dan drag dalam Watchlist order.
+
 ## 1.2.1 — Graphite Pro UX
 
 - P0 (`afbf224e`) menambahkan rail kanan dengan Watchlist dari pin Symbols, Screener, riset, Object Manager, Script dan Backtest. Pada ponsel gunakan **Tools**. Panel menyimpan tab dan lebar desktop.

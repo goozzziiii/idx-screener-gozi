@@ -28,14 +28,12 @@ async function bootstrapTerminal() {
     document.getElementById('brd-ma50').textContent = `${mb.above_ma50_pct || 0}%`;
     document.getElementById('brd-bear-crt').textContent = mb.bear_crt_count || 0;
 
-    const allD = Object.values(screenerData['1d']?.all_data || {});
-    document.getElementById('top-scr-count').textContent = allD.filter(s => s.crt).length;
     renderStockList();
   }
   initializeWorkspace();
-  await loadHTFChart('BBCA', '1d', 0);
+  await restoreTab();
   const layout = preferences.read('layout');
-  if (desktop.matches && ['2v','2h','3v','3h','3l'].includes(layout)) setChartLayout(layout);
+  if (desktop.matches && ['2v','2h','3v','3h','3l','4'].includes(layout)) setChartLayout(layout);
   if (window.innerWidth < 768) {
     mobileSwitchView('chart', true);
   }

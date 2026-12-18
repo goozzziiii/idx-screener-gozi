@@ -1,4 +1,8 @@
-# Arsitektur GOZI Terminal 1.2.1
+# Arsitektur GOZI Terminal 1.2.2
+
+## 1.2.2 — Advanced Workspace
+
+tabs.js menyimpan metadata, konfigurasi indikator, tampilan dan rentang melalui tabs2. Satu chart utama dipakai ulang. layouts.js menyimpan layouts2 dan watchlists2 serta sinkronisasi timestamp. charts.js melepaskan instance pane yang ditutup dan membatalkan respons tertunda melalui requests. Grid dan resizer yang ada mencukupi kebutuhan split tetap sehingga Dockview ditunda.
 
 ## Graphite Pro UX
 

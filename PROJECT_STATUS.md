@@ -1,4 +1,12 @@
-# GOZI Terminal · Status rilis 1.2.1
+# GOZI Terminal · Status rilis 1.2.2
+
+## 1.2.2 — Advanced Workspace
+
+Header memakai tab chart. Gunakan + untuk menambah, klik kanan atau ⋯ untuk rename, duplicate, urutkan dan tutup. Panah kiri dan kanan berpindah tab. Menu layout menyimpan preset, split dan dimensi. Watchlist mendukung beberapa daftar dan drag dalam Watchlist order.
+
+Drawing mengikuti arsip ticker lintas timeframe. Pane pembanding mendukung dua MA bersama. Gunakan ↗ untuk membuka pane sebagai tab dengan alat lengkap. Mode mobile memakai satu chart saat startup. Pin lama tetap tersimpan. Baseline ada di docs/screenshots/baseline121.
+
+Pengujian lokal lulus untuk Python, registry, Fibonacci, build dan Chromium (browser.py dan sprint.py). Gunakan GOZI_TEST_URL untuk alamat server statis. Screenshot lokal [mobile](docs/screenshots/v1.2.2/390.png), [desktop](docs/screenshots/v1.2.2/1440.png) dan [lebar](docs/screenshots/v1.2.2/1920.png). Backup awal sprint `backup/master-sprint-bdecc5a1`.
 
 **Graphite Pro UX** · [Aplikasi](https://goozzziiii.github.io/idx-screener-gozi/) · [main](https://github.com/goozzziiii/idx-screener-gozi/commits/main/) · [Arsitektur](docs/architecture.md)
 

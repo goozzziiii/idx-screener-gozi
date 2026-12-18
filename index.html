@@ -26,12 +26,10 @@
           <span id="top-ticker-lbl" class="text-[11px] font-bold uppercase t-text-main">BBCA</span>
       <span class="search-hint">Search symbol</span>
     </button>
-    <nav id="primary-nav" aria-label="Workspace">
-      <button id="nav-chart" onclick="showChart()">Chart</button>
-      <button data-research="DES">Overview</button>
-      <button data-research="FA">Financials</button>
-      <button data-research="NEWS">News</button>
-      <button id="btn-toggle-screener" onclick="openScreenerPanel()">Screener <span id="top-scr-count"></span></button>
+    <nav id="tab-strip" aria-label="Chart tabs">
+      <div id="chart-tabs" role="tablist"></div>
+      <button id="add-chart" title="New chart tab">+</button>
+      <button id="tab-options" title="Chart tab options">⋯</button>
     </nav>
     <button id="command-open" title="Command palette · Ctrl / ⌘ K" aria-label="Command palette">
       <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 5 5 5-5 5m7-1h7"/></svg>
@@ -46,6 +44,9 @@
 
         <!-- Layout & Sync Popover -->
         <div id="layout-popover" class="hidden fixed right-4 top-11 z-50 w-64 t-bg-panel border t-border rounded-xs p-3 shadow-2xl space-y-3 text-xs" onclick="event.stopPropagation()">
+          <button id="layouts" class="mini">Workspace · Charting</button>
+          <button id="lay-opt-4" class="mini lay-opt-btn" onclick="setChartLayout('4')">2 × 2</button>
+
           <button class="md:hidden t-accent-text" onclick="saveGlobalPresetAsDefault()">Save Layout</button>
           <div>
             <div class="text-[10px] font-bold t-text-muted uppercase tracking-wider mb-1.5">MULTI-CHART LAYOUT (MAX 3)</div>
@@ -497,6 +498,7 @@
         </div>
       </div>
 
+      <div id="lists" hidden></div>
       <div id="panel-all-search" class="p-2 border-b t-border flex items-center space-x-1.5 shrink-0">
         <button id="watch-only" aria-label="Watchlist" title="Show pinned symbols" onclick="switchScreenerTab(activeScreenerTab==='watch'?'all':'watch')">★</button>
         <input type="text" id="all-quick-search" oninput="renderStockList()" placeholder="Cari kode emiten (mis. BBCA, BUMI, DEWA)..." class="flex-1 rounded-xs px-2.5 py-1 text-[11px] uppercase">
@@ -504,7 +506,7 @@
           <option value="TX_DESC">Tx Tertinggi (Rp)</option>
           <option value="VOL_DESC">RVOL Tertinggi</option>
           <option value="CHG_DESC">% Naik Tertinggi</option>
-          <option value="TICKER_ASC">A - Z</option>
+          <option value="CUSTOM">Watchlist order</option><option value="TICKER_ASC">A - Z</option>
         </select>
       </div>
 
@@ -1009,6 +1011,9 @@
 <script src="src/app/workspace.js"></script>
 <script src="src/app/pro.js"></script>
 <script src="src/app/shortcuts.js"></script>
+<link rel="stylesheet" href="src/styles/sprint.css">
+<script src="src/app/tabs.js"></script>
+<script src="src/app/layouts.js"></script>
 <script src="src/app/main.js"></script>
 <script src="search-filter-ui.js"></script>
 </body>
