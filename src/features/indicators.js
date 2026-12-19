@@ -410,7 +410,7 @@ function openIndSettingsModal(key) {
   const title = document.getElementById('ind-modal-title');
   const body = document.getElementById('ind-modal-body');
   const c = indConfig[key];
-  if(studySpecs[key]){
+  if(key==='autoPattern'){ title.textContent='Chart patterns';shapeSettings(body,c); } else if(studySpecs[key]){
     title.textContent=studySpecs[key][0];studySettings(key,body,c);
   } else if (key === 'instVwap') {
     title.textContent = 'Institutional Anchored VWAP Settings';
@@ -459,7 +459,7 @@ function openIndSettingsModal(key) {
       <div class="flex items-center justify-between"><span>Fast / Slow / Sig</span><div class="space-x-1"><input type="number" id="inp-mc-fast" value="${c.fast||12}" class="w-12 px-1 py-0.5 rounded-xs text-right"><input type="number" id="inp-mc-slow" value="${c.slow||26}" class="w-12 px-1 py-0.5 rounded-xs text-right"><input type="number" id="inp-mc-sig" value="${c.sig||9}" class="w-12 px-1 py-0.5 rounded-xs text-right"></div></div>
       <div class="flex items-center justify-between"><span>MACD / Sig Color</span><div class="space-x-1"><input type="color" id="inp-mc-col1" value="${c.colorLine||'#0068ff'}"><input type="color" id="inp-mc-col2" value="${c.colorSig||'#fb8b1e'}"></div></div>
     `;
-  } else if (key === 'divLines' || key === 'autoPattern') {
+  } else if (key === 'divLines') {
     title.textContent = `${getIndicatorSummaryLabel(key)} Colors`;
     body.innerHTML = `<div class="flex items-center justify-between"><span>Bull / Bear Color</span><div class="space-x-1"><input type="color" id="inp-gen-bull" value="${c.bullColor || '#4af6c3'}"><input type="color" id="inp-gen-bear" value="${c.bearColor || '#ff433d'}"></div></div>`;
   } else if (key === 'autoFibo') {
@@ -486,7 +486,8 @@ function resetSingleIndDefault() {
 function saveIndSettingsModal(shouldClose = true) {
   const k = editingIndKey;
   if (!k) return;
-  if(studySpecs[k])saveStudySettings(indConfig[k]);
+  if(k==='autoPattern')saveProFields(indConfig[k]);
+  else if(studySpecs[k])saveStudySettings(indConfig[k]);
   else if (k === 'instVwap') {
     indConfig.instVwap.anchor = document.getElementById('inp-vw-anchor').value;
     indConfig.instVwap.widthVwap = parseFloat(document.getElementById('inp-vw-width').value) || 2;
@@ -529,7 +530,7 @@ function saveIndSettingsModal(shouldClose = true) {
     indConfig.macd.colorSig = document.getElementById('inp-mc-col2').value;
     macdLineSeries.applyOptions({ color: indConfig.macd.colorLine });
     macdSigSeries.applyOptions({ color: indConfig.macd.colorSig });
-  } else if (k === 'divLines' || k === 'autoPattern') {
+  } else if (k === 'divLines') {
     indConfig[k].bullColor = document.getElementById('inp-gen-bull').value;
     indConfig[k].bearColor = document.getElementById('inp-gen-bear').value;
   } else if (k === 'autoFibo') {

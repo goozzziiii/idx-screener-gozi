@@ -115,7 +115,7 @@ const INDICATOR_CATALOG_META = [
   { key: 'ma2', title: 'Moving Average #2 (EMA / SMA)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Moving Average sekunder untuk konfirmasi crossover' },
   { key: 'crt', title: 'CRT Dynamic Levels & Signals', cat: 'HARMONIC', author: 'Gozi SMC', desc: 'Candle Range Theory CRTH, 50% Midpoint, CRTL, dan status Potential/Confirmed' },
   { key: 'divLines', title: 'Visual Divergence Lines (RSI / Stoch / MACD)', cat: 'OSCILLATOR', author: 'Gozi Engine', desc: 'Garis konfirmasi Regular & Hidden Divergence langsung pada harga dan osilator' },
-  { key: 'autoPattern', title: 'Auto Chart & Candlestick Patterns (35)', cat: 'HARMONIC', author: 'Gozi Engine', desc: 'Deteksi otomatis pola geometris (H&S, Double Top/Bottom, Triangle, Wedge, Cup & Handle)' },
+  { key: 'autoPattern', title: 'Auto Chart Patterns', cat: 'HARMONIC', author: 'Gozi Engine', desc: 'Reversals, triangles, wedges, channels, flags and pennants' },
   { key: 'autoFibo', title: 'Auto-Fibonacci Retracement (IDX Tick)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Level Fibonacci otomatis dengan pembulatan fraksi harga BEI' },
   { key: 'flow', title: 'Institutional Volume Flow Proxy', cat: 'OVERLAY', author: 'Gozi Inst.', desc: 'Kurva akumulasi/distribusi berbasis tekanan close, RVOL, dan OBV' },
   { key: 'rsi', title: 'Relative Strength Index (RSI + SMA)', cat: 'OSCILLATOR', author: 'Gozi Core', desc: 'Osilator RSI dengan garis Moving Average internal' },

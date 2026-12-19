@@ -40,8 +40,9 @@ function renderAutoAndDivergenceOverlays() {
     });
   }
 
-  const patterns = currentChartData.auto_patterns || [];
-  if (isIndShown('autoPattern') && patterns.length > 0) {
+  const patterns = (indConfig.autoPattern.legacy ? currentChartData.auto_patterns : null) || [];
+  if(isIndShown('autoPattern') && !indConfig.autoPattern.legacy) layers.autoPattern=shapeOverlay();
+  if (isIndShown('autoPattern') && !layers.autoPattern && patterns.length > 0 && !isReplayActive) {
     patterns.forEach(pat => {
       const mainCol = pat.bias === 'BULL' ? (indConfig.autoPattern.bullColor || '#4af6c3') : (pat.bias === 'BEAR' ? (indConfig.autoPattern.bearColor || '#ff433d') : '#06b6d4');
       hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${mainCol}66; color:${mainCol}">[PAT] ${pat.name.toUpperCase()} [${pat.status}] · ${pat.confidence}/100</span>`);
