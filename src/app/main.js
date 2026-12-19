@@ -70,3 +70,8 @@ if (personalMode) {
     button.disabled = false;
   };
 }
+if(document.querySelector('meta[name="gozi-demo"]')){
+  const banner=element(document.body,'div','SYNTHETIC DEMO · ALL DATA SIMULATED');
+  banner.id='simulation-notice';
+  document.title='GOZI · Synthetic demo';
+}

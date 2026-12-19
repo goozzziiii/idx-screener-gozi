@@ -2,7 +2,7 @@ name: GOZI Terminal
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'vendor/**', '*.js', 'package*.json', '.github/workflows/terminal.yml']
+    paths: ['index.html', 'backend/gozi/demo.py', 'src/**', 'vendor/**', '*.js', 'package*.json', '.github/workflows/terminal.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,11 +32,9 @@ jobs:
           npm ci --ignore-scripts
           npm run build
           git diff --exit-code -- vendor
-          node tests/registry.cjs
-          node tests/fibonacci.cjs
-          node tests/harmonics.cjs
-          mkdir site
-          cp -r index.html src vendor data *.js site/
+          for suite in tests/*.cjs; do node "$suite"; done
+          python tests/parity.py
+          python -m backend.gozi.demo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

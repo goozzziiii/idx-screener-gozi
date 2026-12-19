@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      GOZI_YAHOO_SCOPE: ${{ vars.GOZI_YAHOO_SCOPE }}
+      GOZI_YAHOO_SCOPE: ""  # Personal feeds are never GitHub jobs.
       IDX_SESSIONS: ${{ vars.IDX_SESSIONS }}
     outputs:
       changed: ${{ steps.publish.outputs.changed }}
@@ -74,7 +74,7 @@ jobs:
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add data/
+          git add -- data/economic_calendar.json data/economic_observations.json
           if git diff --cached --quiet; then
             echo "No published changes" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -82,8 +82,7 @@ jobs:
           git commit -m "Validated market update $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          mkdir site
-          cp -r index.html src vendor data *.js site/
+          python -m backend.gozi.demo
 
       - name: Report failed validation or publication
         if: failure()

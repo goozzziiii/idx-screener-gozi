@@ -83,3 +83,4 @@
 #harmonic-explorer summary {font-weight:600;cursor:pointer;color:var(--accent)}
 #harmonic-explorer button {display:grid;gap:3px;margin-top:7px;font-size:11px;padding:6px;text-align:left;border:var(--hairline);width:100%;border-radius:4px}
 #harmonic-explorer button:hover,#harmonic-explorer [aria-pressed=true] {border-color:var(--accent)}
+#simulation-notice {position:fixed;bottom:2px;left:50%;transform:translateX(-50%);background:var(--bg-panel);color:var(--accent);padding:2px 7px;z-index:9999;font:600 10px monospace;white-space:nowrap;pointer-events:none;border:var(--hairline)}

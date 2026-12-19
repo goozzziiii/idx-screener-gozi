@@ -43,3 +43,10 @@ function swingLevels(bars,options={}) {
   });
 }
 if(typeof module!=='undefined') module.exports={swingStream,swingLevels};
+
+// Invalid legacy candles must not interrupt rendering or bridge a missing observation.
+function validSwingSeries(bars) {
+  return bars.every((b,i)=>b&&b.time!=null&&(!i||b.time>bars[i-1].time)
+    && [b.low,b.high,b.open,b.close].every(Number.isFinite)&&b.low>0
+    && b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close));
+}

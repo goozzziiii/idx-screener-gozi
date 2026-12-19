@@ -18,7 +18,8 @@ function updateTab(ticker,tf) {
 }
 async function restoreTab() {
   const tab=activeTab();
-  if (screenerData?.metadata?.scope === 'personal' && !market.getSnapshot(tab.ticker)) {
+  if (['personal','demo'].includes(screenerData?.metadata?.scope) && !market.getSnapshot(tab.ticker)) {
+    delete tab.range;
     tab.ticker = Object.keys(screenerData['1d'].all_data).find(s=>s!=='IHSG');
     tab.tf = '1d';
   }

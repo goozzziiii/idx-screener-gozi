@@ -698,7 +698,7 @@ def compute_auto_fib_and_patterns(df):
 
     # Ambil maksimal 2 pola teratas agar chart tidak bertumpuk penuh garis
     selected_pats = all_pats[:2]
-    primary_label = f"{selected_pats[0]['name']} ({selected_pats[0]['confidence']}%)" if selected_pats else ""
+    primary_label = f"{selected_pats[0]['name']} (fit {selected_pats[0]['confidence']}/100)" if selected_pats else ""
 
     return {
         "fibo": fibo_obj,

@@ -26,6 +26,10 @@ function studySettings(key,body,c){
     if(type==='number'){input.min=2;input.max=500;}
     input.value=c[id];
   }
+  if(["hma","alma"].includes(key)){
+    const ref=element(body,"a","Math reference · Vela");
+    ref.href="https://velacharts.dev";ref.target="_blank";ref.rel="noopener noreferrer";
+  }
 }
 function saveStudySettings(c){
   for(const field of document.querySelectorAll('#ind-modal-body [data-option]')){
@@ -44,6 +48,7 @@ function createStudyPane(key){
   const label=action(host,studySpecs[key][0],()=>openIndSettingsModal(key));
   label.style.cssText='position:absolute;left:8px;top:2px;z-index:2;font-size:11px';
   const chart=LightweightCharts.createChart(host,{...getBaseChartOptions(),localization:{priceFormatter:p=>p.toFixed(2)},handleScale:false,handleScroll:false});
+  chart.subscribeCrosshairMove(({time})=>syncStudyPointer(chart,time));
   const sync=r=>{if(r&&host.clientWidth)chart.timeScale().setVisibleLogicalRange(r);};
   const observer=new ResizeObserver(()=>{
     if(host.clientWidth)chart.resize(host.clientWidth,host.clientHeight);
@@ -81,6 +86,7 @@ function refreshExtraStudies(){
         else view.lines[i].applyOptions(opts);
         view.lines[i].setData(a.map((value,j)=>Number.isFinite(value)?{time:candles[j].time,value}:{time:candles[j].time}));
       });
+      view.values=values;
       const readout=values.map(a=>a.at(-1)?.toFixed(3)??'—').join(' / ');
       if(view.label)view.label.textContent=title+'  '+readout;
       const span=document.getElementById('leg-val-'+key);

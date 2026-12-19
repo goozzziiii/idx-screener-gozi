@@ -8,7 +8,7 @@ function proScan(){
   const key=[cfg.percent,cfg.atr,cfg.minBars,cfg.maxBars,cfg.fibTol].join('/');
   if(harmonicCache?.bars===bars&&harmonicCache.key===key)return harmonicCache;
   const stream=harmonicStream(cfg);
-  bars.forEach(stream.push);
+  if(validSwingSeries(bars))bars.forEach(stream.push);
   return harmonicCache={key,bars,stream,items:[...stream.results.values()].reverse()};
 }
 function proItems(){
@@ -92,9 +92,10 @@ function harmonicOverlay(){
   return svg;
 }
 function harmonicExplorer(){
-  const panel=document.getElementById('harmonic-explorer');
+  const panel=harmonicPanel;
   panel.hidden=!isIndShown('autoHarmonic')||activePaneIdx!==0;
-  if(panel.hidden||!currentChartData)return;
+  if(panel.hidden||!currentChartData){panel.remove();return;}
+  if(!panel.isConnected)infoHead.header.after(panel);
   const list=panel.lastElementChild;
   list.replaceChildren();
   const rows=proItems();
@@ -123,4 +124,3 @@ harmonicPanel.ontoggle=()=>preferences.write('harmonicOpen',harmonicPanel.open);
 harmonicPanel.hidden=true;
 element(harmonicPanel,'summary','Harmonic Explorer');
 element(harmonicPanel,'div');
-infoHead.header.after(harmonicPanel);

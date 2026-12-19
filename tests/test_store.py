@@ -41,3 +41,33 @@ class Recovery(unittest.TestCase):
             download.reset_mock()
             update.refresh(root)
             download.assert_not_called()
+
+    @patch("backend.gozi.update.sleep")
+    @patch("backend.gozi.providers.yahoo.download")
+    def test_calendar_gap_and_rollback(self, download, sleep):
+        from contextlib import closing
+        import sqlite3
+        dates = pd.bdate_range(end="2025-01-31", periods=60)
+        sessions = list(dates.strftime("%Y-%m-%d"))
+        frame = pd.DataFrame([[10,12,9,11,500]] * 60, columns=production.COLS, index=dates)
+        frame["Dividends"] = 0.
+        frame.loc[dates[-1], "Dividends"] = 1.25
+        download.return_value = frame
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "personal-config.json"
+            current = root / "current"
+            cfg = dict(provider="yahoo", symbols=["BBCA"], automation_authorized=True)
+            production.write(config, dict(cfg, verified_sessions=sessions[:55]+sessions[56:]))
+            update.refresh(root)
+            self.assertEqual(len(store.read(current)["bars"]["BBCA"]),59)
+            before = current.resolve()
+            production.write(config, dict(cfg, verified_sessions=sessions))
+            with patch("backend.gozi.personal.prod.write", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    update.refresh(root)
+            self.assertEqual(current.resolve(),before)
+            update.refresh(root)
+            self.assertEqual(len(store.read(current)["bars"]["BBCA"]),60)
+            with closing(sqlite3.connect(current/store.NAME)) as db:
+                self.assertEqual(db.execute("select value from actions where symbol='BBCA'").fetchall(),[(1.25,)])

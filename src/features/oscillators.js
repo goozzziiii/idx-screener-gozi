@@ -77,6 +77,14 @@ function syncStudyPointer(source,time) {
       else mainChart.clearCrosshairPosition();
       syncPointer(0,time);
     }
+    for(const [key,view] of extraStudies){
+      if(!view.label||!view.values)continue;
+      const values=view.values.map(line=>line[index]);
+      view.label.textContent=studySpecs[key][0]+'  '+values.map(v=>v?.toFixed(3)??'—').join(' / ');
+      if(view.chart===source)continue;
+      if(time&&Number.isFinite(values[0]))view.chart.setCrosshairPosition(values[0],time,view.lines[0]);
+      else view.chart.clearCrosshairPosition();
+    }
     for(const {key,chart,series,labels} of studies) {
       if(!isPaneVisible(key)) continue;
       const values=series.map(s=>{

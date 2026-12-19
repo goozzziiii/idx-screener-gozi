@@ -2,7 +2,7 @@ let shapeCache;
 function shapeOverlay(){
   const c={...patternDefaults,...indConfig.autoPattern},bars=currentChartData.candles;
   if(shapeCache?.bars!==bars||shapeCache.config!==JSON.stringify(c)){
-    shapeCache={bars,config:JSON.stringify(c),items:detectShapes(bars,swingLevels(bars,c),c)
+    shapeCache={bars,config:JSON.stringify(c),items:(validSwingSeries(bars)?detectShapes(bars,swingLevels(bars,c),c):[])
       .sort((a,b)=>b.points.at(-1).index-a.points.at(-1).index||b.points.length-a.points.length)};
   }
   let svg='',count=0,left=bars.length;
