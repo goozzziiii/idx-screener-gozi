@@ -48,7 +48,7 @@ for(const [idx,key] of fieldsQuick.entries()) {
   input.required=true;
   if(key.startsWith('fee')) {
     input.min='0';
-    input.title='Zero uses the Backtest default fee';
+    input.title='Cost per side in percent';
   }
   if(key==='capital') input.min='1000000';
   input.step='any';

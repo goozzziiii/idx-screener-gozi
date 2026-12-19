@@ -59,7 +59,13 @@ def desk(page,width):
         page.click('#instrument button')
         assert not page.locator('#workspace-rail').is_visible()
         page.click('#rail-switch')
-    for preset in ['ma_stoch','breakout_rvol','rsi_rebound']:
+    for j,preset in enumerate(['ma_stoch','breakout_rvol','rsi_rebound','ma_stoch']):
+        if j==3:
+            page.click('#quick-test [title="Execution assumptions"]')
+            page.select_option('#execution-options select','next')
+            page.fill('#execution-options [name=bps]','15')
+            page.locator('#execution-options').get_by_text('Apply',exact=True).click()
+            assert page.evaluate("executionPolicy.mode==='next' && executionPolicy.bps===15")
         page.select_option('#quick-preset',preset)
         page.click('#quick-run')
         result = page.locator('#quick-test dd').all_text_contents()

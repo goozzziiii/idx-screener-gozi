@@ -167,12 +167,22 @@ async function runBacktestEngine() {
 function backtestInputs(prefix) {
   const initCapital = Math.max(1000000, parseFloat(document.getElementById(prefix+'capital').value) || 100000000);
   const riskPct = Math.max(0.1, parseFloat(document.getElementById(prefix+'risk-pct').value) || 1.0) / 100;
-  const feeBuy = Math.max(0, parseFloat(document.getElementById(prefix+'fee-buy').value) || 0.15) / 100;
-  const feeSell = Math.max(0, parseFloat(document.getElementById(prefix+'fee-sell').value) || 0.25) / 100;
-  return {initCapital,riskPct,feeBuy,feeSell};
+  const fee = (id, fallback) => {
+    const v=parseFloat(document.getElementById(prefix+id).value);
+    if(executionPolicy.mode==='legacy'&&v===0)return fallback/100;
+    return Math.max(0,Number.isFinite(v)?v:fallback)/100;
+  };
+  const feeBuy=fee('fee-buy',.15);
+  const feeSell=fee('fee-sell',.25);
+  return {initCapital,riskPct,feeBuy,feeSell,...executionPolicy};
 }
 
-function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
+function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='legacy',bps=0}) {
+  const next=mode==='next';
+  if(!['legacy','next'].includes(mode)||![feeBuy,feeSell].every(v=>Number.isFinite(v)&&v>=0&&v<1))
+    throw Error('Invalid execution options');
+  if(!Number.isFinite(bps)||bps<0||bps>1000)throw Error('Invalid slippage');
+  const slip=next?bps/10000:0;
   let strategyFn = null;
   try {
     strategyFn = new Function('ctx', `${code}\nif (typeof onBar === 'function') return onBar(ctx); return null;`);
@@ -222,12 +232,46 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
   const markers = [];
   const equityCurve = [];
 
+  let pending=null;
+  function enter(sig,bar,i,sigTime){
+    const entry = next ? bar.open*(1+slip) : snapToIDXTick(sig.entry);
+    const sl = snapToIDXTick(sig.sl);
+    const tp = snapToIDXTick(sig.tp);
+    const riskPerLot = Math.max(1, (entry - sl) * 100);
+    const maxRiskRp = equity * riskPct;
+    const maxAffordableLots = Math.floor((equity * 0.98) / (entry * 100 * (1 + feeBuy)));
+    const lots = Math.max(next?0:1, Math.min(maxAffordableLots, Math.floor(maxRiskRp / riskPerLot)));
+
+    if ((!next || (sl>0 && sl<bar.open && entry<tp)) && lots >= 1 && maxAffordableLots >= 1) {
+      openPos = { signalTime:sigTime, entryIdx: i, entryDate: bar.time, entry, sl, tp, lots };
+      markers.push({
+        time: bar.time,
+        position: 'belowBar',
+        color: '#38bdf8',
+        shape: 'arrowUp',
+        text: `BUY @${Math.round(entry)}`
+      });
+    }
+  }
+  if(next&&volMap.size!==volumes.length)throw Error("Duplicate volume observations");
+  if(next&&candles.some((b,i)=>!b||b.time==null||i&&b.time<=candles[i-1].time||
+    ![b.open,b.high,b.low,b.close].every(Number.isFinite)||b.low<=0||
+    b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)||
+    !Number.isFinite(volMap.get(b.time))||volMap.get(b.time)<0))throw Error('Invalid or incomplete OHLCV');
   for (let i = 0; i < candles.length; i++) {
     const bar = candles[i];
 
-    if (openPos && i > openPos.entryIdx) {
+    if(pending){
+      if(volMap.get(bar.time)>0)enter(pending,bar,i,pending.signalTime);
+      pending=null;
+    }
+    if (openPos && (next ? volMap.get(bar.time)>0 : i > openPos.entryIdx)) {
       let exitPrice = null, status = null;
-      if (bar.low <= openPos.sl) {
+      if(next && bar.open<=openPos.sl){
+        exitPrice=bar.open;status='SL GAP';
+      }else if(next && bar.open>=openPos.tp){
+        exitPrice=openPos.tp;status='TP GAP';
+      }else if (bar.low <= openPos.sl) {
         exitPrice = openPos.sl;
         status = 'SL';
       } else if (bar.high >= openPos.tp) {
@@ -239,6 +283,7 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
       }
 
       if (exitPrice !== null) {
+        if(next&&slip)exitPrice*=1-slip;
         const shares = openPos.lots * 100;
         const grossBuy = openPos.entry * shares;
         const grossSell = exitPrice * shares;
@@ -250,6 +295,7 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
 
         trades.push({
           no: trades.length + 1,
+          signalTime: openPos.signalTime, execution:mode, bps:next?bps:0, feeBuy, feeSell,
           entryDate: openPos.entryDate,
           exitDate: bar.time,
           entryIdx: openPos.entryIdx,
@@ -290,24 +336,8 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
       }
 
       if (sig && sig.action === 'BUY' && sig.entry > sig.sl && sig.tp > sig.entry) {
-        const entry = snapToIDXTick(sig.entry);
-        const sl = snapToIDXTick(sig.sl);
-        const tp = snapToIDXTick(sig.tp);
-        const riskPerLot = Math.max(1, (entry - sl) * 100);
-        const maxRiskRp = equity * riskPct;
-        const maxAffordableLots = Math.floor((equity * 0.98) / (entry * 100 * (1 + feeBuy)));
-        const lots = Math.max(1, Math.min(maxAffordableLots, Math.floor(maxRiskRp / riskPerLot)));
-
-        if (lots >= 1 && maxAffordableLots >= 1) {
-          openPos = { entryIdx: i, entryDate: bar.time, entry, sl, tp, lots };
-          markers.push({
-            time: bar.time,
-            position: 'belowBar',
-            color: '#38bdf8',
-            shape: 'arrowUp',
-            text: `BUY @${Math.round(entry)}`
-          });
-        }
+        if(next)pending={...sig,signalTime:bar.time};
+        else enter(sig,bar,i,bar.time);
       }
     }
 
@@ -327,7 +357,7 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
   const netR = trades.reduce((s, t) => s + t.rMult, 0);
   const netRp = finalEquity - initCapital;
 
-  return {candles, markers, equityCurve, trades, maxDD, winRate, pf, netR, netRp};
+  return {openPosition:openPos,execution:mode,slippageBps:slip*10000,candles, markers, equityCurve, trades, maxDD, winRate, pf, netR, netRp};
 }
 
 function renderBacktestResults({candles,markers,equityCurve,trades,maxDD,winRate,pf,netR,netRp}) {
@@ -382,8 +412,8 @@ function focusBacktestTrade(entryIdx, exitIdx) {
 
 function exportBacktestCSV() {
   if (!lastBacktestTrades.length) { showToast('Belum ada hasil backtest untuk diexport.'); return; }
-  const headers = ['No,EntryDate,ExitDate,Entry,Exit,SL,TP,Lots,NetPnL_Rp,R_Multiple,Status'];
-  const rows = lastBacktestTrades.map(t => `${t.no},${t.entryDate},${t.exitDate},${t.entry},${t.exit},${t.sl},${t.tp},${t.lots},${Math.round(t.netPnL)},${t.rMult.toFixed(2)},${t.status}`);
+  const headers = ['No,EntryDate,ExitDate,Entry,Exit,SL,TP,Lots,NetPnL_Rp,R_Multiple,Status,SignalTime,Execution,SlippageBps,FeeBuy,FeeSell'];
+  const rows = lastBacktestTrades.map(t => `${t.no},${t.entryDate},${t.exitDate},${t.entry},${t.exit},${t.sl},${t.tp},${t.lots},${Math.round(t.netPnL)},${t.rMult.toFixed(2)},${t.status},${t.signalTime},${t.execution},${t.bps},${t.feeBuy},${t.feeSell}`);
   const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
