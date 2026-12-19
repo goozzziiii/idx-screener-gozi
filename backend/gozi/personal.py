@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from backend.gozi import daily, production as prod
+from backend.gozi import daily, production as prod, store
 
 
 def outside_git(path):
@@ -44,16 +44,20 @@ def ingest(path, directory, source, sessions, now=None):
         raise ValueError("verified completed sessions and source ID required")
     target = max(days)
     groups = read_export(path)
+    return commit(directory, groups, source, days, target, now)
+
+
+def commit(directory, groups, source, days, target, now, actions=()):
     root = outside_git(directory)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     if root.stat().st_mode & 0o077:
         raise ValueError("use a dedicated private directory (mode 700)")
     with (root / ".import.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return build_snapshot(root, groups, source, days, target, now)
+        return build_snapshot(root, groups, source, days, target, now, actions)
 
 
-def build_snapshot(root, groups, source, days, target, now):
+def build_snapshot(root, groups, source, days, target, now, actions):
     from backend.gozi.coverage import breadth
     import harmonic_vwap
     import screener
@@ -63,7 +67,7 @@ def build_snapshot(root, groups, source, days, target, now):
     if current.is_symlink() or current.exists():
         if not current.is_symlink() or current.resolve(strict=True).parent != root:
             raise ValueError("invalid snapshot pointer")
-        previous = prod.load(current / "history.json")
+        previous = store.read(current) if (current / store.NAME).exists() else prod.load(current / "history.json")
         prior = previous["bars"]
         if previous["source"] != source or prior.keys() != groups.keys():
             raise ValueError("use a new directory for a different series or universe")
@@ -77,7 +81,12 @@ def build_snapshot(root, groups, source, days, target, now):
         snap = daily.refresh(symbol, source=source, providers={source: lambda _: old + rows},
                              now=now, expected_day=target)
         bars = [asdict(b) for b in snap.bars]
-        if (len(bars) < 40 or snap.data_as_of != target or bars[:len(old)] != old
+        old_dates = {b["time"] for b in old}
+        indexed = {b["time"]: b for b in bars}
+        if (len(bars) < 40 or snap.data_as_of != target
+                or any(indexed.get(b["time"]) != b for b in old)
+                or any(b["time"] <= last and b["time"] not in days
+                       for b in bars if b["time"] not in old_dates)
                 or len({daily.session_date(r["time"]) for r in rows}) != len(rows)):
             raise ValueError(f"{symbol}: short, duplicate, revised or unexpected series")
         if max(daily.session_date(r["time"]) for r in rows) != target:
@@ -92,7 +101,7 @@ def build_snapshot(root, groups, source, days, target, now):
         frame.index = pd.to_datetime(frame.index)
         frame.columns = prod.COLS
         frames[symbol] = frame
-    if history == prior:
+    if history == prior and (current / store.NAME).exists():
         return current / "data"
 
     bench = frames["IHSG"]
@@ -105,6 +114,7 @@ def build_snapshot(root, groups, source, days, target, now):
     with TemporaryDirectory(dir=root) as tmp:
         stage = Path(tmp)
         data = stage / "data"
+        store.save(stage, current, source, history, int(now.timestamp()), actions)
         prod.write(stage / "history.json", dict(source=source, bars=history))
         for symbol, frame in frames.items():
             chart, summaries = screener.build_symbol(frame, symbol, returns, {}, change)

@@ -2,6 +2,8 @@
 import argparse
 import mimetypes
 import re
+from threading import Lock
+from backend.gozi.update import refresh
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -13,6 +15,15 @@ APP = Path(__file__).resolve().parents[2]
 
 def server(directory, port=8787):
     root = outside_git(directory)
+    lock = Lock()
+
+    def update():
+        try:
+            return refresh(root)
+        except Exception:
+            return "Failed · retained"
+
+    status = update()
     snapshot = (root / "current").resolve(strict=True)
     data = snapshot / "data"
     if snapshot.parent != root or data.is_symlink() or root.stat().st_mode & 0o077:
@@ -21,6 +32,28 @@ def server(directory, port=8787):
         raise ValueError("personal snapshot required")
 
     class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            nonlocal data, status
+            host = f"127.0.0.1:{self.server.server_port}"
+            if (self.path != "/refresh" or self.headers.get("Host") != host
+                    or self.headers.get("Origin") != "http://" + host
+                    or self.headers.get("X-Gozi-Refresh") != "1"):
+                return self.send_error(403)
+            if not lock.acquire(False):
+                return self.send_error(409)
+            try:
+                status = update()
+                latest = (root / "current").resolve(strict=True)
+                candidate = latest / "data"
+                if (latest.parent != root or candidate.is_symlink()
+                        or load(candidate / "screener_idx.json")["metadata"]["scope"] != "personal"):
+                    return self.send_error(409)
+                data = candidate
+                self.send_response(204)
+                self.end_headers()
+            finally:
+                lock.release()
+
         def do_GET(self):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
@@ -39,7 +72,7 @@ def server(directory, port=8787):
                 return self.send_error(404)
             content = path.read_bytes()
             if name == "index.html":
-                content = content.replace(b"<head>", b'<head><meta name="gozi-local" content="1">', 1)
+                content = content.replace(b"<head>", b'<head><meta name="gozi-local" content="' + status.encode() + b'">', 1)
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")
             self.send_header("Content-Length", str(len(content)))
@@ -58,5 +91,5 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     with server(args.directory) as http:
-        print("http://127.0.0.1:8787/  Restart after import.")
+        print("http://127.0.0.1:8787/  Use Refresh Data after import.")
         http.serve_forever()

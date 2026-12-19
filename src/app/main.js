@@ -50,3 +50,23 @@ async function bootstrapTerminal() {
   }
 }
 bootstrapTerminal().then(initShell);
+
+const personalMode = document.querySelector('meta[name="gozi-local"]');
+if (personalMode) {
+  const button = document.createElement('button');
+  button.textContent = 'Refresh Data';
+  button.title = personalMode.content;
+  const stamp = document.querySelector('.freshness');
+  stamp.querySelector('span').textContent = personalMode.content;
+  stamp.after(button);
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    try {
+      const res = await fetch('/refresh', {method:'POST',headers:{'X-Gozi-Refresh':'1'}});
+      if (res.ok) return location.reload();
+    } catch {}
+    button.textContent = 'Retry refresh';
+    button.disabled = false;
+  };
+}
