@@ -357,7 +357,7 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='le
   const netR = trades.reduce((s, t) => s + t.rMult, 0);
   const netRp = finalEquity - initCapital;
 
-  return {openPosition:openPos,execution:mode,slippageBps:slip*10000,candles, markers, equityCurve, trades, maxDD, winRate, pf, netR, netRp};
+  return {strategyVersion:'gozi.execution/1.4.1',indicatorVersion:typeof precisionMode!=='undefined'&&precisionMode?mathVersion:'legacy',openPosition:openPos,execution:mode,slippageBps:slip*10000,candles, markers, equityCurve, trades, maxDD, winRate, pf, netR, netRp};
 }
 
 function renderBacktestResults({candles,markers,equityCurve,trades,maxDD,winRate,pf,netR,netRp}) {

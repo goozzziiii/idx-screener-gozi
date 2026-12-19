@@ -42,7 +42,7 @@ function swingLevels(bars,options={}) {
     return {scale,confirmed:s.confirmed,structure:s.structure,provisional:s.provisional};
   });
 }
-if(typeof module!=='undefined') module.exports={swingStream,swingLevels};
+if(typeof module!=='undefined') module.exports={swingStream,swingLevels,validSwingSeries};
 
 // Invalid legacy candles must not interrupt rendering or bridge a missing observation.
 function validSwingSeries(bars) {

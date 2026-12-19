@@ -51,7 +51,7 @@ function validationDialog(){
           if(id==='macd')Object.assign(params,{period:m.slow,fast:m.fast,signal:m.sig});
           if(id==='stochRSI')Object.assign(params,{period:s.rsiLen,window:s.stochLen,k:s.smoothK,d:s.smoothD});
         }
-        const plots=classicPeriods[id]?classicValues(id,candles,params):computeIndicator(id,candles,params);
+        const {plots}=GoziAnalysis.indicator(id,candles,params);
         const lines=[['time',...plots.map((_,i)=>id+'_'+(i+1))],...candles.map((b,i)=>[b.time,...plots.map(a=>a[i])])];
         const a=document.createElement('a');
         a.download=[ticker,tf,id,params.period,params.source,'v141'].join('-')+'.csv';

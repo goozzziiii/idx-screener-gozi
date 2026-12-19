@@ -46,4 +46,4 @@ function classicValues(id,bars,{period=classicPeriods[id],fast=12,signal=9,windo
 function alignedPoints(bars,arr){
   return arr.map((value,i)=>value==null?{time:bars[i].time}:{time:bars[i].time,value});
 }
-if(typeof module!=='undefined')module.exports={classicValues,classicPeriods};
+if(typeof module!=='undefined')module.exports={classicValues,classicPeriods,mathVersion};
