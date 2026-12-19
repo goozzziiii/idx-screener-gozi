@@ -1,6 +1,7 @@
 // Ratio bands adapted from TechnicalAnalysisAutomation/harmonic_patterns.py (MIT).
 // GOZI uses intersecting completion bands and explicit confirmation timestamps.
 const harmonicRules={
+  '5-0':[[1.13,1.618],[1.618,2.24],[.5,.5],[1,1]],
   ABCD:[null,[.382,.886],[1.13,2.618],[1,1]],
   'Alternate ABCD':[null,[.382,.886],[1.27,4.236],[1.27,1.618]],
   Gartley:[[.618,.618],[.382,.886],[1.13,1.618],[.786,.786]],
@@ -14,7 +15,7 @@ const harmonicRules={
 };
 function harmonicProjection(name,anchors,tolerance=.03){
   const [first,second,extension,terminal]=harmonicRules[name];
-  const short=!first,cypher=name==='Cypher',shark=name==='Shark';
+  const five=name==='5-0',short=!first,cypher=name==='Cypher',shark=name==='Shark';
   if(anchors.length!==(short?3:4)||!(tolerance>0&&tolerance<=.2))return;
   const durations=[];
   for(const [i,p] of anchors.entries()){
@@ -30,6 +31,7 @@ function harmonicProjection(name,anchors,tolerance=.03){
   const ab=Math.abs(a-b),bc=Math.abs(b-c),xa=Math.abs(x-a),xc=Math.abs(x-c);
   const sign=Math.sign(c-b);
   if(cypher&&(c-a)*sign<=0)return;
+  if(five&&((x-b)*sign<=0||(c-a)*sign<=0))return;
   const ratios=[];
   function measure(label,value,band){
     const nearest=Math.max(band[0],Math.min(band[1],value));
@@ -41,15 +43,16 @@ function harmonicProjection(name,anchors,tolerance=.03){
   if(!measure(cypher?'XC/XA':shark?'AB/XA':'BC/AB',cypher?xc/xa:bc/ab,second))return;
   const legs=[
     {label:shark?'BC/AB':'CD/BC',base:c,length:bc,band:extension},
-    {label:short?'CD/AB':cypher?'CD/XC':shark?'XC/OX':'AD/XA',
-      base:short||cypher?c:a,length:short?ab:cypher?xc:xa,band:terminal}
+    {label:short||five?'CD/AB':cypher?'CD/XC':shark?'XC/OX':'AD/XA',
+      base:short||cypher||five?c:a,length:short||five?ab:cypher?xc:xa,band:terminal}
   ];
   const components=legs.map(({base,length,band,label})=>{
     const bounds=[band[0]/(1+tolerance),band[1]*(1+tolerance)].map(v=>base-sign*length*v);
     return {label,low:Math.min(...bounds),high:Math.max(...bounds)};
   });
   const low=Math.max(...components.map(p=>p.low)),high=Math.min(...components.map(p=>p.high));
-  if(!(low>0&&high>=low)||sign*(b-(sign>0?high:low))<=0)return;
+  if(!(low>0&&high>=low))return;
+  if(five?sign*((sign>0?low:high)-b)<=0:sign*(b-(sign>0?high:low))<=0)return;
   const projected=(low+high)/2, invalidation=sign>0?low:high;
   const prz={low,high,width:high-low,projected,invalidation,components};
   function evaluate(price=projected){

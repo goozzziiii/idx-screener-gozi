@@ -22,6 +22,7 @@ function renderAutoAndDivergenceOverlays() {
   const w = autoSvg.clientWidth, hudItems = [];
 
   const layers={autoHarmonic:'',autoFibo:'',autoPattern:'',divLines:''};
+  for(const key of Object.keys(levelCatalog))layers[key]=paintLevels(key,w);
   if (isIndShown('autoHarmonic')) layers.autoHarmonic=harmonicOverlay();
   const fibo = currentChartData.auto_fibo;
   if (isIndShown('autoFibo') && fibo && fibo.p1 && fibo.p2) {

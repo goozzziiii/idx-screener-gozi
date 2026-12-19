@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const {harmonicProjection:project,harmonicStream}=require('../src/analysis/harmonic');
 const points=a=>a.map((price,index)=>({price,index,time:index}));
 for(const [name,prices,d] of [
+  ['5-0',[130,170,120,220],170],
   ['ABCD',[200,140,170],110],['Alternate ABCD',[200,140,170],90],
   ['Gartley',[100,200,138.2,172],121.4],['Bat',[100,200,150,175],111.4],
   ['Alternate Bat',[100,200,161.8,193],87],['Butterfly',[100,200,121.4,180],73],

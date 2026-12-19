@@ -41,6 +41,11 @@ const GoziAnalysis=(()=>{
     for(const p of stream.results.values())events.push(event('harmonic',p));
     for(const p of shapes.detectShapes(bars,scales,sensitivity))events.push(event('chartPattern',p));
     const levels={};
+    if(levelOptions.kde||levelOptions.fibonacci){
+      const engine=node?require('./levels'):GoziLevels;
+      if(levelOptions.kde)levels.kde=engine.kde(bars,levelOptions.kde);
+      if(levelOptions.fibonacci)levels.fibonacci=engine.fibonacci(bars,scales,levelOptions.fibonacci);
+    }
     return {version,symbol,timeframe,source,revision,asOf,receivedAt,
       stale:expectedThrough==null?null:asOf<expectedThrough,
       times:bars.map(b=>b.time),inputs,sensitivity,levelOptions,values,events,levels};

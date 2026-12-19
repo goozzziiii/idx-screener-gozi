@@ -313,6 +313,7 @@ function toggleIndicatorVisibility(key) {
   if (['rsi', 'stoch', 'macd'].includes(key)) setTimeout(() => { resizeAllCharts(); zoomChart(85); }, 35);
 }
 function getIndicatorSummaryLabel(key) {
+  if(levelCatalog[key])return levelCatalog[key].title;
   if(studySpecs[key])return studySpecs[key][0]+(indConfig[key].period?' '+indConfig[key].period:'');
   const c = indConfig[key];
   if (key === 'instVwap') {
@@ -332,7 +333,7 @@ function getIndicatorSummaryLabel(key) {
   return key;
 }
 function getIndicatorDotColor(key) {
-  if(studySpecs[key])return indConfig[key].color;
+  if(levelCatalog[key]||studySpecs[key])return indConfig[key].color;
   const c = indConfig[key];
   if (key === 'instVwap') return c.colorVwap;
   if (key === 'autoHarmonic') return c.bullColor;
@@ -384,7 +385,7 @@ function renderActiveIndicatorsLegend() {
   }
 }
 function syncAllIndicatorStates() {
-  for(const key of Object.keys(studySpecs))indConfig[key]??={...DEFAULT_IND_CONFIG[key]};
+  for(const key of Object.keys({...levelCatalog,...studySpecs}))indConfig[key]??={...DEFAULT_IND_CONFIG[key]};
   syncFavoriteStates();
   renderActiveIndicatorsLegend();
   if (ma1Series) ma1Series.applyOptions({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width || 1.5, visible: isIndShown('ma1') });
@@ -425,7 +426,8 @@ function openIndSettingsModal(key) {
   const title = document.getElementById('ind-modal-title');
   const body = document.getElementById('ind-modal-body');
   const c = indConfig[key];
-  if(key==='autoPattern'){ title.textContent='Chart patterns';shapeSettings(body,c); } else if(studySpecs[key]){
+  if(levelCatalog[key]){title.textContent=levelCatalog[key].title;levelSettings(key,body,c);}
+  else if(key==='autoPattern'){ title.textContent='Chart patterns';shapeSettings(body,c); } else if(studySpecs[key]){
     title.textContent=studySpecs[key][0];studySettings(key,body,c);
   } else if (key === 'instVwap') {
     title.textContent = 'Institutional Anchored VWAP Settings';
@@ -495,13 +497,14 @@ function resetSingleIndDefault() {
   const wasActive = indConfig[editingIndKey].active;
   indConfig[editingIndKey] = JSON.parse(JSON.stringify(DEFAULT_IND_CONFIG[editingIndKey]));
   indConfig[editingIndKey].active = wasActive;
-  saveIndSettingsModal(false);
   openIndSettingsModal(editingIndKey);
+  saveIndSettingsModal(false);
 }
 function saveIndSettingsModal(shouldClose = true) {
   const k = editingIndKey;
   if (!k) return;
-  if(k==='autoPattern')saveProFields(indConfig[k]);
+  if(levelCatalog[k]){if(!saveLevelSettings(k))return;}
+  else if(k==='autoPattern')saveProFields(indConfig[k]);
   else if(studySpecs[k])saveStudySettings(indConfig[k]);
   else if (k === 'instVwap') {
     indConfig.instVwap.anchor = document.getElementById('inp-vw-anchor').value;
