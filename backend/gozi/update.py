@@ -1,6 +1,8 @@
 """Operator-verified IDX sessions. No scheduled network access by default."""
 import argparse
 from datetime import date, datetime, timedelta
+import os
+from backend.gozi import archive, eod, versions
 import math
 from pathlib import Path
 from time import sleep
@@ -11,6 +13,8 @@ SOURCE = "yahoo_unadjusted"
 
 
 def fetch(symbol, start, target):
+    if os.getenv("GITHUB_ACTIONS"):
+        raise PermissionError("local provider only")
     ticker = "^JKSE" if symbol == "IHSG" else symbol + ".JK"
     for attempt in range(2):
         try:
@@ -32,22 +36,51 @@ def fetch(symbol, start, target):
             sleep(3)
 
 
+def sessions(cfg, now):
+    buffer = int(cfg.get("buffer_minutes",30))
+    if not 0 <= buffer <= 420:
+        raise ValueError("buffer must be 0..420 minutes")
+    verified = set(cfg["verified_sessions"]) - set(cfg.get("holidays", []))
+    # Never relax the existing 16:30 publication floor.
+    return prod.completed_sessions(" ".join(verified), now-timedelta(minutes=buffer))
+
+
 def refresh(directory, now=None):
     root = personal.outside_git(directory)
     config = root / "personal-config.json"
     if not config.exists():
+        return "Provider off"
+    now = now or datetime.now(daily.WIB)
+    with versions.locked(root):
+        try:
+            result = _refresh(root, now)
+        except Exception as exc:
+            prod.write(root/"status.json",dict(at=now.isoformat(),status="Failed",error=type(exc).__name__))
+            raise
+        prod.write(root/"status.json",dict(at=now.isoformat(),status=result))
+        return result
+
+
+def _refresh(directory, now):
+    root = personal.outside_git(directory)
+    config = root / "personal-config.json"
+    if not config.exists():
         return "CSV"
-    if config.is_symlink() or root.stat().st_mode & 0o077:
+    if config.is_symlink() or not versions.private(root):
         raise ValueError("unsafe directory")
     cfg = prod.load(config)
     if cfg.get("provider") != "yahoo" or cfg.get("automation_authorized") is not True:
         return "Disabled"
     now = now or datetime.now(daily.WIB)
-    days = prod.completed_sessions(" ".join(cfg["verified_sessions"]), now)
+    days = sessions(cfg,now)
     if not days:
         return "No closed session"
     target = max(days)
-    current = root / "current"
+    current = versions.active(root)
+    def pause():
+        sleep(max(1., min(60.,float(cfg.get("pace_seconds",2)))))
+    if (current/"audit.json").exists():
+        return eod.update(root,cfg,days,now,fetch,pause)
     prior = {}
     if current.exists():
         if current.resolve().parent != root:
@@ -67,11 +100,11 @@ def refresh(directory, now=None):
     groups, actions = {}, []
     for symbol in sorted(symbols):
         if groups:
-            sleep(1)
+            pause()
         rows, events = fetch(symbol, min(missing), target)
         groups[symbol] = [r for r in rows if daily.session_date(r["time"]) in days]
         actions.extend(events)
-    personal.commit(root, groups, SOURCE, days, target, now, actions)
+    personal.build_snapshot(root, groups, SOURCE, days, target, now, actions)
     return "Updated " + target
 
 

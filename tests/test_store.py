@@ -8,6 +8,7 @@ import pandas as pd
 from backend.gozi import daily, production, update, store
 
 
+@patch.dict("os.environ", {"GITHUB_ACTIONS":""})
 class Recovery(unittest.TestCase):
     @patch("backend.gozi.update.sleep")
     @patch("backend.gozi.providers.yahoo.download")
