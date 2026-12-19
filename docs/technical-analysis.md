@@ -1,4 +1,27 @@
-# Technical analysis · v1.4
+# Technical analysis · v1.4.1
+
+## Precision and replay
+
+Data & validation → Indicators switches the primary chart and both testers between legacy and GOZI-TA-1.4.1. For closes 10 and 11 the two-period seed is 10.5 in precision mode. EMA uses SMA initialization then α = 2/(n+1). Wilder RSI uses α = 1/n on gains and losses and returns 50 for a flat series. MACD subtracts slow EMA from fast EMA and seeds the signal on available MACD values. Stochastic RSI scales RSI over the window then smooths K and D. Range below 1e-12 maps to 50. Missing or nonpositive closes restart warm-up. Historical screener values remain unchanged.
+
+tests/reference.py compares aligned outputs with pandas/NumPy, absolute tolerance 1e-8 and relative 1e-10 including warm-up masks for five classics and 31 studies. tests/accuracy.cjs checks dedicated KAMA, SuperTrend and SAR cases. These fixtures do not establish vendor parity on arbitrary data. A period label is only usable once the source confirms closure. Do not backfill a later revision into an earlier point-in-time experiment.
+
+## Levels and patterns
+
+KDE evaluates mean exp(−0.5((p−close)/h)²)/(h√(2π)) over trailing observed closes. h is a user percentage of the latest close. Search 64–1024 intervals and refine local maxima with 22 ternary steps. Rank by density and display closes within h over total observations. Very narrow peaks can be missed. tests/levels_reference.py compares Python NormalDist densities within 1e-10 and checks neighboring values.
+
+Fibonacci uses consecutive confirmed swings A,B at two scales, deduplicated by endpoint dates. Retracement B−r(B−A), extension A+r(B−A). Sort positive levels and group from the lowest remaining price within a percentage of that price or a multiple of trailing ATR. Require two distinct swing pairs. Report bounds, midpoint, sources and swing count. Adjacent legs can share a pivot. Both overlays describe the current cutoff and are recomputed during replay. Use asOf to avoid reading present levels as historical signals.
+
+Strict 5-0 adds an eleventh family. In the rising XA orientation B falls beyond X, C rises beyond A, D retraces within BC. Mirror for the opposite direction. Require absolute AB/XA 1.13–1.618, BC/AB 1.618–2.24, CD/BC 0.5 and CD/AB 1 simultaneously. Expand bands by dividing lower and multiplying upper by 1+tolerance. The overlapping CD projections define the zone. This restricts eligible BC lengths. The 3% directed reference grid accepts 12 of 180 cases. tests/pro.cjs exercises mirrored streams. Triple tops and bottoms use repeated pivot tests and a later neckline breakout. tests/shapes.cjs covers reversal, continuation and compression fixtures. Other variants remain experimental. A confirmed geometry offers no profitability guarantee.
+
+## Positions and execution
+
+Gann Fan uses AB as the 1×1 slope in the displayed chart. Rays multiply that slope by 1/8, 1/4, 1/3, 1/2, 1, 2, 3, 4 and 8. Calibrate on a linear price scale with distinct prices and bars. Zoom changes apparent angles. Nonlinear scales and different timeframes change interpretation. Long and short drawings display gross reward divided by risk using absolute distances from entry. One lot is 100 shares. No borrow, fees or execution implied.
+
+Legacy defaults to the strategy price with prior fee fallback. Next open accepts explicit zero fees. Signals use the closed bar label signalTime. Entry occurs only on the next observed bar with valid open inside stop and target and sufficient size. Zero volume cancels pending entry and prevents exits. Duplicate volume, absent OHLCV or invalid candles reject the run. Missing exchange sessions cannot be inferred. Slippage of b basis points uses buy × (1+b/10000) and sell × (1−b/10000) before fees. A stop gap fills at open, favorable gaps at target, otherwise stop wins ambiguous collisions including the entry bar. OPEN/END closes at the last tradable final bar close if eligible. The model uses realized equity, excludes liquidity and queue effects, and cannot reconstruct intrabar order. No corporate action correction or historical universe membership. Survivorship, stale prices and missing point-in-time data limit inference. Strategy JS must be trusted. tests/swings.cjs and tests/desk.py check execution and Quick/Full parity.
+
+## Prior v1.4 baseline
+
 
 ## Compatibility audit
 

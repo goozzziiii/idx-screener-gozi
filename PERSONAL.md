@@ -1,4 +1,34 @@
-# GOZI v1.4 lokal
+# GOZI Personal v1.4.1
+
+## Windows 10/11
+
+1. Pasang Python 3.11 64-bit dengan Python Launcher. Cek dengan `py -3.11 --version` di Command Prompt.
+2. Unduh [ZIP main](https://github.com/goozzziiii/idx-screener-gozi/archive/refs/heads/main.zip) atau gunakan checkout lengkap. Ekstrak ke folder lokal pendek seperti `C:\GOZI` di luar OneDrive. Pastikan ada GOZI.cmd dan data\charts. Gunakan arsip hanya bila berhak.
+3. Klik dua kali **GOZI.cmd**. Internet diperlukan untuk paket Python saat pertama kali dijalankan. Biarkan jendela terbuka sampai browser membuka http://127.0.0.1:8787/ . Tidak perlu Node atau server publik. Untuk menonaktifkan pemeriksaan provider saat startup dan menolak Refresh, jalankan `GOZI.cmd historical` dari folder tersebut.
+4. Cek **Data & validation**. Pastikan 918 saham dan IHSG termuat, lalu periksa tanggal per simbol. Tab Indicators menyediakan mode matematika dan ekspor CSV. Tutup server dengan Ctrl+C. Simpan perubahan sebelum Refresh Data.
+
+Launcher membuat environment di `%LOCALAPPDATA%\GOZI\env`. Database dan berkas chart berada di `%LOCALAPPDATA%\GOZI\IDX`. current.txt menunjuk ke snapshot aktif. Sediakan ruang untuk beberapa versi lengkap, sekitar 354 MiB per snapshot awal di Linux, ditambah dependensi. Batasi izin folder ke akun sendiri. Jangan sinkronkan, pindahkan ke repo, bagikan port, atau menjalankan strategi JS yang tidak dipercaya. Cadangkan folder sebelum migrasi. Jika perlu rollback, hentikan aplikasi dan task, lalu pulihkan salinan lengkap yang sudah diverifikasi. Pertahankan port dan profil browser untuk preferensi dan drawing.
+
+## EOD opsional
+
+Tidak ada task terpasang secara otomatis. Tanpa konfigurasi, adapter nonaktif. Jangan aktifkan sampai izin akses otomatis, kesesuaian basis harga dan kalender IDX dikonfirmasi. Gunakan personal-config.json di folder IDX saja. Provider yahoo memerlukan automation_authorized serta archive_basis_confirmed bernilai true, verified_sessions berupa daftar lengkap tanggal sesi YYYY-MM-DD yang disahkan pemilik, dan holidays untuk pengecualian. symbols opsional membatasi cakupan. IHSG selalu diperiksa. Nilai awal buffer_minutes 30 setelah 16.30 WIB, pace_seconds 2 dan review_sessions 5. Kalender perlu dipelihara manual.
+
+Setelah semua syarat terpenuhi dan launcher pernah dijalankan, perintah PowerShell dari folder aplikasi adalah `./Install-GOZI.ps1 -AtWIB '17:15'`. Periksa GOZI Personal EOD di Task Scheduler. Akun harus login dan mesin perlu menyala atau tersedia kembali untuk susulan. Pasang ulang bila folder aplikasi berpindah. Gunakan `GOZI.cmd update` untuk pemeriksaan manual. Server juga memeriksa saat startup dan Refresh Data. Periksa status.json dan review.json di folder privat untuk hasil aktual. Berhasil menjalankan task tidak menjamin data baru. Perbedaan harga historis perlu ditinjau. Kegagalan IHSG menghalangi penerbitan, kegagalan saham dapat menghasilkan pembaruan parsial.
+
+Uji otomatis memakai Linux dan fixture. Uji Windows native masih diperlukan untuk instalasi bersih, pembukaan ulang, mode historical, hak akses folder dan pemicu task. Tidak ada bukti update live.
+
+## Arsip di Linux, macOS atau WSL
+
+Dengan environment Python 3.11 dan dependensi di bawah, jalankan sekali dari root proyek dengan tujuan baru di luar Git.
+
+```sh
+"$HOME/.gozi-venv/bin/python" -m backend.gozi.archive "$HOME/gozi-idx"
+"$HOME/.gozi-venv/bin/python" -m backend.gozi.local "$HOME/gozi-idx" --historical --open
+```
+
+## Alternatif CSV terpisah di POSIX
+
+Petunjuk berikut memakai store CSV terpisah. Jangan mengimpor CSV ke folder arsip IDX.
 
 Untuk Linux, macOS atau WSL dengan Python 3.11 dan filesystem POSIX. Di WSL gunakan direktori home Linux. Jalankan dari root proyek. Gunakan komputer pribadi tepercaya dan folder yang tidak tersinkron ke cloud. Jangan taruh ekspor di repo, folder Pages atau server statis. Jangan gunakan port forwarding.
 
@@ -42,7 +72,7 @@ Breadth hanya mencakup saham impor. Chart harian memakai jendela bawaan 320 bar.
 
 Repo dan Pages lama tetap publik. Menghentikan Pages saja tidak menutup akses raw dan riwayat. Untuk migrasi terpisah, privatkan repo, nonaktifkan publikasi dan verifikasi akses anonim. Akses jarak jauh memerlukan VPN atau autentikasi server untuk seluruh aset termasuk JSON. Penyimpanan privat memerlukan kontrol akses dan mungkin biaya transfer atau kuota. GitHub Actions dapat tetap dipakai untuk tes tanpa unggahan data pribadi.
 
-## v1.4 · Cache dan pembaruan
+## Store terpisah v1.4 · Cache dan pembaruan
 
 Setiap versi baru memiliki market.sqlite3 dan salinan history.json. Impor berikutnya memigrasikan store lama. Tombol Refresh Data mengambil versi terbaru dan memuat ulang halaman. Simpan edit sebelum refresh. Versi lengkap menghabiskan ruang disk.
 

@@ -1,5 +1,9 @@
 # GOZI data source register
 
+## Personal v1.4.1
+
+The original IDX archive is a historical input with unverified adjustment basis and public Git exposure. Private restoration copies validated observations outside Git. The 2026-12-18 daily benchmark label is the archive cutoff. Generated Pages fixtures have scope demo. Authorized personal CSV uses a separate store. The optional unadjusted yfinance adapter maps IHSG to ^JKSE and equities to .JK. No authorization established and no live validation in this release. Require operator-confirmed sessions and archive compatibility. Keep configs and exports private. See [operations](PERSONAL.md).
+
 Classification covers this public site. An endpoint or library license alone does not establish automation or redistribution rights. Unknown limits mean no guaranteed quota. Scope changes require a documented rights review. Documentation links are review entry points. This environment could not fetch several official sites directly.
 
 |Source and docs|Status, machine access and history|Cadence, credentials, limits and cost|Automation, public reuse and implementation|

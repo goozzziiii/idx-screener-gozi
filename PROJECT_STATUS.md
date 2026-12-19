@@ -1,4 +1,30 @@
-# GOZI Terminal · v1.4 Advanced Technical Analysis
+# GOZI Terminal · v1.4.1 Personal
+
+**Historical research checkpoint.** [Windows setup](PERSONAL.md) · [Synthetic demo](https://goozzziiii.github.io/idx-screener-gozi/) · [Synthetic captures](docs/screenshots/v1.4.1/) · [Methods](docs/technical-analysis.md)
+
+Restoration d0c3ed25, incremental EOD 097d37ae, Windows launcher cf7edad1, precision fa660e5e, pattern validation 7698e24b, execution d65db93e, analysis contract 2879d0ed, levels and 5-0 0aa749f5, Gann and positions 9526ee1e, Pages checks 8f1e8990. Resume backup branch backup/v1.4.1-G-7698e24b. Source archives unchanged.
+
+|Timeframe|Series incl. IHSG|Active candles|First to last label|Excluded OHLC|Full analysis seconds|Median / p95 ms per series|
+|---|---:|---:|---|---:|---:|---:|
+|Daily|919|291550|2025-08-26 to 2026-12-18|4|19.786|16.87 / 25.96|
+|Weekly|916|217443|2021-12-17 to 2026-12-18|8|17.809|16.75 / 24.37|
+|Monthly|908|51340|2021-12-31 to 2026-12-31|5|6.504|4.87 / 7.22|
+
+The active SQLite copy matches all 560,333 chart candles. Month-end labels can extend beyond the last observation. Of 918 equities, 613 reach the IHSG daily date and 305 lag. No internal daily gaps against the archived benchmark within individual spans. No independent exchange calendar verification. EDGE and ETWA lack profiles. Weekly history missing for BOSS, DEAL, ETWA. Monthly missing for BACH, BOSS, DEAL, EDGE, EMMI, ETWA, JECX, JELI, PRDL, RANS, WBSA. See private audit.json for exact exclusions.
+
+Run `python tests/archive_check.py SNAPSHOT` on the initial restoration and `node tests/universe.js SNAPSHOT/data` for timing. One sequential Linux run, 39 aligned studies, swing and pattern events, KDE and Fibonacci. Total times include reads and checks, percentiles measure analysis only. Peak RSS 328052 KiB. This is a baseline for offline work. Interactive scanning will need a separate latency budget.
+
+## Validation and operating limits
+
+- Build and vendor comparison, 33 local Python tests, 11 Node suites, parity.py, reference.py, levels_reference.py, full archive SQLite verification passed. Independent comparisons cover 31 additional studies plus five classics. Three recursive studies have dedicated fixtures. See technical notes for limits.
+- Chromium suites archive_browser, private_browser, advanced, browser, desk, lifecycle, market_browser, patterns, polish, release_browser, shell and sprint passed. Coverage includes 1440×900, 1920×1080 and 390×844, replay, multi-chart, 18 point tools, position persistence and Quick/Full agreement. Lifecycle sample stable at 28 canvases and 769 listeners. Capture only synthetic fixtures.
+- Personal mode serves local snapshots. Pages packages six generated JSON files. Existing tracked historical archives and prior Git history remain public and require owner review. No visibility change.
+- No live Yahoo request or successful market update verified. Automation disabled pending authorization, compatible price basis and verified sessions. Catch-up tested offline. Windows scripts reviewed on Linux with text pointer replacement and path validation tested, native installation and Task Scheduler execution outstanding.
+- v1.5 can reuse the closed-bar analysis contract for offline development. Before operational scans, validate the laptop, update calendar and feed, handle stale or incomplete symbols and benchmark incremental work. No v1.5 or v1.6 implementation.
+
+## Previous checkpoint
+
+### v1.4 Advanced Technical Analysis
 
 **Checkpoint parsial** · [Demo sintetis](https://goozzziiii.github.io/idx-screener-gozi/) · [Screenshot](docs/screenshots/v1.4/) · [Rumus dan batasan](docs/technical-analysis.md) · [Mode privat](PERSONAL.md)
 

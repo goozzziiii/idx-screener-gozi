@@ -1,5 +1,15 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## v1.4.1 Personal
+
+archive.py validates the repository archive into an external snapshot. versions.py serializes writers using fcntl or msvcrt and replaces a symlink or Windows current.txt after staging. local.py binds loopback, checks Host and refresh origin, and serves allowlisted application assets and selected snapshot JSON. Local users and processes are trusted. Restrict Windows folder ACLs. Never expose the server to a network. demo.py builds a separate Pages tree from tracked assets and generated fixtures.
+
+update.py gates closed sessions and delegates archive reconciliation to eod.py. IHSG goes first. Matching overlap is mandatory. Review conflicts instead of overwriting bars. Unaffected symbols survive partial updates. Keep earlier snapshots for manual recovery.
+
+src/analysis/contracts.js exposes browser and CommonJS calculations independently of SVG. canonical.js, swings.js, studies.js, harmonic.js, patterns.js and levels.js supply the [result schema](../DATA_SCHEMA.md). src/features/levels.js renders cached per-prefix levels. src/app/execution.js shares controls between Quick and Full. Execution stays in evaluateStrategy. Manual projections share core/geometry.js and point-tools.js.
+
+Future screener and quant consumers should persist source revision, cutoff, parameters, math and strategy versions. Telegram, Discord, MT5 and Binance adapters must deduplicate confirmed events by instrument, timeframe, family, anchors and confirmation time, and reject stale inputs. Calendar, tick size, sizing and fill rules remain venue-specific. No notification, broker or exchange services are connected.
+
 ## 1.3.0 P0 — Daily IDX foundation
 
 `backend/gozi/daily.py` accepts a provider registry mapping source IDs to callables taking a bare ticker and yielding time, open, high, low, close and volume. Only Yahoo is registered. Its optional adapter requests one month of unadjusted daily bars with a ten-second timeout. Existing batch downloads and the private intraday prototype remain separate.

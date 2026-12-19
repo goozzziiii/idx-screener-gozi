@@ -1,5 +1,12 @@
 # GOZI Terminal
 
+## v1.4.1 · Personal historical checkpoint
+
+- Restored full local SQLite coverage with per-frame exclusions, atomic snapshots, guarded EOD, historical mode, Windows launcher and optional scheduler.
+- Added precision mode, indicator export, mirrored pattern tests, triple reversals, strict 5-0, statistical density and confirmed Fibonacci clusters.
+- Added Next open and cost settings shared across both testers, dated signal records, versioned analysis contracts, Gann Fan and short risk/reward drawings. Legacy execution and existing long drawings retained.
+- [Coverage, benchmark, deployment scope and open validation](PROJECT_STATUS.md).
+
 ## v1.4 · Checkpoint parsial
 
 - SQLite privat dan Refresh Data, 34 studi, swing terkonfirmasi, Harmonic Pro, pola geometris dan 9 drawing baru.

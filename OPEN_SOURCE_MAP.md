@@ -1,5 +1,9 @@
 # GOZI · v1.4 implementation references
 
+## v1.4.1 additions
+
+Revisited djoffrey/HarmonicPatterns at 1e0cd81a96132a1c3337dbbfce39f13d4606758b, src/harmonic_patterns.py, detect_5o (lines 1039–1080), [MIT notice](docs/licenses/HarmonicPatterns.txt). Used as a geometry reference. GOZI intersects CD/BC and AB=CD bands and requires confirmed pivots. No upstream detector or feed embedded. Gaussian peak search, swing grouping, position and execution code are local implementations. Independent checks use Python statistics.NormalDist, pandas and NumPy. Existing licenses below remain applicable. Provider software conveys no authorization to download quotes.
+
 The previous handoff lived in the supplied OPEN_SOURCE_MAP.md attachment. This repository record covers the code actually reviewed for this sprint. Retain Lightweight Charts 4.1.1, Graphite, vanilla JavaScript and the Python data contracts. No new runtime or remote scripts.
 
 | Upstream and exact revision | Files inspected | Decision |

@@ -35,6 +35,15 @@ with subprocess.Popen([os.getenv("GOZI_PYTHON",sys.executable),"-u","-c",script]
             page.wait_for_function("currentChartData?.candles.at(-1).close===109")
             assert page.evaluate("market.getSnapshot('BBCA').last_date==='2025-01-31'")
             assert page.evaluate("extraStudies.get('wma').values[0].at(-1)>105")
+            if os.getenv("GOZI_CAPTURE_FIXTURE")=="1":
+                page.evaluate("""()=>{
+                  validationDialog();
+                  const banner=document.createElement("strong");
+                  banner.textContent="SYNTHETIC CSV FIXTURE · LOCAL ONLY";
+                  banner.style.cssText="display:block;background:#ffb15a;color:#10141c;padding:8px";
+                  document.querySelector("#data-validation nav").before(banner);
+                }""")
+                page.screenshot(path="docs/screenshots/v1.4.1/personal.png")
             assert not errors,errors
             browser.close()
     finally:

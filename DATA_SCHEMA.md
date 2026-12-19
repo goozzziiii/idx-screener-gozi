@@ -1,5 +1,13 @@
 # Daily IDX schema 1
 
+## Personal snapshot and analysis v1.4.1
+
+A version directory contains market.sqlite3 plus data/charts and screener payloads. Archive bars use unique (symbol, frame, time) with 1d, 1w, 1m and ISO session or period labels. audit.json records source counts, invalid keys and missing metadata. Archive screener metadata uses scope personal, source idx_archive, as_of, current, stale, total and refreshed. Use individual last_date for freshness. Period labels alone cannot prove closure.
+
+GoziAnalysis.analyze accepts symbol, timeframe, source, ordered candles, optional volume, benchmark, cutoff, revision, receivedAt, expectedThrough, inputs keyed by study, sensitivity and levelOptions. Provide aligned series available at the cutoff. gozi.analysis/1.4.1 returns asOf, times, stale (null without expectedThrough), values with version and plots aligned to times, events with typeOfEvent, state, occurredAt, detectedAt, confirmedAt, invalidatedAt, expiredAt and levels.kde or levels.fibonacci when requested. Null means unavailable. Time fields use the input bar labels. A pivot becomes usable at confirmation. Preserve revision and availability externally for point-in-time research.
+
+Backtest results carry strategyVersion (execution engine), indicatorVersion, execution, slippageBps and trades with signalTime, entryDate and exitDate. Store the custom strategy source version separately. Drawing type rr accepts side long or short and defaults to long if absent.
+
 The public contracts retain data/charts/SYMBOL.json, screener_idx.json, screener_multi_tf.json and their existing keys. Optional chart basis is yahoo-auto_adjust=false. Yahoo may still restate split history. Reject incompatible overlap for review. Volume must be finite and nonnegative. No placeholder prices. Older bars preceding the calculation window stay in the public series. Indicators retain their existing windows.
 
 The screener metadata adds source, schema, basis, retrievedAt (Unix seconds), as_of (verified Jakarta session), updated, failed, current, retained and duplicates including overlapping cache rows. Per-symbol 1d.last_date is the observation date. Weekly and monthly dates label periods. Neither workflow time nor period labels establish finality.

@@ -2,7 +2,7 @@
 
 Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 
-Checkpoint aktif **v1.4 Advanced Technical Analysis · parsial**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
+Checkpoint aktif **v1.4.1 Personal · validasi historis**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -20,13 +20,13 @@ Checkpoint aktif **v1.4 Advanced Technical Analysis · parsial**. [Checkpoint da
 | 1.3.0 P1 | Pipeline produksi harian, validasi dan Actions | Implementasi, feed menunggu izin dan kalender |
 | 1.3.1 | Macro Data dan Economic Calendar | Arsip makro dan 4 seri BLS, jadwal belum tersedia |
 | 1.3.2 | Fundamental dan Corporate Actions | Profil arsip dan kontrak aksi, feed tertunda |
-| 1.4 | Advanced Technical Analysis | [Implementasi parsial dan validasi](docs/technical-analysis.md) |
+| 1.4.1 | Personal dan Advanced Technical Analysis | [Validasi offline](docs/technical-analysis.md) |
 | 1.5 | Advanced Screener | Direncanakan |
 | 1.6 | Market Correlations dan Market Network | Riset direncanakan |
 
 ## Agenda lanjutan
 
-**v1.4** · Validasi numerik independen studi tersisa, statistik support/resistance KDE, cluster Fibonacci terpisah, sektor berizin, triple reversal, validasi 5-0, Gann dan posisi. Elliott tetap manual. Volume profile intraday memerlukan data granular yang sesuai.
+**v1.4.1** · Arsip, presisi, pola, KDE, cluster Fibonacci, Gann, posisi dan backtest tersedia. Verifikasi Windows native, izin otomatisasi, kalender, basis harga dan EOD live tetap terbuka. RS sektor menunggu data yang sesuai.
 
 **v1.5** · Gunakan kontrak pivot dan status pola per cutoff untuk filter multi-timeframe, ranking dan formula. Hindari memakai waktu ekstrem sebagai waktu sinyal.
 

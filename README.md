@@ -1,6 +1,8 @@
 # GOZI TERMINAL | IDX Market & Technical Workspace
 
-Lihat [perubahan v1.1](CHANGELOG.md) dan [arsitektur chart](docs/architecture.md).
+**v1.4.1 Personal** · [Instalasi Windows dan Linux](PERSONAL.md) · [Cakupan dan pengujian](PROJECT_STATUS.md) · [Perubahan](CHANGELOG.md) · [Arsitektur](docs/architecture.md)
+
+Gunakan GOZI.cmd untuk arsip lokal. GitHub Pages hanya menampilkan data sintetis. Feed otomatis belum aktif.
 
 Web terminal analisis teknikal dan *screener* saham Bursa Efek Indonesia (IDX) bergaya Bloomberg & TradingView. Dilengkapi dengan pembaruan data harian otomatis via GitHub Actions, dukungan *multi-timeframe* (`1D`, `1W`, `1M`), indikator teknikal dinamis, deteksi **Candle Range Theory (CRT)**, serta *drawing tools* interaktif.
 
