@@ -34,6 +34,7 @@ jobs:
           git diff --exit-code -- vendor
           for suite in tests/*.cjs; do node "$suite"; done
           python tests/parity.py
+          python tests/reference.py
           python -m backend.gozi.demo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

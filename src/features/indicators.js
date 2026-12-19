@@ -13,6 +13,9 @@ function calcMA(candles, type, period) {
 }
 
 function movingAverage(candles, type, period) {
+  if(typeof precisionMode!=='undefined'&&precisionMode){
+    return alignedPoints(candles,classicValues(type==='EMA'?'ema':'sma',candles,{period})[0]).filter(p=>p.value!=null);
+  }
   const res = [];
   if (type === 'EMA') {
     const k = 2 / (period + 1); let ema = candles[0]?.close || 0;
@@ -30,6 +33,9 @@ function movingAverage(candles, type, period) {
 }
 
 function calcRSIArray(candles, period) {
+  if(typeof precisionMode!=='undefined'&&precisionMode){
+    return classicValues('rsi',candles,{period})[0];
+  }
   const rsi = new Array(candles.length).fill(null);
   if (candles.length <= period) return rsi;
   let gains = 0, losses = 0;
@@ -46,6 +52,10 @@ function calcRSIArray(candles, period) {
 }
 
 function calcStochRSI(candles, rsiLen, stochLen, smoothK, smoothD) {
+  if(typeof precisionMode!=='undefined'&&precisionMode){
+    const [kArr,dArr]=classicValues('stochRSI',candles,{period:rsiLen,window:stochLen,k:smoothK,d:smoothD});
+    return {kArr,dArr,kSeries:alignedPoints(candles,kArr),dSeries:alignedPoints(candles,dArr)};
+  }
   const rsi = calcRSIArray(candles, rsiLen);
   const rawK = new Array(candles.length).fill(null);
   for (let i = 0; i < candles.length; i++) {
@@ -69,6 +79,11 @@ function calcStochRSI(candles, rsiLen, stochLen, smoothK, smoothD) {
 }
 
 function calcMACD(candles, fast = 12, slow = 26, sig = 9) {
+  if(typeof precisionMode!=='undefined'&&precisionMode){
+    const [macdLine,sigLine,histSeries]=classicValues('macd',candles,{fast,period:slow,signal:sig}).map(a=>alignedPoints(candles,a));
+    histSeries.forEach(p=>{if(p.value!=null)p.color=p.value>=0?'#4af6c399':'#ff433d99';});
+    return {macdLine,sigLine,histSeries};
+  }
   const emaArr = (vals, p) => {
     const k = 2 / (p + 1); const out = []; let prev = vals[0] || 0;
     vals.forEach((v, i) => { prev = i === 0 ? v : v * k + prev * (1 - k); out.push(prev); });
