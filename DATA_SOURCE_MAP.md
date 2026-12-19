@@ -1,5 +1,9 @@
 # GOZI data source register
 
+## v1.5 local research
+
+Domestic prices come from the selected snapshot. Macro, news and calendar archives have separate timestamps. Sector proxies and four original thematic baskets use explicit archive member lists. Thirty-one additional research tags match profile industry labels. Membership is a snapshot without effective dates. No new upstream source or authorization. [Coverage and limitations](docs/graphite-intelligence.md).
+
 ## Personal v1.4.1
 
 The original IDX archive is a historical input with unverified adjustment basis and public Git exposure. Private restoration copies validated observations outside Git. The 2026-12-18 daily benchmark label is the archive cutoff. Generated Pages fixtures have scope demo. Authorized personal CSV uses a separate store. The optional unadjusted yfinance adapter maps IHSG to ^JKSE and equities to .JK. No authorization established and no live validation in this release. Require operator-confirmed sessions and archive compatibility. Keep configs and exports private. See [operations](PERSONAL.md).

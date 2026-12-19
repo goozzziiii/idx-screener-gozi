@@ -2,7 +2,7 @@
 
 Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 
-Checkpoint aktif **v1.4.1 Personal · validasi historis**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
+Checkpoint aktif **v1.5 Graphite Intelligence · analisis historis**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -21,16 +21,16 @@ Checkpoint aktif **v1.4.1 Personal · validasi historis**. [Checkpoint dan hasil
 | 1.3.1 | Macro Data dan Economic Calendar | Arsip makro dan 4 seri BLS, jadwal belum tersedia |
 | 1.3.2 | Fundamental dan Corporate Actions | Profil arsip dan kontrak aksi, feed tertunda |
 | 1.4.1 | Personal dan Advanced Technical Analysis | [Validasi offline](docs/technical-analysis.md) |
-| 1.5 | Advanced Screener | Direncanakan |
+| 1.5 | Graphite Intelligence | [Implementasi dan validasi](docs/graphite-intelligence.md) |
 | 1.6 | Market Correlations dan Market Network | Riset direncanakan |
 
 ## Agenda lanjutan
 
 **v1.4.1** · Arsip, presisi, pola, KDE, cluster Fibonacci, Gann, posisi dan backtest tersedia. Verifikasi Windows native, izin otomatisasi, kalender, basis harga dan EOD live tetap terbuka. RS sektor menunggu data yang sesuai.
 
-**v1.5** · Gunakan kontrak pivot dan status pola per cutoff untuk filter multi-timeframe, ranking dan formula. Hindari memakai waktu ekstrem sebagai waktu sinyal.
+**v1.5** · Screener, filter bertingkat, ranking, sentimen dan rotasi tersedia. Cakupan klasifikasi resmi, tanggal efektif, feed dividen dan data live tetap terbatas.
 
-**v1.6 · Korelasi dan clustering.** Tetapkan universe historis, kalender bersama, penanganan corporate action, hari tanpa perdagangan dan batas minimum observasi. Bandingkan korelasi return serta return relatif terhadap IHSG pada beberapa jendela. Uji stabilitas klaster dan sensitivitas ambang link di luar sampel. Tampilkan tanggal, cakupan dan ketidakpastian. Hubungan statistik tidak menunjukkan sebab akibat. Modul aktif hanya setelah hasil dan kontrak data tervalidasi.
+**v1.6 · Riset mendatang.** Validasi di luar sampel untuk sentimen dan bobot, frekuensi bersyarat, ukuran sampel, interval kepercayaan, stabilitas, walk-forward, serta pengujian edge dan biaya transaksi. Riset korelasi, jaringan dan clustering. Tetapkan universe historis, kalender bersama, penanganan corporate action, hari tanpa perdagangan dan batas minimum observasi. Bandingkan korelasi return serta return relatif terhadap IHSG pada beberapa jendela. Uji stabilitas klaster dan sensitivitas ambang link di luar sampel. Tampilkan tanggal, cakupan dan ketidakpastian. Hubungan statistik tidak menunjukkan sebab akibat. Modul aktif hanya setelah hasil dan kontrak data tervalidasi.
 
 ## Rekomendasi berikutnya
 

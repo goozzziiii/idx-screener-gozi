@@ -1,5 +1,12 @@
 # GOZI Terminal
 
+## v1.5 · Graphite Intelligence
+
+- Added independent search, watchlist, rule builder and inspector panels, reusable multi-frame filters, presets, personal CSV export, and current-session coverage.
+- Aligned domestic Overview to the underlying IHSG candles. Added historical participation, sentiment, heatmap, relative rankings and sector research with editable baskets.
+- Extended commands, archive labels, financial cards and dividend schedule handling. Original chart-side filters and analytical definitions retained.
+- [Methods, limitations and before/after images](docs/graphite-intelligence.md).
+
 ## v1.4.2 · Harmonic Pro visualization
 
 - Added chart-formatted upper and lower PRZ prices and individual visibility controls for PRZ labels and TP1–TP3.

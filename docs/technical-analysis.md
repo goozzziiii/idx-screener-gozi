@@ -1,5 +1,9 @@
 # Technical analysis · v1.4.1
 
+## v1.5 research consumers
+
+[Graphite Intelligence](graphite-intelligence.md) documents rule evaluation, event selection, full precision defaults, coverage thresholds, sentiment, relative rotation and percentile ranking. The chart and screener share the same harmonicTargets helper. No strategy execution changes.
+
 ## Precision and replay
 
 Data & validation → Indicators switches the primary chart and both testers between legacy and GOZI-TA-1.4.1. For closes 10 and 11 the two-period seed is 10.5 in precision mode. EMA uses SMA initialization then α = 2/(n+1). Wilder RSI uses α = 1/n on gains and losses and returns 50 for a flat series. MACD subtracts slow EMA from fast EMA and seeds the signal on available MACD values. Stochastic RSI scales RSI over the window then smooths K and D. Range below 1e-12 maps to 50. Missing or nonpositive closes restart warm-up. Historical screener values remain unchanged.

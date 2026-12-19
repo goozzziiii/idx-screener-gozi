@@ -1,5 +1,7 @@
 # GOZI Personal v1.4.1
 
+Untuk v1.5 gunakan launcher yang sama. Pilih Screener untuk pemindaian, Market Overview untuk Calculate breadth & sentiment, atau Sector Rotation untuk Calculate rotation. Data lokal dimuat saat diperlukan. Simpan CSV di luar repo. [Panduan analisis](docs/graphite-intelligence.md).
+
 ## Windows 10/11
 
 1. Pasang Python 3.11 64-bit dengan Python Launcher. Cek dengan `py -3.11 --version` di Command Prompt.

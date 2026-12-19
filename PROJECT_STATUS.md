@@ -1,3 +1,16 @@
+# GOZI v1.5 · Graphite Intelligence
+
+[Methods, commands and screenshots](docs/graphite-intelligence.md) · [Personal installation](PERSONAL.md) · [Synthetic demo](https://goozzziiii.github.io/idx-screener-gozi/)
+
+- Baseline a9ca30c4 preserved in local backup/v1.5-a9ca30c4. Research desk 3f10fef6. Market analytics and rankings 51c056f6.
+- Daily snapshot scope 918 equities, 613 on IHSG's 2026-12-18 archive session and 305 older. All 918 can be inspected historically. The domestic benchmark now uses the same chart source as the terminal. Earlier macro dates stay unchanged.
+- Full offline benchmark on Linux included 918 daily, 915 weekly and 907 monthly equity series with IHSG as benchmark. 39 study families plus compression, event and level calculations took 39.398 s sequentially with peak RSS 314124 KiB. Of 609 equities matching all three benchmark dates, 608 had RSI available in all three frames. A 1920×1080 light-theme browser scan reproduced 608 matches and exported 608 data rows locally. The temporary download was deleted. This benchmark includes file reads and checks, excludes browser I/O, and measures no live updates.
+- Rotation uses 11 proxy groups, 11 profile sectors, 112 industries, 31 derived themes, 4 archive themes and 10 legacy groups. At the 20-bar window, 30 derived themes qualified daily and 31 weekly. No complete official index weights or point-in-time membership.
+- Build and vendor comparison, 33 Python tests, 13 Node suites, numerical parity and reference fixtures passed. Chromium checks covered the recovered snapshot, synthetic screener, sectors, calendar, legacy filters, navigation, patterns, drawings, multi-chart, replay, Quick and Full. The shell regression now targets the rotation matrix explicitly because the new constituent table also contains links.
+- Operator-managed data permissions, Windows setup, historical originals, provider gates, private SQLite and EOD paths remain unchanged. No notification delivery or broker integration. Existing public Git exposure still requires owner review.
+
+## Prior releases
+
 # GOZI Terminal · v1.4.1 Personal
 
 **Historical research checkpoint.** [Windows setup](PERSONAL.md) · [Synthetic demo](https://goozzziiii.github.io/idx-screener-gozi/) · [Synthetic captures](docs/screenshots/v1.4.1/) · [Methods](docs/technical-analysis.md)

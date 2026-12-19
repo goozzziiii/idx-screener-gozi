@@ -1,5 +1,13 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## v1.5 · Graphite Intelligence
+
+The shell mounts ResearchDesk on #/screener and preserves the original compact drawer. src/analysis/screen.js adapts GoziAnalysis and binds predicates to individual events. src/analysis/breadth.js provides aligned observation and membership functions. Rendering lives in the app adapters. Each scan batches eight symbols and checks a generation token before publishing. Cancellation stops new batches and discards late output. In-flight reads finish. In-memory history and computed fields are reused per symbol and frame until page reload. Changing a filter reuses those fields. A new local snapshot requires Refresh Data. No persistent quote cache was added to the browser.
+
+Future surfaces consume versioned, dated results with provider, revision and coverage. Reserved routes #/market/correlations and #/market/network need synchronized returns, sampling windows and uncertainty. #/workbench and future statistical extensions to #/backtest need strategy version, execution assumptions, samples and outcomes. #/trading-journal, #/portfolio and #/risk require private fills and account permissions. A future #/notifications route would require user consent, event identity, confirmation time, deduplication and delivery configuration. No transport is registered.
+
+[Workflow and calculation notes](graphite-intelligence.md).
+
 ## v1.4.1 Personal
 
 archive.py validates the repository archive into an external snapshot. versions.py serializes writers using fcntl or msvcrt and replaces a symlink or Windows current.txt after staging. local.py binds loopback, checks Host and refresh origin, and serves allowlisted application assets and selected snapshot JSON. Local users and processes are trusted. Restrict Windows folder ACLs. Never expose the server to a network. demo.py builds a separate Pages tree from tracked assets and generated fixtures.

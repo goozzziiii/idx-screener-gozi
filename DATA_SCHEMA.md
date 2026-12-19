@@ -1,5 +1,9 @@
 # Daily IDX schema 1
 
+## v1.5 user preferences and research results
+
+gozi_v1_intel15 holds panel flags, widths, column IDs, ranking horizon and a declarative tree. gozi_v1_filters15 stores named trees. gozi_v1_baskets15 stores names and arrays of equity codes. Watchlists retain watchlists2. These values remain in browser local storage, so use a trusted local profile. No changes to quote JSON, SQLite or provider configuration. The [filter schema](docs/graphite-intelligence.md) describes optional fields, nulls, thresholds, ranking populations and time alignment.
+
 ## Personal snapshot and analysis v1.4.1
 
 A version directory contains market.sqlite3 plus data/charts and screener payloads. Archive bars use unique (symbol, frame, time) with 1d, 1w, 1m and ISO session or period labels. audit.json records source counts, invalid keys and missing metadata. Archive screener metadata uses scope personal, source idx_archive, as_of, current, stale, total and refreshed. Use individual last_date for freshness. Period labels alone cannot prove closure.

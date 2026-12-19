@@ -1,6 +1,6 @@
 # GOZI TERMINAL | IDX Market & Technical Workspace
 
-**v1.4.1 Personal** · [Instalasi Windows dan Linux](PERSONAL.md) · [Cakupan dan pengujian](PROJECT_STATUS.md) · [Perubahan](CHANGELOG.md) · [Arsitektur](docs/architecture.md)
+**v1.5 Graphite Intelligence** · [Screener dan analisis pasar](docs/graphite-intelligence.md) · [Instalasi Windows dan Linux](PERSONAL.md) · [Cakupan dan pengujian](PROJECT_STATUS.md) · [Perubahan](CHANGELOG.md) · [Arsitektur](docs/architecture.md)
 
 Gunakan GOZI.cmd untuk arsip lokal. GitHub Pages hanya menampilkan data sintetis. Feed otomatis belum aktif.
 
