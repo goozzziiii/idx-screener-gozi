@@ -110,7 +110,7 @@ let activeCatalogCategory = 'ALL';
 
 const INDICATOR_CATALOG_META = [
   { key: 'instVwap', title: 'Institutional Anchored VWAP (Calendar + +-sigma)', cat: 'OVERLAY', author: 'Gozi Inst.', desc: 'VWAP berbasis kalender (WTD/MTD/QTD/YTD) dengan pita deviasi standar +-1, +-2, +-3' },
-  { key: 'autoHarmonic', title: 'Auto Harmonic Patterns & PRZ Engine', cat: 'HARMONIC', author: 'Gozi Engine', desc: 'Gartley, Bat, Alt Bat, Butterfly, Crab, Deep Crab, Cypher, Shark (OXABC), 5-0 + PRZ & TP/SL' },
+  { key: 'autoHarmonic', title: 'Harmonic Pro · Auto Harmonic Patterns', cat: 'HARMONIC', author: 'Gozi Engine', desc: 'ABCD, Gartley, Bat, Butterfly, Crab, Cypher, Shark · PRZ · Explorer' },
   { key: 'ma1', title: 'Moving Average #1 (EMA / SMA)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Moving Average cepat untuk struktur tren & momentum' },
   { key: 'ma2', title: 'Moving Average #2 (EMA / SMA)', cat: 'OVERLAY', author: 'Gozi Core', desc: 'Moving Average sekunder untuk konfirmasi crossover' },
   { key: 'crt', title: 'CRT Dynamic Levels & Signals', cat: 'HARMONIC', author: 'Gozi SMC', desc: 'Candle Range Theory CRTH, 50% Midpoint, CRTL, dan status Potential/Confirmed' },

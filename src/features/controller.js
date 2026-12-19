@@ -205,6 +205,7 @@ function recomputeIndicators() {
   }
 
   refreshExtraStudies();
+  harmonicExplorer();
   stylePane(0);
   renderAllOverlays();
 }

@@ -429,13 +429,7 @@ function openIndSettingsModal(key) {
       <div class="flex items-center justify-between"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-vw-d3" ${c.showDev3?'checked':''}><span>Show +-3 sigma</span></label><input type="color" id="inp-vw-cold3" value="${c.colorDev3}"></div>
     `;
   } else if (key === 'autoHarmonic') {
-    title.textContent = 'Auto Harmonic Patterns & PRZ Settings';
-    body.innerHTML = `
-      <div class="flex items-center justify-between"><span>Minimum Pattern Score</span><input type="number" id="inp-hm-score" value="${c.minScore}" min="50" max="95" class="w-20 px-2 py-1 rounded-xs text-right"></div>
-      <div class="flex items-center justify-between"><span>Fib Tolerance</span><input type="number" id="inp-hm-tol" value="${c.fibTol}" min="0.01" max="0.08" step="0.005" class="w-20 px-2 py-1 rounded-xs text-right"></div>
-      <div class="flex items-center justify-between border-t t-border pt-2"><span>Bull / Bear / PRZ Color</span><div class="space-x-1"><input type="color" id="inp-hm-bull" value="${c.bullColor}"><input type="color" id="inp-hm-bear" value="${c.bearColor}"><input type="color" id="inp-hm-prz" value="${c.przColor}"></div></div>
-      <div class="flex items-center justify-between border-t t-border pt-2"><label class="flex items-center space-x-2"><input type="checkbox" id="inp-hm-showprz" ${c.showPrz!==false?'checked':''}><span>Show PRZ</span></label><label class="flex items-center space-x-2"><input type="checkbox" id="inp-hm-showtp" ${c.showTargets!==false?'checked':''}><span>Show TP/SL</span></label></div>
-    `;
+    title.textContent='Harmonic Pro · Properties';harmonicSettings(body,c);
   } else if (key === 'ma1' || key === 'ma2') {
     title.textContent = `Moving Average (${key.toUpperCase()})`;
     body.innerHTML = `
@@ -504,13 +498,7 @@ function saveIndSettingsModal(shouldClose = true) {
     indConfig.instVwap.showDev3 = document.getElementById('inp-vw-d3').checked;
     indConfig.instVwap.colorDev3 = document.getElementById('inp-vw-cold3').value;
   } else if (k === 'autoHarmonic') {
-    indConfig.autoHarmonic.minScore = Math.max(50, parseInt(document.getElementById('inp-hm-score').value) || 60);
-    indConfig.autoHarmonic.fibTol = Math.max(0.01, parseFloat(document.getElementById('inp-hm-tol').value) || 0.03);
-    indConfig.autoHarmonic.bullColor = document.getElementById('inp-hm-bull').value;
-    indConfig.autoHarmonic.bearColor = document.getElementById('inp-hm-bear').value;
-    indConfig.autoHarmonic.przColor = document.getElementById('inp-hm-prz').value;
-    indConfig.autoHarmonic.showPrz = document.getElementById('inp-hm-showprz').checked;
-    indConfig.autoHarmonic.showTargets = document.getElementById('inp-hm-showtp').checked;
+    saveProFields(indConfig[k]);
   } else if (k === 'ma1' || k === 'ma2') {
     indConfig[k].type = document.getElementById('inp-ma-type').value;
     indConfig[k].period = Math.max(2, parseInt(document.getElementById('inp-ma-period').value) || 20);

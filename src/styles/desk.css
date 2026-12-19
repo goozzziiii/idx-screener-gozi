@@ -75,3 +75,11 @@
 #quick-test .test-controls {flex-wrap:wrap}
 #instrument header {position:sticky;top:0;background:var(--bg-panel)}
 #quick-test button:disabled {opacity:.5}
+
+#ind-modal-body {max-height:60vh;overflow:auto}
+#ind-modal-body .mini-row {display:flex;align-items:center;justify-content:space-between;min-height:29px}
+#ind-modal-body [data-pro],#ind-modal-body [data-option] {max-width:125px;padding:3px;color:var(--text-main);background:var(--bg-panel);border:var(--hairline)}
+#harmonic-explorer {padding:10px;border-bottom:var(--hairline)}
+#harmonic-explorer summary {font-weight:600;cursor:pointer;color:var(--accent)}
+#harmonic-explorer button {display:grid;gap:3px;margin-top:7px;font-size:11px;padding:6px;text-align:left;border:var(--hairline);width:100%;border-radius:4px}
+#harmonic-explorer button:hover,#harmonic-explorer [aria-pressed=true] {border-color:var(--accent)}

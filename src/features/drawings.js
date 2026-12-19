@@ -22,58 +22,7 @@ function renderAutoAndDivergenceOverlays() {
   const w = autoSvg.clientWidth, hudItems = [];
 
   const layers={autoHarmonic:'',autoFibo:'',autoPattern:'',divLines:''};
-  if (isIndShown('autoHarmonic')) {
-    const hmCfg = indConfig.autoHarmonic;
-    let harmonics = Array.isArray(currentChartData.auto_harmonics) ? currentChartData.auto_harmonics : null;
-    if (!harmonics || !harmonics.length) harmonics = computeClientHarmonics(currentChartData.candles, hmCfg.fibTol || 0.03, hmCfg.minScore || 60);
-    else harmonics = harmonics.filter(h => h.score === undefined || (h.score || 0) >= (hmCfg.minScore || 60));
-
-    harmonics.forEach(hm => {
-      const isBull = hm.direction === 'BULLISH';
-      const col = isBull ? (hmCfg.bullColor || '#4af6c3') : (hmCfg.bearColor || '#ff433d');
-      const przCol = hmCfg.przColor || '#fb8b1e';
-      const pts = (hm.pivot_seq || []).map(p => {
-        const idx = timeToLogicalIdx(p.time);
-        if (idx === null) return null;
-        const x = mainChart.timeScale().logicalToCoordinate(idx);
-        const y = candleSeries.priceToCoordinate(p.price);
-        return (x !== null && y !== null) ? { ...p, x, y } : null;
-      }).filter(Boolean);
-
-      if (pts.length >= 5) {
-        const [p0, p1, p2, p3, p4] = pts;
-        layers.autoHarmonic += `
-          <polygon points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}" fill="${col}1c" stroke="none"/>
-          <polygon points="${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}" fill="${col}24" stroke="none"/>
-          <polyline points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>
-          <line x1="${p0.x}" y1="${p0.y}" x2="${p2.x}" y2="${p2.y}" stroke="${col}" stroke-width="1" stroke-dasharray="4 3"/>
-          <line x1="${p2.x}" y1="${p2.y}" x2="${p4.x}" y2="${p4.y}" stroke="${col}" stroke-width="1" stroke-dasharray="4 3"/>
-        `;
-        pts.forEach((pt, i) => {
-          const isHigh = (isBull && (i % 2 === 1)) || (!isBull && (i % 2 === 0));
-          layers.autoHarmonic += `<circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="${col}" stroke="#000" stroke-width="1"/><text x="${pt.x}" y="${pt.y + (isHigh ? -7 : 13)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${pt.label}</text>`;
-        });
-        if (hmCfg.showPrz !== false && hm.prz) {
-          const yLow = candleSeries.priceToCoordinate(hm.prz.low), yHigh = candleSeries.priceToCoordinate(hm.prz.high);
-          if (yLow !== null && yHigh !== null) {
-            const ry = Math.min(yLow, yHigh), rh = Math.max(4, Math.abs(yLow - yHigh));
-            layers.autoHarmonic += `<rect x="${p4.x - 10}" y="${ry}" width="85" height="${rh}" fill="${przCol}2c" stroke="${przCol}" stroke-width="1.2"/><text x="${p4.x + 78}" y="${ry + rh / 2 + 3}" fill="${przCol}" font-size="8.5" font-weight="700">PRZ ${Math.round(hm.prz.low)}-${Math.round(hm.prz.high)}</text>`;
-          }
-        }
-        if (hmCfg.showTargets !== false && hm.levels) {
-          const drawLvl = (priceVal, lbl, lCol, dash = '3 2') => {
-            if (!priceVal) return;
-            const yy = candleSeries.priceToCoordinate(priceVal);
-            if (yy === null) return;
-            layers.autoHarmonic += `<line x1="${p4.x}" y1="${yy}" x2="${p4.x + 72}" y2="${yy}" stroke="${lCol}" stroke-width="1.1" stroke-dasharray="${dash}"/><text x="${p4.x + 75}" y="${yy + 3}" fill="${lCol}" font-size="8.5" font-weight="700">${lbl} ${Math.round(priceVal)}</text>`;
-          };
-          drawLvl(hm.levels.tp1, 'TP1', '#4af6c3'); drawLvl(hm.levels.tp2, 'TP2', '#4af6c3'); drawLvl(hm.levels.tp3, 'TP3', '#38bdf8'); drawLvl(hm.levels.stop_loss, 'SL', '#ff433d', '');
-        }
-      }
-      hudItems.push(`<span class="px-2 py-0.5 rounded-xs border text-[9.5px] font-bold ${isChartFullscreen ? 'fs-transparent-hud' : 't-bg-panel/95'}" style="border-color:${col}66; color:${col}">[HARM] ${hm.name.toUpperCase()} [${hm.state}] · ${hm.score}/100</span>`);
-    });
-  }
-
+  if (isIndShown('autoHarmonic')) layers.autoHarmonic=harmonicOverlay();
   const fibo = currentChartData.auto_fibo;
   if (isIndShown('autoFibo') && fibo && fibo.p1 && fibo.p2) {
     const idx1 = timeToLogicalIdx(fibo.p1.time), idx2 = timeToLogicalIdx(fibo.p2.time);

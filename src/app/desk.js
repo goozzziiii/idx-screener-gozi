@@ -112,6 +112,7 @@ function syncDesk(pane,bars) {
   full.disabled=replay;
   full.title=replay?'Exit replay for full history':'Open full Backtest with these inputs and complete history';
   if(inspector.hidden) return;
+  harmonicExplorer();
   const bar=bars.at(-1),row=market.getSnapshot(pane.ticker);
   infoBody.replaceChildren();
   element(infoBody,'h2',pane.ticker);
