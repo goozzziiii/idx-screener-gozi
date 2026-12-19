@@ -68,7 +68,7 @@
       pendingNews??=market.getNews().catch(()=>null).finally(()=>{pendingNews=null;});
       const feed=await pendingNews;
       if(!valid(id)) return;
-      if(!Array.isArray(feed?.articles)) {status.textContent='Gagal memuat berita.';return;}
+      if(!Array.isArray(feed?.articles)) {status.textContent='No archived headlines available for this dataset.';return;}
       append('small','RSS archive · File timestamp '+(feed.last_updated||'unknown')+' · Legacy article timezones unverified');
       const articles=feed.articles;
       const tagged=articles.filter(a=>a.tickers?.includes(row.ticker));
@@ -120,12 +120,25 @@
     switchScreenerTab('screener');
   });
   for (const [id,label,fn] of [
+    ['FILTER','Advanced Screener',()=>ResearchDesk.launch({})],
+    ['LISTS','Watchlists',()=>ResearchDesk.launch({watch:true})],
+    ['SYMBOLS','Symbols Explorer',()=>ResearchDesk.launch({symbols:true})],
+    ['SECTORS','Sector Intelligence',()=>MarketDesk.jump('market/rotation','sector')],
+    ['THEMES','Industry themes',()=>MarketDesk.jump('market/rotation','theme')],
+    ['HEAT','Market heatmap',()=>MarketDesk.jump('market/overview','equity-map')],
+    ['MOOD','IDX sentiment',()=>MarketDesk.jump('market/overview','sentiment')],
     ['WATCH','Watchlist',()=>{if(sidebar.classList.contains('hidden')) toggleScreenerDrawer();switchScreenerTab('watch');}],
     ['OBJECTS','Objects',toggleObjectTreeModal],['SCRIPT','Script',openScriptModal],
     ['BACKTEST','Backtest',()=>openBacktestStudio()],['KEYS','Shortcuts',()=>shortcutHelp()],
     ['TAB','New tab',()=>newChartTab()],['FIT','Fit',()=>fitChart()],['RESET','Reset',()=>zoomChart(85)],
     ['FOCUS','Focus',()=>toggleChartFullscreen()]
   ]) commands.set(id,{id,label,requiresSymbol:false,execute:()=>{dialog.close();fn();}});
+  window.registerScreenCommands=presets=>{
+    for(const preset of Object.keys(presets)){
+      const id='SCAN.'+preset.toUpperCase().replaceAll(' ','_');
+      commands.set(id,{id,label:preset,requiresSymbol:false,execute:()=>{dialog.close();ResearchDesk.launch({preset});}});
+    }
+  };
   register('HELP', 'Bantuan', false, () => {
     add('h2', 'Perintah terminal');
     add('p', 'Ketik ticker untuk Overview. Contoh: BBCA, IDX:BBCA atau BBCA.JK.');

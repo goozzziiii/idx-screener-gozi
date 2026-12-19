@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),math=require('../src/analysis/breadth');
+const series=Array.from({length:160},(_,i)=>({time:new Date(Date.UTC(2024,10,1+i)).toISOString().slice(0,10),
+  high:101+i,low:99+i,close:100+i,volume:1000}));
+const stocks=Array.from({length:22},()=>series);
+const full=math.sentiment(series,stocks).sessions;
+assert.equal(full[77].score,undefined);
+assert.ok(full[79].score>=0&&full[79].score<=100);
+assert.deepEqual(full.slice(0,110),math.sentiment(series.slice(0,111),stocks).sessions);
+assert.equal(full.at(-1).adv,22);
+assert.equal(full.at(-1).high,22);
+assert.equal(math.sentiment(series,stocks.slice(0,19)).sessions.at(-1).score,undefined);
+assert.equal(math.rank(5,[1,5,5,7]),50);
+const missing=math.align(series,{candles:series.slice(0,-1),volume:[]});
+assert.equal(missing.at(-1),null);
+const map=new Map([['A',series],['B',missing],['C',series.map((b,i)=>({...b,close:100+2*i}))]]);
+const trail=math.rotation(series,map,['A','B'],20,5);
+assert.deepEqual([trail.at(-1).x,trail.at(-1).y,trail.at(-1).n],[100,100,1]);
+assert.notEqual(math.rotation(series,map,['B'],20,5).at(-1).date,series.at(-1).time);
+const rows=['A','B','C'].map(ticker=>({ticker,sector:'Test',industry:'Thermal Coal',last_date:series.at(-1).time}));
+const result=math.performanceRanks(series,rows,map,'YTD');
+assert.equal(result.size,2);
+assert.equal(result.get('A').excess,0);
+assert.equal(result.get('C').sectorRank,75);
+assert.equal(math.groups(rows).find(g=>g.name==='Coal').members.length,3);

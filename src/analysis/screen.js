@@ -4,6 +4,7 @@ const Intelligence=(()=>{
   const api=node?require('./contracts'):GoziAnalysis;
   const targets=node?require('./harmonic').harmonicTargets:harmonicTargets;
   const fields={
+    marketRank:'Market percentile',sectorRank:'Sector percentile',excess:'vs IHSG (pp)',sectorExcess:'vs sector (pp)',
     rel_ihsg:'Relative change vs IHSG',close:'Price',change_pct:'Change %',volume:'Volume',tx_miliar:'Value · Rp bn',market_cap_t:'Cap · Rp tn',
     beta:'Beta',sector:'Sector',industry:'Industry',crt:'CRT',fvg:'FVG',ifvg:'iFVG',sweep:'Sweep',
     mss_choch:'MSS / CHoCH',ob_tap:'Order block',rsi_div:'RSI divergence',macd_div:'MACD divergence',
@@ -28,6 +29,7 @@ const Intelligence=(()=>{
       if(!r||!frames.includes(r.tf)||!Object.hasOwn(fields,r.key)||typeof r.value!=='string'||!r.value.trim()||r.value.length>120)
         throw Error('Choose a field, timeframe and value');
       const nums=r.value.split(',').map(x=>x.trim()?Number(x):NaN);
+      if(['marketRank','sectorRank','excess','sectorExcess'].includes(r.key)&&r.tf!=='1d')throw Error('Relative ranks require Daily');
       if(text.includes(r.key)?!['is','contains'].includes(r.op):
         !operators.includes(r.op)||nums.length!==(r.op==='between'?2:1)||!nums.every(Number.isFinite)||nums[0]>nums[1])
         throw Error('Use a number or ordered range (low,high)');

@@ -2,12 +2,13 @@
 const ResearchDesk=(()=>{
   const api=Intelligence,fmt=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):v==null||v===''?'—':String(v);
   const rule=(key,value,op='>=',tf='1d')=>({tf,key,op,value:String(value)});
+  const ranks=new Map();
   const presets={
     Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
     'Confirmed breakouts':[rule('stage','CONFIRMED','is')],
     Harmonics:[rule('score',60)],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
     Reversals:[rule('kind','Reversal','is')],Compression:[rule('compression',1,'=')],
-    'Relative strength':[rule('rel_ihsg',0,'>')],'Low beta':[rule('beta',1,'<')]
+    'Relative strength':[rule('rel_ihsg',0,'>')],'Sector leadership':[rule('sectorRank',80)],'Low beta':[rule('beta',1,'<')]
   };
   function select(parent,title,choices,value,onchange){
     const el=element(parent,'select');el.ariaLabel=title;el.title=title;
@@ -27,7 +28,13 @@ const ResearchDesk=(()=>{
     block(parent,'mini-trend').innerHTML=`<svg viewBox="0 0 300 88"><polyline fill="none" stroke="var(--cyan)" stroke-width="2" points="${points}"/></svg>`;
   }
   let request;
-  function launch(options){request=options;goziShell.navigate('screener');}
+  function launch(options){
+    request=options;
+    if(goziShell.route==='screener'){
+      const previous=deskNode('intelligence'),parent=previous.parentElement;
+      previous.remove();mount(parent);parent.prepend(deskNode('intelligence'));parent.scrollTop=0;
+    }else goziShell.navigate('screener');
+  }
   function mount(page){
     const root=block(page,'intel');root.id='intelligence';
     const state={columns:['close','change_pct','tx_miliar','sector'],filter:{join:'AND',rules:[]},
@@ -37,6 +44,7 @@ const ResearchDesk=(()=>{
     let basket=request?.basket,selected=currentTicker,records=[],offset=0,sort='change_pct',order=-1,job=0;
     if(request?.preset)state.filter={join:'AND',rules:structuredClone(presets[request.preset])};
     if(request?.watch)state.watch=true;
+    if(request?.symbols)state.symbols=true;
     if(basket)state.filter={join:'AND',rules:[]};
     request=null;
     const top=block(root,'intel-bar');
@@ -73,11 +81,20 @@ const ResearchDesk=(()=>{
       const list=block(all,'symbol-set');
       function draw(){
         list.replaceChildren();
-        for(const s of market.getSymbols().sort().filter(s=>s.includes(search.value.toUpperCase())).slice(0,60)){
+        const matches=market.getSymbols().sort().filter(s=>s.includes(search.value.toUpperCase()));
+        let count=0;
+        function more(){
+          for(const s of matches.slice(count,count+60)){
           const row=block(list,'intel-bar');
           action(row,s,()=>inspect(s));
           action(row,pinnedTickers.includes(s)?'★':'☆',e=>{togglePinTicker(e,s);symbols();}).ariaLabel='Pin '+s;
+          }
+          count+=60;
+          if(count<matches.length){
+            const next=action(list,'More symbols',()=>{next.remove();more();});
+          }
         }
+        more();
       }
       draw();
       element(watch,'h3','Watchlist');
@@ -108,12 +125,16 @@ const ResearchDesk=(()=>{
         const base=await api.enrich(s,'1d',['rsi','rvol','relativeIHSG','harmonic','shape','kde','fib']);
         const matched=records.find(r=>r.ticker===s);
         const m={...base,...matched};
+        const active=base.harmonics?.find(e=>['FORMING','PRZ_REACHED','CONFIRMED'].includes(e.state));
+        if(active&&!matched?.reason)Object.assign(m,active);
         if(matched)element(view,'small',matched.reason);
         const dl=element(view,'dl');
         for(const key of ['rsi','rvol','relativeIHSG','structure','harmonic','direction','state','score','confirmed','low','high','distance','tp1','tp2','tp3','shape','stage','kde','fib','per','pbv']){
           element(dl,'dt',api.fields[key]||key.toUpperCase());element(dl,'dd',fmt(m[key]??info[key]));
         }
       }catch{element(view,'p','Analysis unavailable for this series');}
+      const membership=MarketDesk.groups(await market.getMacro()).filter(g=>['theme','rrg_theme','custom'].includes(g.mode)&&g.members.includes(s));
+      if(membership.length)element(view,'p','Baskets · '+membership.map(g=>g.name).join(' · '));
       const news=await market.getNews();
       for(const n of (news?.articles||[]).filter(n=>n.tickers?.includes(s)).slice(0,3)){
         element(view,'p',n.title);element(view,'small','Archive · '+n.source+' · '+n.published_at);
@@ -138,6 +159,7 @@ const ResearchDesk=(()=>{
       custom[prior<0?custom.length:prior]={name,filter:structuredClone(state.filter)};
       preferences.write('filters15',custom);options();
     });
+    const horizon=select(bar,'Daily relative ranking window',{5:'1W',21:'1M',63:'3M',126:'6M',YTD:'YTD'},state.horizon||'21',v=>{state.horizon=v;run();});
     const search=input(bar,'Ticker or sector','',()=>{offset=0;render();});
     const historical=element(bar,'label','Include stale ');
     const check=element(historical,'input');check.type='checkbox';check.onchange=()=>run();
@@ -153,6 +175,7 @@ const ResearchDesk=(()=>{
     }
     const chips=block(tablePanel,'intel-bar'),status=element(tablePanel,'p');
     status.role='status';
+    let shown=[];
     const grid=block(tablePanel,'market-table scan-grid'),pager=block(tablePanel,'intel-bar');
     function builder(){
       const panel=panels.builder;panel.replaceChildren();
@@ -196,7 +219,7 @@ const ResearchDesk=(()=>{
         });
     }
     function render(){
-      const rows=entries(),keys=['ticker',...state.columns,'last_date'];
+      const rows=entries(),keys=['ticker',...new Set([...state.columns,...shown]),'last_date'];
       grid.replaceChildren();pager.replaceChildren();
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
       for(const key of keys)action(element(head,'th'),(api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
@@ -226,6 +249,9 @@ const ResearchDesk=(()=>{
       const group=structuredClone(state.filter),include=check.checked;
       try{api.validate(group);}catch(e){return showToast(e.message);}
       const id=++job,output=[],rules=api.leaves(group);
+      if(!state.columns.includes(sort)&&!rules.some(r=>r.key===sort)&&!['ticker','last_date'].includes(sort)){
+        sort='ticker';order=1;
+      }
       const keys={'1d':new Set(state.columns)};
       chips.replaceChildren();
       if(basket)action(chips,basket.name+' ×',()=>{basket=null;run();});
@@ -233,12 +259,29 @@ const ResearchDesk=(()=>{
         (keys[r.tf]??=new Set()).add(r.key);
         element(chips,'span',[r.tf,api.fields[r.key],r.op,r.value].join(' '));
       }
+      shown=rules.filter(r=>r.tf==='1d').map(r=>r.key);
       save();records=[];render();cancel.hidden=false;
       const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s)));
       let stale=0,missing=0,unknown=0;
       const live=()=>id===job&&root.isConnected;
       const fresh=Object.fromEntries(api.frames.map(tf=>[tf,api.snapshot('IHSG',tf)?.last_date]));
       const extra=k=>Object.hasOwn(api.studies,k)||'compression volume structure kde fib shape kind stage breakout harmonic direction state score confirmed low high distance tp1 tp2 tp3'.split(' ').includes(k);
+      const window=horizon.value;
+      let ranking;
+      if([...keys['1d']].some(k=>['marketRank','sectorRank','excess','sectorExcess'].includes(k))){
+        if(!ranks.has(window)){
+          const all=market.getSymbols().filter(s=>s!=='IHSG'&&market.getSnapshot(s).last_date===fresh['1d']);
+          const series=new Map();
+          for(let i=0;i<all.length;i+=8){
+            if(!live())return;
+            status.textContent='Ranking '+i+' / '+all.length;
+            await Promise.all(all.slice(i,i+8).map(async s=>series.set(s,(await api.history(s))?.['1d'].candles)));
+          }
+          const index=(await api.history('IHSG'))?.['1d'].candles||[];
+          ranks.set(window,MarketMath.performanceRanks(index,all.map(market.getSnapshot),series,window));
+        }
+        ranking=ranks.get(window);
+      }
       async function process(s){
         const rows={};
         for(const tf in keys){
@@ -253,6 +296,7 @@ const ResearchDesk=(()=>{
             try{Object.assign(rows[tf],await api.enrich(s,tf,need));}catch{missing++;return;}
           }
         }
+        Object.assign(rows['1d'],ranking?.get(s));
         const match=api.match(group,rows);
         if(match===null)unknown++;
         if(match){
@@ -275,3 +319,4 @@ const ResearchDesk=(()=>{
   }
   return {mount,launch,open,select,block,spark,fmt,presets};
 })();
+registerScreenCommands(ResearchDesk.presets);

@@ -10,7 +10,8 @@ async function renderMarketView(root,path) {
   ]);
   if(!root.isConnected) return;
   root.replaceChildren();
-  if(!data && !coverage && !monthly) return element(root,'p','Snapshot unavailable');
+  if(path==='market/rotation')return MarketDesk.rotation(root,data,table,svg);
+  if(calendar&&!data&&!monthly)return element(root,'p','Economic calendar unavailable · no verified schedule or release history in this dataset.');
   element(root,'small',[data?.source||(!calendar&&!dividends?dailySource()+' · Archive':''),
     data?.last_updated && 'File timestamp '+data.last_updated].filter(Boolean).join(' · '));
   const number=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):'—';
@@ -47,11 +48,31 @@ async function renderMarketView(root,path) {
   if(dividends){
     const panel=element(root,'article');
     element(panel,'h2','Dividend coverage');
-    element(panel,'p',data.coverage||'Coverage not specified');
-    const records=(data.events||[]).filter(e=>e.type==='dividend');
-    if(records.length) table(panel,['Ticker','Announced','Ex-date','Payment','Per share','Source'],
-      records.map(e=>[e.ticker,e.announcement_date,e.ex_date,e.payment_date,number(e.amount)+' '+e.currency,
-        td=>{const link=element(td,'a',e.source);if(/^https:\/\//.test(e.source_url)) link.href=e.source_url;}]));
+    element(panel,'p',data?.coverage||'No verified dividend feed in this dataset.');
+    const records=(data?.events||[]).filter(e=>e.type==='dividend');
+    const days=[...new Set(records.flatMap(e=>[e.cum_date,e.ex_date,e.record_date,e.payment_date]).filter(Boolean))].sort();
+    const filter=choices('Event date',Object.fromEntries([['all','All event dates'],...days.map(d=>[d,d])]),render);
+    panel.append(filter);
+    blockCalendar();
+    function blockCalendar(){
+      const box=element(panel,'div');box.className='session-line';
+      for(const day of days){
+        const entries=records.flatMap(e=>[['Cum',e.cum_date],['Ex',e.ex_date],['Record',e.record_date],['Pay',e.payment_date]]
+          .filter(([,d])=>d===day).map(([type])=>e.ticker+' '+type));
+        action(box,day+' · '+entries.join(' / '),()=>{filter.value=day;render();});
+      }
+      box.hidden=!days.length;
+    }
+    const body=element(panel,'section');
+    function render(){
+      body.replaceChildren();
+      const rows=records.filter(e=>filter.value==='all'||[e.cum_date,e.ex_date,e.record_date,e.payment_date].includes(filter.value));
+      table(body,['Ticker','Announced','Cum','Ex-date','Record','Payment','Per share','Verification','Source'],
+        rows.map(e=>[e.ticker,e.announcement_date,e.cum_date,e.ex_date,e.record_date,e.payment_date,
+          number(e.amount)+' '+(e.currency||''),e.verified===true?'Verified':'Unverified',
+          td=>{const link=element(td,'a',e.source||'—');if(/^https:\/\//.test(e.source_url))link.href=e.source_url;}]));
+    }
+    render();
     return;
   }
   if(calendar){
@@ -94,54 +115,18 @@ async function renderMarketView(root,path) {
     }
     return draw();
   }
-  if(path==='market/rotation'){
-    const group=choices('Universe',{rrg:'Sectors',rrg_konglo:'Groups',rrg_theme:'Themes'},draw);
-    const length=choices('Trail',{5:'5 points',10:'10 points',20:'20 points'},draw);
-    const labels=choices('Labels',{on:'Show labels',off:'Hide labels'},draw);
-    const quadrant=choices('Quadrant',{all:'All quadrants',LEADING:'Leading',WEAKENING:'Weakening',LAGGING:'Lagging',IMPROVING:'Improving'},draw);
-    const panel=element(root,'article');
-    function draw(){
-      panel.replaceChildren();
-      const rows=(data[group.value]||[]).filter(r=>quadrant.value==='all'||r.quadrant===quadrant.value);
-      element(panel,'small','Proxy baskets · Last trail date '+(rows.map(r=>r.tail?.at(-1)?.date).filter(Boolean).sort().at(-1)||'—'));
-      element(panel,'h2','Relative rotation · RS momentum ↑ / RS ratio →');
-      const plot=svg(panel,'svg',{viewBox:'0 0 840 360',class:'rotation-plot'});
-      const detail=element(panel,'p','Select a basket to inspect its members');
-      const colors={IMPROVING:'#609dea',LEADING:'var(--bull)',LAGGING:'var(--bear)',WEAKENING:'var(--accent)'};
-      Object.entries(colors).forEach(([label,fill],i)=>{
-        const x=i%2*420,y=i>1?180:0;
-        svg(plot,'rect',{x,y,width:420,height:180,fill,opacity:.065});
-        svg(plot,'text',{x:x+12,y:y+20,fill},label);
-      });
-      const trails=rows.map(r=>(r.tail||[]).slice(-Number(length.value)).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
-      const extent=key=>Math.max(.01,...trails.flat().map(p=>Math.abs(p[key]-100)));
-      const dx=extent('x'),dy=extent('y');
-      function select(r){
-        detail.textContent=[r.sector,r.quadrant,...(r.members||[])].join(' · ');
-        for(const g of plot.querySelectorAll('g')) g.style.opacity=g.dataset.id===r.sector?1:.22;
-      }
-      rows.forEach((r,i)=>{
-        const points=trails[i].map(p=>[420+315*(p.x-100)/dx,180-145*(p.y-100)/dy]);
-        if(!points.length) return;
-        const [x,y]=points.at(-1),fill=colors[r.quadrant]||'currentColor';
-        const g=svg(plot,'g',{'data-id':r.sector});
-        g.onclick=()=>select(r);
-        svg(g,'title',{},[r.sector,r.rs_ratio,r.rs_momentum].join(' · '));
-        svg(g,'polyline',{points:points.join(' '),fill:'none',stroke:fill,'stroke-width':1.6});
-        svg(g,'circle',{cx:x,cy:y,r:5,fill});
-        if(labels.value==='on') svg(g,'text',{x:x+7,y:y-5,fill:'currentColor'},r.sector);
-      });
-      table(panel,['Basket','Quadrant','RS ratio','RS momentum','Close','Change'],rows.map(r=>[
-        td=>action(td,r.sector,()=>select(r)),r.quadrant,number(r.rs_ratio),number(r.rs_momentum),number(r.close),td=>change(td,r.change_pct)]));
-    }
-    return draw();
-  }
-  element(root,'p',coverage?'Breadth · '+coverage.as_of+' · '+coverage.eligible.length+' of '+coverage.universe+
-    ' equities · '+coverage.excluded.length+' OHLC warnings · MA20 n='+coverage.breadth.ma20_count+
-    ' · MA50 n='+coverage.breadth.ma50_count:'Same-date breadth unavailable');
+  const series=(await Intelligence.history('IHSG'))?.['1d']?.candles||[];
+  if(!root.isConnected)return;
+  const last=series.at(-1),previous=series.at(-2);
+  const aligned=coverage?.as_of===last?.time?coverage:null;
+  const domestic=last?{name:'IHSG',source:dailySource(),last_date:last.time,close:last.close,
+    change_pct:previous?100*(last.close/previous.close-1):null,history:series.map(b=>({date:b.time,close:b.close}))}:null;
+  element(root,'p',aligned?'Breadth · '+aligned.as_of+' · '+aligned.eligible.length+' of '+aligned.universe+
+    ' equities · '+aligned.excluded.length+' OHLC warnings · MA20 n='+aligned.breadth.ma20_count+
+    ' · MA50 n='+aligned.breadth.ma50_count:'Same-date breadth unavailable');
   const stats=element(root,'div');stats.className='breadth';
   for(const [key,title] of Object.entries({up:'Advancing',down:'Declining',flat:'Unchanged',above_ma20_pct:'Above MA20',above_ma50_pct:'Above MA50',bear_crt_count:'Bear CRT'})){
-    const tile=element(stats,'div'),v=coverage?.breadth?.[key];
+    const tile=element(stats,'div'),v=aligned?.breadth?.[key];
     element(tile,'small',title);element(tile,'strong',number(v)+(key.endsWith('pct')&&Number.isFinite(v)?'%':''));
   }
   const grid=element(root,'div');grid.className='overview-grid';
@@ -161,17 +146,21 @@ async function renderMarketView(root,path) {
     svg(plot,'polyline',{points:points.join(' '),stroke:color,'stroke-width':2,fill:'none'});
     element(chart,'small',history[0].date+'  —  '+history.at(-1).date);
   }
-  const macro=Object.entries(data?.macro||{});
+  const macro=Object.entries(data?.macro||{}).filter(([k])=>k!=='IHSG');
+  if(!macro.length)element(list,'p','Macro snapshot unavailable');
+  else element(list,'small','Independent market sessions · archived observations');
+  if(domestic)macro.unshift(['IHSG',domestic]);
   if(!macro.length) element(chart,'p','Macro snapshot unavailable');
   if(macro.length) show(...(macro.find(([k])=>k==='IHSG')||macro[0]));
   table(list,['Market','Date','Close','Change'],macro.map(([name,r])=>[td=>action(td,name,()=>show(name,r)),r.last_date,number(r.close),td=>change(td,r.change_pct)]));
-  const stocks=(coverage?.eligible||[]).map(market.getSnapshot).filter(r=>Number.isFinite(r?.change_pct));
+  const stocks=(aligned?.eligible||[]).map(market.getSnapshot).filter(r=>Number.isFinite(r?.change_pct));
   const volume=element(grid,'article');
   element(volume,'h3','Highest relative volume');
   table(volume,['Symbol','Close','RVOL'],stocks.filter(r=>Number.isFinite(r.vol_ratio))
     .sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8).map(r=>[r.ticker,number(r.close),number(r.vol_ratio)+'×']));
-  for(const [title,rows] of [['Top gainers',stocks.filter(r=>r.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct)],['Top losers',stocks.filter(r=>r.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct)],['Sector proxies',data?.rrg||[]]]){
+  for(const [title,rows] of [['Top gainers',stocks.filter(r=>r.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct)],['Top losers',stocks.filter(r=>r.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct)]]){
     const panel=element(grid,'article');element(panel,'h3',title);
-    table(panel,['Symbol','Close','Change'],rows.slice(0,title==='Sector proxies'?rows.length:8).map(r=>[r.ticker||r.sector,number(r.close),td=>change(td,r.change_pct)]));
+    table(panel,['Symbol','Close','Change'],rows.slice(0,8).map(r=>[r.ticker||r.sector,number(r.close),td=>change(td,r.change_pct)]));
   }
+  MarketDesk.overview(root,grid);
 }

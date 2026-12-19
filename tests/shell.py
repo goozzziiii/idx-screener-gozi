@@ -42,8 +42,8 @@ with sync_playwright() as pw:
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             if route=='market/rotation':
                 page.select_option('[aria-label=Universe]',value='rrg_theme')
-                page.locator('.market-table button').first.click()
-                assert 'Select a basket' not in page.inner_text('#shell-page article p')
+                page.locator('#rotation-matrix .market-table button').first.click()
+                assert page.locator('#rotation-matrix .market-table button').first.inner_text() in page.inner_text('.rotation-board article:last-child h3')
             if route=='market/overview':
                 page.mouse.move(0,0)
                 page.screenshot(path=f'docs/screenshots/shell/overview-{width}.png')
