@@ -1,4 +1,24 @@
-# GOZI Terminal · Checkpoint v1.3 Market Data Engine
+# GOZI Terminal · v1.4 Advanced Technical Analysis
+
+**Checkpoint parsial** · [Demo sintetis](https://goozzziiii.github.io/idx-screener-gozi/) · [Screenshot](docs/screenshots/v1.4/) · [Rumus dan batasan](docs/technical-analysis.md) · [Mode privat](PERSONAL.md)
+
+Backup lokal backup/v1.4-70140cca mempertahankan v1.3.3. Baseline publik a152d4cf. Tidak ada perubahan data historis. **Repo publik masih berisi arsip lama dan riwayat Git yang dapat diunduh.** Pemilik perlu meninjau akses dan izin sebelum memutuskan migrasi. Visibilitas tidak diubah.
+
+| Tahap | Commit | Hasil |
+|---|---|---|
+| A | c26f7b3b | SQLite per versi, CSV, adapter Yahoo opt-in, daftar sesi operator, refresh lokal. Akses live belum diizinkan. |
+| B | 23bd64c9 | Pivot dengan waktu konfirmasi, struktur, prefix replay dan strategi. |
+| C | 69974d9b | 34 studi registry dan pane. Enam seri diuji silang dengan pandas/NumPy. |
+| D | 6893384c | 10 keluarga harmonic, PRZ, status, komponen skor, Explorer dan pengaturan. 5-0 ditunda. |
+| E | 396bb3a2 | Geometri berbasis swing dan breakout. Cakupan fixture masih parsial. |
+| F | 36d18f07 | 9 alat gambar, regresi 17 alat. |
+| G | 6bd9b224 | [GitHub Actions](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50438256236) dan deployment 8680736993 sukses. Verifikasi HTTP langsung dan unduhan artefak terhalang proxy 403. |
+
+29 tes Python, suite Node, parity, build, regresi Chromium lama serta alur refresh lokal dan demo lulus. Build lokal dari kode deployment berisi 69 file termasuk tepat enam JSON sintetis. Tidak ada CSV atau database di paket. Pengujian lokal menggunakan fixture dan arsip yang sudah ada. Tidak ada pengambilan Yahoo. Jadwal harian privat belum dipasang. Workflow harian lama memakai pembuat demo yang sama tetapi belum dijalankan ulang secara manual.
+
+Prioritas lanjutan v1.4 adalah pengujian tambahan untuk seluruh definisi indikator dan pola, penyelarasan kontrak antar-runtime tanpa mengubah strategi diam-diam, sumber kalender resmi, dan peninjauan hak data. Lihat MASTER_ROADMAP.md.
+
+## Riwayat v1.3
 
 ## v1.3.3 · Checkpoint lokal
 

@@ -1,5 +1,11 @@
 # GOZI Terminal
 
+## v1.4 · Checkpoint parsial
+
+- SQLite privat dan Refresh Data, 34 studi, swing terkonfirmasi, Harmonic Pro, pola geometris dan 9 drawing baru.
+- Replay membatasi input ke prefix candle dan backtest membatasi array konteks hingga bar aktif. Label skor snapshot baru memakai skala /100.
+- GitHub Pages menyajikan simulasi. Riwayat repo publik lama tidak berubah. Feed Yahoo live tetap menunggu izin dan kalender.
+
 ## v1.3 · Market Data Engine
 
 - **Daily** · Validasi OHLCV sebelum publikasi, cache inkremental, retensi snapshot, laporan Actions dan audit arsip. Feed Yahoo belum diizinkan.

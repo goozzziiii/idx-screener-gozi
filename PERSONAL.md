@@ -1,4 +1,4 @@
-# GOZI v1.3.3 lokal
+# GOZI v1.4 lokal
 
 Untuk Linux, macOS atau WSL dengan Python 3.11 dan filesystem POSIX. Di WSL gunakan direktori home Linux. Jalankan dari root proyek. Gunakan komputer pribadi tepercaya dan folder yang tidak tersinkron ke cloud. Jangan taruh ekspor di repo, folder Pages atau server statis. Jangan gunakan port forwarding.
 
@@ -32,7 +32,7 @@ python -m backend.gozi.personal "$HOME/gozi-private/idx.csv" \
 python -m backend.gozi.local "$HOME/gozi-private/store"
 ```
 
-Buka http://127.0.0.1:8787/ di komputer yang sama. Hentikan server dengan Ctrl+C dan jalankan ulang setelah impor. Server mengunci versi saat mulai agar file chart dan screener tidak tercampur. Muat ulang browser. Preferensi, gambar dan strategi lokal milik origin ini terpisah dari Pages. Jalankan hanya skrip strategi tepercaya.
+Buka http://127.0.0.1:8787/ di komputer yang sama. Setelah impor berikutnya klik Refresh Data. Ctrl+C menghentikan server. Preferensi, gambar dan strategi lokal milik origin ini terpisah dari Pages. Jalankan hanya skrip strategi tepercaya.
 
 ## Batasan dan pemulihan
 
@@ -47,3 +47,15 @@ Repo dan Pages lama tetap publik. Menghentikan Pages saja tidak menutup akses ra
 Setiap versi baru memiliki market.sqlite3 dan salinan history.json. Impor berikutnya memigrasikan store lama. Tombol Refresh Data mengambil versi terbaru dan memuat ulang halaman. Simpan edit sebelum refresh. Versi lengkap menghabiskan ruang disk.
 
 Yahoo tetap mati. Jangan mengaktifkan tanpa izin eksplisit untuk akses otomatis dan penggunaan data. Hanya setelah izin diverifikasi, gunakan store terpisah berizin 700 di luar Git dengan personal-config.json. Tetapkan provider ke yahoo, symbols ke daftar kode saham tanpa sufiks, verified_sessions ke array lengkap tanggal sesi IDX terverifikasi termasuk minimal 40 sesi awal, dan automation_authorized ke true. IHSG otomatis disertakan. Perbarui kalender sendiri termasuk pengecualian hari libur. Setelah 16.30 WIB jalankan python -m backend.gozi.update PATH_STORE dari root proyek melalui penjadwal lokal pada 17.00 WIB Asia/Jakarta. Server juga memeriksa saat startup. Kesalahan satu simbol mempertahankan seluruh versi. Permintaan serial berjarak satu detik, satu retry untuk timeout/koneksi. Tidak ada penjadwal yang diinstal atau API yang diaktifkan.
+
+### Catatan operasi v1.4
+
+- Refresh Data memeriksa update yang diizinkan, mengalihkan versi dan memuat ulang halaman. Hanya satu kerja impor per store. Gunakan satu tab saat mengganti versi.
+- Untuk pemanggilan harian di Linux dengan cron yang mendukung CRON_TZ, gunakan contoh di bawah setelah izin dan kalender lengkap. Sesuaikan path absolut. Skrip memeriksa tanggal yang diizinkan dan melewatkan sesi yang sudah ada. Jangan menyimpan config di repo atau GitHub Actions.
+- Harga mentah bisa direvisi karena split. Data berbeda pada tanggal yang sama memerlukan pemeriksaan dan store baru. Metadata aksi dari provider belum menjadi penyesuaian historis atau perhitungan return.
+- Config tidak terpasang secara otomatis. Mode CSV dapat dipakai tanpa config. Sesi tidak diverifikasi terhadap kalender daring. Status melalui tanggal terakhir tidak menjamin kalender lokal telah diperbarui.
+
+```cron
+CRON_TZ=Asia/Jakarta
+0 17 * * 1-5 cd /path/to/idx-screener-gozi && "$HOME/.gozi-venv/bin/python" -m backend.gozi.update "$HOME/gozi-private/yahoo-store"
+```
