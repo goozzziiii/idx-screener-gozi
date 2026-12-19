@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     toggle.click()
     assert not page.is_visible('#tool-abcd')
     toggle.click()
-    tools={'extension':3,'channel':3,'extline':2,'extended':2,'triangle':3,'ellipse':2,'xabcd':5,'abcd':4,'impulse':6,'correction':4,'pitchfork':3,'fibfan':2,'fibtime':2,'fibchannel':3,'cycles':2,'dateRange':2,'priceRange':2}
+    tools={'extension':3,'channel':3,'extline':2,'extended':2,'triangle':3,'ellipse':2,'xabcd':5,'abcd':4,'impulse':6,'correction':4,'gann':2,'pitchfork':3,'fibfan':2,'fibtime':2,'fibchannel':3,'cycles':2,'dateRange':2,'priceRange':2}
     for tool,count in tools.items():
         harmonic=tool in ('xabcd','abcd')
         page.click('#tool-'+tool)

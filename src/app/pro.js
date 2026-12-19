@@ -31,6 +31,7 @@ function iconAction(parent,key,label,run) {
 }
 
 for(const [key,path] of Object.entries({
+  gann:'M3 21L8 2M3 21L14 2M3 21L22 2M3 21L22 11M3 21L22 17',short:'M3 3h18v18H3zM3 9h18M12 11v7m-3-3 3 3 3-3',
   impulse:'M1 21L6 13l3 4 6-13 3 5 5-8',correction:'M2 4l6 13 7-9 7 13',pitchfork:'M2 22L21 3M3 13l9-9M11 21l9-9M3 13l8 8',
   fibfan:'M22 3L2 21h20M2 21l20-9',fibtime:'M2 4v16M5 4v16M9 4v16M14 4v16M22 4v16',fibchannel:'M2 12l19-9M2 17l19-9M2 22l19-9',cycles:'M3 4v16M9 4v16M15 4v16M21 4v16',
   dateRange:'M2 6v12M22 6v12M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4',priceRange:'M6 2h12M6 22h12M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4',

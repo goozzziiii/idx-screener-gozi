@@ -104,7 +104,7 @@ function renderObjectTree() {
   wrap.innerHTML = list.map((obj, idx) => {
     const isVis = !obj.hidden && obj.frames[activeChartTF];
     const isSel = obj.id === selectedDrawId;
-    const desc = obj.type === 'text' ? obj.text : (obj.type === 'rr' ? `Entry ${fmtIDXPrice(obj.entryPrice)} / TP ${fmtIDXPrice(obj.tpPrice)}` : `Rp ${fmtIDXPrice(obj.p1?.price)}`);
+    const desc = obj.type === 'text' ? obj.text : (obj.type === 'rr' ? `${obj.side==='short'?'Short':'Long'} entry ${fmtIDXPrice(obj.entryPrice)} / TP ${fmtIDXPrice(obj.tpPrice)}` : `Rp ${fmtIDXPrice(obj.p1?.price)}`);
     return `
     <div onclick="selectDrawing('${obj.id}'); renderObjectTree();" class="px-4 py-2.5 flex items-center justify-between cursor-pointer t-row ${isSel ? 't-row-active' : ''}">
       <div class="flex items-center space-x-2.5 min-w-0">
@@ -177,7 +177,7 @@ function selectDrawing(id) {
   delBtn.disabled=!!obj.locked;
   bar.classList.remove('hidden'); delBtn.classList.remove('hidden');
   setLockButton(obj.locked);
-  document.getElementById('flt-obj-type').textContent = obj.type === 'rr' ? 'LONG R:R' : obj.type.toUpperCase();
+  document.getElementById('flt-obj-type').textContent = obj.type === 'rr' ? (obj.side==='short'?'SHORT R:R':'LONG R:R') : obj.type.toUpperCase();
   document.getElementById('sel-obj-color').value = obj.color || '#fb8b1e';
   document.getElementById('sel-obj-width').value = String(obj.width || 1.5);
   document.getElementById('sel-obj-dash').value = obj.dash || '';

@@ -198,20 +198,22 @@ function renderDrawings() {
       const yEntry = candleSeries.priceToCoordinate(item.entryPrice), yTp = candleSeries.priceToCoordinate(item.tpPrice), ySl = candleSeries.priceToCoordinate(item.slPrice);
       if (yEntry === null || yTp === null || ySl === null) return;
       const xLeft = px1.x, xRight = px2 ? Math.max(px1.x + 1, px2.x) : px1.x + 125, boxW = xRight - xLeft;
-      const tpH = Math.max(2, yEntry - yTp), slH = Math.max(2, ySl - yEntry);
-      const riskPerShare = Math.max(1, item.entryPrice - item.slPrice), rewardPerShare = Math.max(0, item.tpPrice - item.entryPrice);
+      const tpH = Math.max(2, Math.abs(yEntry-yTp)), slH = Math.max(2, Math.abs(ySl-yEntry));
+      const short=item.side==='short', tpLabel=Math.max(4,yTp+(short?2:-17)), slLabel=Math.max(4,ySl+(short?-17:2));
+      const riskPerShare = Math.abs(item.entryPrice-item.slPrice), rewardPerShare = Math.abs(item.tpPrice-item.entryPrice);
+      if(!riskPerShare || item.entryPrice<=0)return;
       const rrRatio = (rewardPerShare / riskPerShare).toFixed(2), shares = tradeLotSize * 100;
       svgCanvas.innerHTML += `
         <g data-object="${item.id}" class="${isSel?'chosen':''}" style="pointer-events:${pe}; cursor:move;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'move')">
-          <rect x="${xLeft}" y="${yTp}" width="${boxW}" height="${tpH}" fill="rgba(74, 246, 195, 0.16)" stroke="#4af6c3" stroke-width="1"/>
-          <rect x="${xLeft}" y="${yEntry}" width="${boxW}" height="${slH}" fill="rgba(255, 67, 61, 0.16)" stroke="#ff433d" stroke-width="1"/>
+          <rect x="${xLeft}" y="${Math.min(yTp,yEntry)}" width="${boxW}" height="${tpH}" fill="rgba(74, 246, 195, 0.16)" stroke="#4af6c3" stroke-width="1"/>
+          <rect x="${xLeft}" y="${Math.min(ySl,yEntry)}" width="${boxW}" height="${slH}" fill="rgba(255, 67, 61, 0.16)" stroke="#ff433d" stroke-width="1"/>
           <line x1="${xLeft}" y1="${yEntry}" x2="${xRight}" y2="${yEntry}" stroke="${col}" stroke-width="${sw}" ${dashAttr}/>
-          <rect x="${xLeft}" y="${Math.max(4, yTp - 17)}" width="${Math.max(boxW, 200)}" height="16" rx="2" fill="#062b21" stroke="#4af6c3" stroke-width="0.8"/>
-          <text x="${xLeft + 5}" y="${Math.max(15, yTp - 5)}" fill="#4af6c3" font-size="9.5" font-weight="700">TP: ${fmtIDXPrice(item.tpPrice)} (+${((rewardPerShare/item.entryPrice)*100).toFixed(1)}% | +${formatRupiahCompact(rewardPerShare * shares)})</text>
+          <rect x="${xLeft}" y="${tpLabel}" width="${Math.max(boxW, 200)}" height="16" rx="2" fill="#062b21" stroke="#4af6c3" stroke-width="0.8"/>
+          <text x="${xLeft + 5}" y="${tpLabel+12}" fill="#4af6c3" font-size="9.5" font-weight="700">TP: ${fmtIDXPrice(item.tpPrice)} (+${((rewardPerShare/item.entryPrice)*100).toFixed(1)}% | +${formatRupiahCompact(rewardPerShare * shares)})</text>
           <rect x="${xLeft}" y="${yEntry - 8}" width="${Math.max(boxW, 185)}" height="16" rx="2" fill="#10141c" stroke="#94a3b8" stroke-width="0.8"/>
-          <text x="${xLeft + 5}" y="${yEntry + 3.5}" fill="#f0f4f8" font-size="9.5" font-weight="700">ENTRY: ${fmtIDXPrice(item.entryPrice)} | R:R 1:${rrRatio} (${tradeLotSize} Lot)</text>
-          <rect x="${xLeft}" y="${ySl + 2}" width="${Math.max(boxW, 200)}" height="16" rx="2" fill="#2b0909" stroke="#ff433d" stroke-width="0.8"/>
-          <text x="${xLeft + 5}" y="${ySl + 13.5}" fill="#ff433d" font-size="9.5" font-weight="700">SL: ${fmtIDXPrice(item.slPrice)} (-${((riskPerShare/item.entryPrice)*100).toFixed(1)}% | -${formatRupiahCompact(riskPerShare * shares)})</text>
+          <text x="${xLeft + 5}" y="${yEntry + 3.5}" fill="#f0f4f8" font-size="9.5" font-weight="700">${short?'SHORT':'LONG'}: ${fmtIDXPrice(item.entryPrice)} | R:R 1:${rrRatio} (${tradeLotSize} Lot)</text>
+          <rect x="${xLeft}" y="${slLabel}" width="${Math.max(boxW, 200)}" height="16" rx="2" fill="#2b0909" stroke="#ff433d" stroke-width="0.8"/>
+          <text x="${xLeft + 5}" y="${slLabel+12}" fill="#ff433d" font-size="9.5" font-weight="700">SL: ${fmtIDXPrice(item.slPrice)} (-${((riskPerShare/item.entryPrice)*100).toFixed(1)}% | -${formatRupiahCompact(riskPerShare * shares)})</text>
         </g>`;
       if (isSel && !item.locked) {
         svgCanvas.innerHTML += `<circle cx="${xRight}" cy="${yTp}" r="5.5" fill="#4af6c3" stroke="#000" stroke-width="1.5" style="pointer-events:auto; cursor:ns-resize;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'rr_tp')"/><circle cx="${xLeft}" cy="${yEntry}" r="5.5" fill="#f0f4f8" stroke="#000" stroke-width="1.5" style="pointer-events:auto; cursor:ns-resize;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'rr_entry')"/><circle cx="${xRight}" cy="${ySl}" r="5.5" fill="#ff433d" stroke="#000" stroke-width="1.5" style="pointer-events:auto; cursor:ns-resize;" onpointerdown="handleObjPointerDown(event, '${item.id}', 'rr_sl')"/>`;

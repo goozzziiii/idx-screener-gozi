@@ -135,19 +135,22 @@ window.addEventListener('pointermove',e=>{
     if (!target) return;
     const delta=Math.round(target.logical-resolveIndex(original.p1));
     const change=target.price-original.p1.price;
+    if(rr && Math.min(original.tpPrice,original.slPrice)+change<=0)return;
     for (const key of anchorKeys) {
       const anchor=original[key];
       if (anchor) obj[key]=pointAt(resolveIndex(anchor)+delta,anchor.price+change);
     }
     if (rr) for (const key of ['entryPrice','tpPrice','slPrice']) obj[key]=original[key]+change;
   } else if (rr) {
-    const tick=getIDXTickSize(obj.entryPrice);
+    const tick=getIDXTickSize(obj.entryPrice), side=obj.side==='short'?-1:1;
+    if(p.price<=0)return;
     if (mode==='rr_entry') {
-      obj.entryPrice=Math.min(obj.tpPrice-tick,Math.max(obj.slPrice+tick,p.price));
+      if (Math.abs(obj.tpPrice-obj.slPrice)<2*tick) return;
+      obj.entryPrice=side*Math.min(side*obj.tpPrice-tick,Math.max(side*obj.slPrice+tick,side*p.price));
       obj.p1=pointAt(Math.min(p.logical,resolveIndex(obj.p2)-1),obj.entryPrice);
     } else {
-      if (mode==='rr_tp') obj.tpPrice=Math.max(obj.entryPrice+tick,p.price);
-      else obj.slPrice=Math.min(obj.entryPrice-tick,p.price);
+      if (mode==='rr_tp') obj.tpPrice=side*Math.max(side*obj.entryPrice+tick,side*p.price);
+      else obj.slPrice=side*Math.min(side*obj.entryPrice-tick,side*p.price);
       obj.p2=pointAt(Math.max(p.logical,resolveIndex(obj.p1)+1),obj.tpPrice);
     }
   } else {
@@ -185,7 +188,7 @@ document.getElementById('htf-chart-container').addEventListener('click', (e) => 
 
 svgCanvas.addEventListener('click', (e) => {
   if (activeDrawTool === 'cursor') return;
-  const rect = svgCanvas.getBoundingClientRect(), useTickSnap = ['hline', 'rr'].includes(activeDrawTool);
+  const rect = svgCanvas.getBoundingClientRect(), useTickSnap = ['hline', 'rr','short'].includes(activeDrawTool);
   const pt = pixelToChartCoord(e.clientX - rect.left, e.clientY - rect.top, useTickSnap);
   if (!pt) return;
   if (activeDrawTool === 'measure') { if (!pendingPoint) pendingPoint = pt; else { pendingPoint = null; measurePreview = null; setDrawTool('cursor'); } return; }
@@ -196,12 +199,14 @@ svgCanvas.addEventListener('click', (e) => {
   if (!pendingPoint) { pendingPoint = pt; }
   else {
     if (e.shiftKey && ['trendline', 'extline', 'extended'].includes(activeDrawTool)) pt.price = pendingPoint.price;
-    if (activeDrawTool === 'rr') {
+    if (['rr','short'].includes(activeDrawTool)) {
+      const side=activeDrawTool==='short'?-1:1;
       const entryP = snapToIDXTick(pendingPoint.price), tick = getIDXTickSize(entryP), clickedP = snapToIDXTick(pt.price);
-      let initSl = clickedP < entryP ? clickedP : snapToIDXTick(entryP * 0.96);
-      if (initSl >= entryP) initSl = entryP - tick * 2;
-      const initTp = clickedP > entryP ? clickedP : snapToIDXTick(entryP + Math.max(tick * 2, entryP - initSl) * 2.5);
-      list.push({ id: newId, type: 'rr', p1: pointAt(Math.min(pendingPoint.logical, pt.logical),entryP), p2: pointAt(Math.max(pendingPoint.logical + 6, pt.logical),initTp), entryPrice: entryP, tpPrice: initTp, slPrice: initSl, color: '#fb8b1e', width: 1.5, dash: '' });
+      let initSl = side*(clickedP-entryP)<0 ? clickedP : snapToIDXTick(entryP * (1-.04*side));
+      if (side*(initSl-entryP)>=0) initSl = entryP - side*tick * 2;
+      const initTp = side*(clickedP-entryP)>0 ? clickedP : snapToIDXTick(entryP + side*Math.max(tick * 2, Math.abs(entryP - initSl)) * 2.5);
+      if(Math.min(initSl,initTp,entryP)<=0){pendingPoint=null;showToast('Select positive price levels');return;}
+      list.push({ id: newId, type: 'rr', side:side===1?'long':'short', p1: pointAt(Math.min(pendingPoint.logical, pt.logical),entryP), p2: pointAt(Math.max(pendingPoint.logical + 6, pt.logical),initTp), entryPrice: entryP, tpPrice: initTp, slPrice: initSl, color: '#fb8b1e', width: 1.5, dash: '' });
     } else list.push({ id: newId, type: activeDrawTool, p1: pendingPoint, p2: pt, color: defaultDrawColor, width: 1.5, dash: activeDrawTool === 'fib' ? '4 3' : '' });
     if (activeDrawTool==='extended') Object.assign(list.at(-1),{extendLeft:true,extendRight:true});
     if (activeDrawTool==='fib') Object.assign(list.at(-1), preferences.read('fibDefault') || {levels:legacyRatios});

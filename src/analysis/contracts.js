@@ -44,7 +44,11 @@ const GoziAnalysis=(()=>{
     if(levelOptions.kde||levelOptions.fibonacci){
       const engine=node?require('./levels'):GoziLevels;
       if(levelOptions.kde)levels.kde=engine.kde(bars,levelOptions.kde);
-      if(levelOptions.fibonacci)levels.fibonacci=engine.fibonacci(bars,scales,levelOptions.fibonacci);
+      if(levelOptions.fibonacci){
+        const params=levelOptions.fibonacci;
+        const legs=params.percent==null?scales:swings.swingLevels(bars,{percent:params.percent});
+        levels.fibonacci=engine.fibonacci(bars,legs,params);
+      }
     }
     return {version,symbol,timeframe,source,revision,asOf,receivedAt,
       stale:expectedThrough==null?null:asOf<expectedThrough,

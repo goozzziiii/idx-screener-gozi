@@ -58,9 +58,9 @@ function arrangeTools() {
   const end=document.createComment('tool groups');
   document.getElementById('tool-trendline').before(end);
   for(const [label,keys] of Object.entries({
-    'Lines & Channels':['trendline','channel','extline','extended','hline','vline','pitchfork','cycles'],Fibonacci:['fib','extension','fibfan','fibtime','fibchannel'],
+    'Lines & Channels':['trendline','channel','extline','extended','hline','vline','pitchfork','gann','cycles'],Fibonacci:['fib','extension','fibfan','fibtime','fibchannel'],
     'Patterns & Harmonics':['xabcd','abcd','impulse','correction'],Geometry:['rect','triangle','ellipse'],
-    'Measurement & Positions':['measure','rr','dateRange','priceRange'],'Text & Annotations':['text']
+    'Measurement & Positions':['measure','rr','short','dateRange','priceRange'],'Text & Annotations':['text']
   })) {
     const group=document.createElement('div');
     group.className='tool-section';

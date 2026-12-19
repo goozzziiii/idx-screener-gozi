@@ -55,6 +55,10 @@ function projectionLines(type,[a,b,c],width,height) {
     const m={x:(b.x+c.x)/2,y:(b.y+c.y)/2};
     return [[b,c],...[a,b,c].map(p=>ray(p,{x:p.x+m.x-a.x,y:p.y+m.y-a.y}))];
   }
+  if(type==='gann'){
+    if(a.x===b.x||a.y===b.y)return [[a,b]];
+    return [1/8,1/4,1/3,1/2,1,2,3,4,8].map(r=>ray(a,{x:b.x,y:a.y+(b.y-a.y)*r}));
+  }
   if(type==='fibfan')return ratio.map(r=>ray(a,{x:b.x,y:a.y+(b.y-a.y)*r}));
   if(type==='fibchannel')return ratio.map(r=>{
     const start={x:a.x+(c.x-a.x)*r,y:a.y+(c.y-a.y)*r};

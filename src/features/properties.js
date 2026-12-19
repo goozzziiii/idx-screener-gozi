@@ -1,5 +1,5 @@
 const drawingTypes = {
-  impulse:'Elliott Impulse',correction:'Elliott Correction',pitchfork:'Andrews Pitchfork',fibfan:'Fibonacci Fan',fibtime:'Fibonacci Time Zones',fibchannel:'Fibonacci Channel',cycles:'Cyclic Lines',dateRange:'Date Range',priceRange:'Price Range',
+  gann:'Gann Fan · AB = 1×1',short:'Short position',impulse:'Elliott Impulse',correction:'Elliott Correction',pitchfork:'Andrews Pitchfork',fibfan:'Fibonacci Fan',fibtime:'Fibonacci Time Zones',fibchannel:'Fibonacci Channel',cycles:'Cyclic Lines',dateRange:'Date Range',priceRange:'Price Range',
   extension:'Trend-Based Fibonacci Extension', channel:'Parallel Channel',
   extended:'Extended Line', triangle:'Triangle', ellipse:'Ellipse',
   xabcd:'XABCD', abcd:'ABCD',
@@ -54,7 +54,7 @@ function openUniversalDrawingModal(initial) {
     }
   };
   const saveTemplate=['fib','extension'].includes(obj.type) ? setupFib(obj,tabs) : null;
-  const ui=editor('universal-drawing-modal',drawingTypes[obj.type],tabs,()=>{
+  const ui=editor('universal-drawing-modal',drawingTypes[rr && obj.side==='short'?'short':obj.type],tabs,()=>{
     function invalid(msg) {ui.error.textContent=msg;return false;}
     if (chartKey!==getDrawStorageKey()) return invalid('Symbol changed. Reopen properties.');
     if (!frames.some(tf=>obj.frames[tf])) return invalid('Choose a timeframe or use Hide object.');
@@ -63,8 +63,9 @@ function openUniversalDrawingModal(initial) {
     if (obj.type!=='hline' && frames.some(tf=>tf!==activeChartTF && obj.frames[tf]) && anchors.some(p=>!p.time))
       return invalid('Select a dated bar for each anchor before sharing.');
     if (rr) {
-      if (!(obj.slPrice<obj.entryPrice && obj.entryPrice<obj.tpPrice && resolveIndex(obj.p1)<resolveIndex(obj.p2)))
-        return invalid('Require SL < entry < TP and increasing dates.');
+      const side=obj.side==='short'?-1:1;
+      if (!(side*(obj.entryPrice-obj.slPrice)>0 && side*(obj.tpPrice-obj.entryPrice)>0 && resolveIndex(obj.p1)<resolveIndex(obj.p2)))
+        return invalid(side===1?'Require SL < entry < TP and increasing dates.':'Require TP < entry < SL and increasing dates.');
       obj.p1.price=obj.entryPrice;
       obj.p2.price=obj.tpPrice;
     }

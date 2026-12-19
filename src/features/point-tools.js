@@ -1,5 +1,5 @@
 // One click sequence, hit target and editable handle layer for point-based tools.
-const pointTools={impulse:{labels:'012345'},correction:{labels:'0ABC'},pitchfork:{labels:'ABC'},
+const pointTools={gann:{labels:'AB'},impulse:{labels:'012345'},correction:{labels:'0ABC'},pitchfork:{labels:'ABC'},
   fibfan:{labels:'AB'},fibtime:{labels:'AB'},fibchannel:{labels:'ABC'},cycles:{labels:'AB'},
   dateRange:{labels:'AB'},priceRange:{labels:'AB'},...manualPatterns,extension:{labels:'ABC'},channel:{labels:'ABC'},
   triangle:{labels:'ABC'},ellipse:{labels:'AB'}};
@@ -53,7 +53,7 @@ function paintPointTool(item,anchors,preview=false) {
   const [a,b,c]=points;
   if(preview) line(points);
   else if(['impulse','correction'].includes(item.type)) line(points);
-  else if(['pitchfork','fibfan','fibtime','fibchannel','cycles'].includes(item.type)){
+  else if(['gann','pitchfork','fibfan','fibtime','fibchannel','cycles'].includes(item.type)){
     projectionLines(item.type,points,svgCanvas.clientWidth,svgCanvas.clientHeight).forEach(line);
   }else if(item.type==='dateRange'||item.type==='priceRange'){
     line([a,{x:b.x,y:a.y},b,{x:a.x,y:b.y},a]);

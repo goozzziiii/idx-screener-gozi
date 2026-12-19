@@ -16,3 +16,10 @@ assert.equal(levels.fibonacci[0].sources.length,7);
 assert.deepEqual(analyze({...spec,cutoff:5}),analyze({...spec,candles:bars.slice(0,6)}));
 assert.throws(()=>fibonacci(bars,[],{retracements:'bad'}));
 assert.throws(()=>kde(bars,{bandwidth:0}));
+assert.deepEqual(analyze({...spec,levelOptions:{fibonacci:{...spec.levelOptions.fibonacci,percent:80}}}).levels.fibonacci,[]);
+const {projectionLines}=require('../src/core/geometry');
+for(const dy of [-10,10]){
+  const rays=projectionLines('gann',[{x:10,y:50},{x:20,y:50+dy}],100,100);
+  assert.equal(rays.length,9);
+  rays.forEach(([a,b],i)=>assert.ok(Math.abs((b.y-a.y)/(b.x-a.x)-dy/10*[1/8,1/4,1/3,.5,1,2,3,4,8][i])<1e-10));
+}
