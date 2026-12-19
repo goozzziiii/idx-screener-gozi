@@ -1,7 +1,7 @@
 """Offline IDX exports. No network, Git writes or public fallback."""
 import argparse
 import csv
-import fcntl
+from backend.gozi import versions
 import re
 from dataclasses import asdict
 from datetime import datetime
@@ -49,11 +49,7 @@ def ingest(path, directory, source, sessions, now=None):
 
 def commit(directory, groups, source, days, target, now, actions=()):
     root = outside_git(directory)
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if root.stat().st_mode & 0o077:
-        raise ValueError("use a dedicated private directory (mode 700)")
-    with (root / ".import.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with versions.locked(root):
         return build_snapshot(root, groups, source, days, target, now, actions)
 
 
@@ -62,10 +58,10 @@ def build_snapshot(root, groups, source, days, target, now, actions):
     import harmonic_vwap
     import screener
 
-    current = root / "current"
+    current = versions.active(root)
     prior = {}
     if current.is_symlink() or current.exists():
-        if not current.is_symlink() or current.resolve(strict=True).parent != root:
+        if current.resolve(strict=True).parent != root:
             raise ValueError("invalid snapshot pointer")
         previous = store.read(current) if (current / store.NAME).exists() else prod.load(current / "history.json")
         prior = previous["bars"]
@@ -135,12 +131,7 @@ def build_snapshot(root, groups, source, days, target, now, actions):
             chart = prod.load(file)["1d"]
             if "inst_vwap" not in chart or "auto_harmonics" not in chart:
                 raise ValueError("incomplete enrichment")
-        version = root / ("snapshot-" + stage.name)
-        stage.rename(version)
-        pointer = root / (version.name + ".link")
-        pointer.symlink_to(version.name)
-        pointer.replace(current)
-    return current / "data"
+        return versions.publish(stage)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from backend.gozi.personal import outside_git
+from backend.gozi import versions, archive
 from backend.gozi.production import load
 
 APP = Path(__file__).resolve().parents[2]
@@ -24,9 +25,9 @@ def server(directory, port=8787):
             return "Failed · retained"
 
     status = update()
-    snapshot = (root / "current").resolve(strict=True)
+    snapshot = versions.active(root).resolve(strict=True)
     data = snapshot / "data"
-    if snapshot.parent != root or data.is_symlink() or root.stat().st_mode & 0o077:
+    if snapshot.parent != root or data.is_symlink() or not versions.private(root):
         raise ValueError("invalid private snapshot")
     if load(data / "screener_idx.json")["metadata"]["scope"] != "personal":
         raise ValueError("personal snapshot required")
@@ -43,7 +44,7 @@ def server(directory, port=8787):
                 return self.send_error(409)
             try:
                 status = update()
-                latest = (root / "current").resolve(strict=True)
+                latest = versions.active(root).resolve(strict=True)
                 candidate = latest / "data"
                 if (latest.parent != root or candidate.is_symlink()
                         or load(candidate / "screener_idx.json")["metadata"]["scope"] != "personal"):
@@ -60,7 +61,7 @@ def server(directory, port=8787):
             if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
                 return self.send_error(403)
             name = self.path.partition("?")[0].removeprefix("/") or "index.html"
-            if re.fullmatch(r"data/(screener_idx|screener_multi_tf|coverage|charts/[A-Z0-9]{4})\.json", name):
+            if name in {"data/"+s+".json" for s in archive.SIDECARS} or re.fullmatch(r"data/(screener_idx|screener_multi_tf|coverage|charts/[A-Z0-9]{4})\.json", name):
                 base, name = data, name[5:]
             elif name in ("index.html", "search-filter-ui.js") or re.fullmatch(
                     r"(src|vendor)/[A-Za-z0-9_/-]+\.(js|css|svg|woff2)", name):

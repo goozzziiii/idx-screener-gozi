@@ -19,7 +19,7 @@ def read(snapshot):
         return dict(source=source, bars=bars)
 
 
-def save(stage, current, source, history, stamp, actions=()):
+def save(stage, current, source, history, stamp, actions=(), verify=True):
     with closing(sqlite3.connect(stage / NAME)) as db:
         if (current / NAME).is_file():
             with closing(sqlite3.connect((current / NAME).as_uri() + "?mode=ro", uri=True)) as old:
@@ -41,5 +41,5 @@ def save(stage, current, source, history, stamp, actions=()):
                                ((symbol, r["time"], r["open"], r["high"], r["low"], r["close"], r["volume"])
                                 for r in rows if r["time"] not in existing))
             db.executemany("insert or ignore into actions values(?,?,?,?)", actions)
-    if read(stage) != dict(source=source, bars=history):
+    if verify and read(stage) != dict(source=source, bars=history):
         raise ValueError("SQLite reconciliation failed")

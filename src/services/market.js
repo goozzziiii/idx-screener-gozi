@@ -3,6 +3,7 @@
 // ==========================================
 function dailySource() {
   const meta = screenerData?.metadata;
+  if(meta?.source==='idx_archive')return 'Historical IDX · Yahoo Finance';
   return meta?.scope==='demo'?'Synthetic demo':meta?.scope === 'personal' ? (meta.source==='yahoo_unadjusted'?'Yahoo Finance · Personal':'CSV · '+meta.source) : 'Yahoo Finance';
 }
 
@@ -10,7 +11,8 @@ async function fetchJsonWithFallback(relPath) {
   const clean = String(relPath || '').replace(/^\/+/, '');
   const withData = clean.startsWith('data/') ? clean : `data/${clean}`;
   if (document.querySelector('meta[name="gozi-local"],meta[name="gozi-demo"]')) {
-    if (!/^data\/(charts\/[A-Z0-9]{4}|screener_idx|screener_multi_tf|coverage)\.json$/.test(withData)) return null;
+    const sidecar=document.querySelector('meta[name=gozi-local]') && /^data\/(market_macro|economic_calendar|economic_observations|market_news|fundamentals_cache|corporate_actions)\.json$/.test(withData);
+    if (!sidecar && !/^data\/(charts\/[A-Z0-9]{4}|screener_idx|screener_multi_tf|coverage)\.json$/.test(withData)) return null;
     try {
       const res = await fetch(withData);
       return res.ok ? await res.json() : null;
