@@ -1,5 +1,7 @@
 // One click sequence, hit target and editable handle layer for point-based tools.
-const pointTools={...manualPatterns,extension:{labels:'ABC'},channel:{labels:'ABC'},
+const pointTools={impulse:{labels:'012345'},correction:{labels:'0ABC'},pitchfork:{labels:'ABC'},
+  fibfan:{labels:'AB'},fibtime:{labels:'AB'},fibchannel:{labels:'ABC'},cycles:{labels:'AB'},
+  dateRange:{labels:'AB'},priceRange:{labels:'AB'},...manualPatterns,extension:{labels:'ABC'},channel:{labels:'ABC'},
   triangle:{labels:'ABC'},ellipse:{labels:'AB'}};
 function addToolAnchor(point,list,id) {
   const type=activeDrawTool, pattern=pointTools[type];
@@ -50,6 +52,16 @@ function paintPointTool(item,anchors,preview=false) {
   const line=vertices=>stroke('polyline',{points:vertices.map(p=>[p.x,p.y]).join(' ')});
   const [a,b,c]=points;
   if(preview) line(points);
+  else if(['impulse','correction'].includes(item.type)) line(points);
+  else if(['pitchfork','fibfan','fibtime','fibchannel','cycles'].includes(item.type)){
+    projectionLines(item.type,points,svgCanvas.clientWidth,svgCanvas.clientHeight).forEach(line);
+  }else if(item.type==='dateRange'||item.type==='priceRange'){
+    line([a,{x:b.x,y:a.y},b,{x:a.x,y:b.y},a]);
+    const [start,end]=anchors;
+    const delta=end.price-start.price;
+    if(item.showLabel!==false) label((a.x+b.x)/2,Math.min(a.y,b.y)-9,item.type==='dateRange'?
+      Math.abs(resolveIndex(end)-resolveIndex(start))+' bars':delta.toFixed(2)+' · '+(100*delta/start.price).toFixed(2)+'%');
+  }
   else if(item.type==='ellipse') stroke('ellipse',ellipseBounds(a,b));
   else if(item.type==='triangle') line([a,b,c,a]);
   else if(item.type==='channel') {
@@ -66,6 +78,6 @@ function paintPointTool(item,anchors,preview=false) {
   points.forEach(({x,y},i)=>{
     const handle=shape(group,'circle',{cx:x,cy:y,r:selected&&!item.locked?5:3,fill:'var(--bg-panel)',stroke:color,'stroke-width':2});
     if(selected&&!item.locked) hit(handle,anchorKeys[i]);
-    if((preview||manualPatterns[item.type]) && item.showLabel!==false) label(x,y+(y<(points[i-1]||points[1]||points[i]).y?-10:18),pattern.labels[i]);
+    if((preview||manualPatterns[item.type]||['impulse','correction'].includes(item.type)) && item.showLabel!==false) label(x,y+(y<(points[i-1]||points[1]||points[i]).y?-10:18),pattern.labels[i]);
   });
 }

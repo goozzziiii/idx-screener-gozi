@@ -15,12 +15,12 @@ with sync_playwright() as pw:
     toggle.click()
     assert not page.is_visible('#tool-abcd')
     toggle.click()
-    tools={'extension':3,'channel':3,'extline':2,'extended':2,'triangle':3,'ellipse':2,'xabcd':5,'abcd':4}
+    tools={'extension':3,'channel':3,'extline':2,'extended':2,'triangle':3,'ellipse':2,'xabcd':5,'abcd':4,'impulse':6,'correction':4,'pitchfork':3,'fibfan':2,'fibtime':2,'fibchannel':3,'cycles':2,'dateRange':2,'priceRange':2}
     for tool,count in tools.items():
         harmonic=tool in ('xabcd','abcd')
         page.click('#tool-'+tool)
         box=page.locator('#drawing-svg').bounding_box()
-        for i,fraction in enumerate([.72,.3,.6,.38,.75][:count]):
+        for i,fraction in enumerate([.72,.3,.6,.38,.75,.31][:count]):
             page.mouse.click(box['x']+box['width']*(.25+.12*i),box['y']+box['height']*fraction)
         shape=page.locator('#drawing-svg .chosen')
         assert page.locator('#drawing-svg circle').count()==count,page.evaluate('pendingPoint')
@@ -67,7 +67,7 @@ with sync_playwright() as pw:
             rendered=page.locator('g[data-object]')
             if tf=='1m':
                 assert not rendered.count()
-            else:
+            elif tool!='dateRange' or tf=='1d':
                 assert rendered.text_content()==text
         page.evaluate('deleteDrawingById(loadDrawingsList()[0].id)')
         print('Passed',tool)

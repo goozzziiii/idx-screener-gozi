@@ -1,4 +1,5 @@
 const drawingTypes = {
+  impulse:'Elliott Impulse',correction:'Elliott Correction',pitchfork:'Andrews Pitchfork',fibfan:'Fibonacci Fan',fibtime:'Fibonacci Time Zones',fibchannel:'Fibonacci Channel',cycles:'Cyclic Lines',dateRange:'Date Range',priceRange:'Price Range',
   extension:'Trend-Based Fibonacci Extension', channel:'Parallel Channel',
   extended:'Extended Line', triangle:'Triangle', ellipse:'Ellipse',
   xabcd:'XABCD', abcd:'ABCD',
