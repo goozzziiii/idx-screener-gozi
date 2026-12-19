@@ -11,12 +11,15 @@ function detectShapes(bars,levels,config={}){
       const tip=confirmed[j];
       function add(name,family,points,dir,upper,lower,error,edges=[]){
         const id=name+'-'+points.map(p=>p.time).join('/');
-        if(found.has(id))return;
+        if(found.has(id)||tip.confirmationIndex>=bars.length)return;
+        if(points.some((p,i)=>!Number.isFinite(p.price)||p.price<=0||p.index>=p.confirmationIndex||
+          (i&&(p.index<=points[i-1].index||p.type===points[i-1].type||
+          p.type*(p.price-points[i-1].price)<=0))))return;
         const score=Math.round(100*(1-.5*Math.min(1,error/t)));
         const item={id,name,family,points,edges,dir,score,state:'FORMING',detectedAt:tip.confirmedAt};
         const start=tip.confirmationIndex,expiry=start+Math.min(80,tip.index-points[0].index);
         for(let k=start;k<bars.length;k++){
-          if(k>expiry||upper(k)<=lower(k)){item.state='EXPIRED';break;}
+          if(k>expiry||upper(k)<=lower(k)){item.state='EXPIRED';item.endedAt=bars[k].time;break;}
           const side=bars[k].close>upper(k)?1:bars[k].close<lower(k)?-1:0;
           if(!side)continue;
           item.state=!dir||dir===side?'CONFIRMED':'INVALIDATED';
@@ -34,6 +37,14 @@ function detectShapes(bars,levels,config={}){
         const top=tip.type===1;
         const shoulder=count===5&&(c.price-Math.max(a.price,tip.price))>t*c.price;
         const inverse=count===5&&(Math.min(a.price,tip.price)-c.price)>t*c.price;
+        if(count===5&&near(a.price,c.price)&&near(c.price,tip.price)){
+          const outer=top?Math.max(a.price,c.price,tip.price):Math.min(a.price,c.price,tip.price);
+          const neck=top?Math.min(b.price,d.price):Math.max(b.price,d.price);
+          add(top?'Triple Top':'Triple Bottom','Reversal',points,-tip.type,
+            ()=>Math.max(outer,neck),()=>Math.min(outer,neck),
+            Math.max(Math.abs(a.price-c.price),Math.abs(a.price-tip.price),Math.abs(c.price-tip.price))/a.price);
+          continue;
+        }
         if(count===5&&!(top?shoulder:inverse))continue;
         const ceiling=()=>top?Math.max(a.price,tip.price):Math.min(a.price,tip.price);
         const neck=count===3?()=>b.price:line(b,d);

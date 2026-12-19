@@ -18,7 +18,7 @@ function harmonicProjection(name,anchors,tolerance=.03){
   if(anchors.length!==(short?3:4)||!(tolerance>0&&tolerance<=.2))return;
   const durations=[];
   for(const [i,p] of anchors.entries()){
-    if(!Number.isFinite(p.price)||p.price<=0||!Number.isInteger(p.index))return;
+    if(p.time==null||!Number.isFinite(p.price)||p.price<=0||!Number.isInteger(p.index))return;
     if(i){
       const prev=anchors[i-1];
       if(p.index<=prev.index||p.time<=prev.time||p.price===prev.price)return;
@@ -75,9 +75,10 @@ function harmonicStream(options={}){
   const results=new Map(),open=new Map();
   let index=-1;
   function push(bar){
+    const pivots=streams.map(stream=>stream.push(bar));
     index++;
     streams.forEach((stream,level)=>{
-      const pivot=stream.push(bar);
+      const pivot=pivots[level];
       for(const [id,entry] of open){
         const {item,zone}=entry;
         if(item.level!==level)continue;

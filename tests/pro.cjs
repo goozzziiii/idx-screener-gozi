@@ -14,6 +14,11 @@ for(const [name,prices,d] of [
     assert.ok(zone,name);assert.equal(zone.sign,sign);
     assert.ok(zone.evaluate(mirror(d)),name);
     assert.ok(!zone.evaluate(mirror(d+50)));
+    const stream=harmonicStream({percent:2});
+    [...prices,d,d+12].map(mirror).forEach((close,time)=>stream.push({time,close,high:close,low:close}));
+    const matches=[...stream.results.values()].filter(p=>p.name===name);
+    assert.equal(matches.length,1,name);
+    assert.equal(matches[0].state,"CONFIRMED",name);
   }
 }
 assert.ok(!project('Gartley',points([100,200,200,170])));
@@ -35,3 +40,7 @@ for(const [i,b] of bars.entries()){
 }
 const broken=harmonicStream();bars.slice(0,5).forEach(broken.push);broken.push(bars[7]);
 assert.equal([...broken.results.values()].find(p=>p.name==='Gartley').state,'INVALIDATED');
+const expired=harmonicStream({maxBars:1});
+bars.slice(0,5).forEach(expired.push);
+expired.push({time:5,high:159,low:159,close:159});
+assert.equal([...expired.results.values()].find(p=>p.name==='Gartley').state,'EXPIRED');
