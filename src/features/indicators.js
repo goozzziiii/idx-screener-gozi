@@ -298,6 +298,7 @@ function toggleIndicatorVisibility(key) {
   if (['rsi', 'stoch', 'macd'].includes(key)) setTimeout(() => { resizeAllCharts(); zoomChart(85); }, 35);
 }
 function getIndicatorSummaryLabel(key) {
+  if(studySpecs[key])return studySpecs[key][0]+(indConfig[key].period?' '+indConfig[key].period:'');
   const c = indConfig[key];
   if (key === 'instVwap') {
     const devs = [c.showDev1 ? '+-1s' : '', c.showDev2 ? '+-2s' : '', c.showDev3 ? '+-3s' : ''].filter(Boolean).join('/');
@@ -316,6 +317,7 @@ function getIndicatorSummaryLabel(key) {
   return key;
 }
 function getIndicatorDotColor(key) {
+  if(studySpecs[key])return indConfig[key].color;
   const c = indConfig[key];
   if (key === 'instVwap') return c.colorVwap;
   if (key === 'autoHarmonic') return c.bullColor;
@@ -340,7 +342,7 @@ function renderActiveIndicatorsLegend() {
     const isVis = indConfig[key].visible !== false;
     const dotCol = getIndicatorDotColor(key);
     const title = getIndicatorSummaryLabel(key);
-    const hasLiveVal = ['instVwap', 'ma1', 'ma2'].includes(key);
+    const hasLiveVal = studySpecs[key] || ['instVwap', 'ma1', 'ma2'].includes(key);
     const valSpan = hasLiveVal ? `<b id="leg-val-${key}" class="font-normal t-text-muted tabular-nums ml-1">-</b>` : '';
     return `
     <div ondblclick="openIndSettingsModal('${key}')" class="legend-row-item flex items-center space-x-1.5 px-2 py-0.5 rounded-xs border text-[10.5px] cursor-pointer transition ${
@@ -367,6 +369,7 @@ function renderActiveIndicatorsLegend() {
   }
 }
 function syncAllIndicatorStates() {
+  for(const key of Object.keys(studySpecs))indConfig[key]??={...DEFAULT_IND_CONFIG[key]};
   syncFavoriteStates();
   renderActiveIndicatorsLegend();
   if (ma1Series) ma1Series.applyOptions({ color: indConfig.ma1.color, lineWidth: indConfig.ma1.width || 1.5, visible: isIndShown('ma1') });
@@ -407,7 +410,9 @@ function openIndSettingsModal(key) {
   const title = document.getElementById('ind-modal-title');
   const body = document.getElementById('ind-modal-body');
   const c = indConfig[key];
-  if (key === 'instVwap') {
+  if(studySpecs[key]){
+    title.textContent=studySpecs[key][0];studySettings(key,body,c);
+  } else if (key === 'instVwap') {
     title.textContent = 'Institutional Anchored VWAP Settings';
     body.innerHTML = `
       <div class="flex items-center justify-between"><span>Calendar Anchor Basis</span>
@@ -487,7 +492,8 @@ function resetSingleIndDefault() {
 function saveIndSettingsModal(shouldClose = true) {
   const k = editingIndKey;
   if (!k) return;
-  if (k === 'instVwap') {
+  if(studySpecs[k])saveStudySettings(indConfig[k]);
+  else if (k === 'instVwap') {
     indConfig.instVwap.anchor = document.getElementById('inp-vw-anchor').value;
     indConfig.instVwap.widthVwap = parseFloat(document.getElementById('inp-vw-width').value) || 2;
     indConfig.instVwap.colorVwap = document.getElementById('inp-vw-col').value;

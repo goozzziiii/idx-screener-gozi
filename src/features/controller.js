@@ -204,6 +204,7 @@ function recomputeIndicators() {
     }
   }
 
+  refreshExtraStudies();
   stylePane(0);
   renderAllOverlays();
 }
