@@ -14,11 +14,13 @@ from backend.gozi.production import load
 APP = Path(__file__).resolve().parents[2]
 
 
-def server(directory, port=8787):
+def server(directory, port=8787, historical=False):
     root = outside_git(directory)
     lock = Lock()
 
     def update():
+        if historical:
+            return "Historical validation"
         try:
             return refresh(root)
         except Exception:
@@ -36,7 +38,7 @@ def server(directory, port=8787):
         def do_POST(self):
             nonlocal data, status
             host = f"127.0.0.1:{self.server.server_port}"
-            if (self.path != "/refresh" or self.headers.get("Host") != host
+            if (historical or self.path != "/refresh" or self.headers.get("Host") != host
                     or self.headers.get("Origin") != "http://" + host
                     or self.headers.get("X-Gozi-Refresh") != "1"):
                 return self.send_error(403)
@@ -90,7 +92,12 @@ def server(directory, port=8787):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--historical",action="store_true")
+    parser.add_argument("--open",action="store_true")
     args = parser.parse_args()
-    with server(args.directory) as http:
+    with server(args.directory,historical=args.historical) as http:
+        if args.open:
+            import webbrowser
+            webbrowser.open("http://127.0.0.1:8787/")
         print("http://127.0.0.1:8787/  Use Refresh Data after import.")
         http.serve_forever()

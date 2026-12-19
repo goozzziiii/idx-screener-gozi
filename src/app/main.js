@@ -55,10 +55,13 @@ const personalMode = document.querySelector('meta[name="gozi-local"]');
 if (personalMode) {
   const button = document.createElement('button');
   button.textContent = 'Refresh Data';
+  button.id='refresh-local';button.hidden=personalMode.content==='Historical validation';
   button.title = personalMode.content;
   const stamp = document.querySelector('.freshness');
   stamp.querySelector('span').textContent = personalMode.content;
   stamp.after(button);
+  stamp.querySelector('span').replaceChildren();
+  action(stamp.querySelector('span'),personalMode.content+' · Data',validationDialog);
   button.onclick = async () => {
     button.disabled = true;
     button.textContent = 'Checking…';

@@ -15,6 +15,11 @@ with sync_playwright() as pw:
             assert p.evaluate('([s,t])=>loadHTFChart(s,t,0)',[sym,tf])
         p.evaluate("setIndicatorActive('autoHarmonic',true);toggleReplayMode();stepReplayBar(1);exitReplayMode();runQuickTest()")
         assert p.evaluate('quickResult.querySelector("dl")!==null')
+        p.evaluate("validationDialog()")
+        p.locator("#data-validation nav").get_by_text("Indicators").click()
+        with p.expect_download() as export:
+            p.get_by_text("Export indicator CSV").click()
+        assert len(export.value.path().read_text().splitlines())==321
         assert not errors,errors
         print('private',w,'OK')
         p.close()
