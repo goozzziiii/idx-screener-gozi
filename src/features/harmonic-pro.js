@@ -1,4 +1,5 @@
 const proHarmonicDefaults={family:'All',direction:'Both',percent:4,atr:0,minBars:1,maxBars:100,
+  showPrzPrices:true,showTP1:true,showTP2:true,showTP3:true,targetColor:'#359fc8',targetStyle:'Dashed',
   showForming:true,showConfirmed:true,showInvalidated:false,showRatios:true,zigzag:false,opacity:10,limit:3,lookback:250};
 Object.assign(DEFAULT_IND_CONFIG.autoHarmonic,proHarmonicDefaults);
 indConfig.autoHarmonic={...proHarmonicDefaults,...indConfig.autoHarmonic};
@@ -49,9 +50,20 @@ function harmonicSettings(body,config){
     ['limit','Overlay limit',[1,12,1]],['lookback','History bars',[10,2000,1]],
     ['showForming','Forming / reached','checkbox'],['showConfirmed','Confirmed','checkbox'],
     ['showInvalidated','Invalid / expired','checkbox'],['showPrz','Reversal zone','checkbox'],
-    ['showTargets','Reference levels','checkbox'],['showRatios','Ratios','checkbox'],['zigzag','ZigZag','checkbox'],
+    ['showPrzPrices','Show PRZ Price Labels','checkbox'],
+    ['showTargets','Reference levels (targets & invalidation)','checkbox'],
+    ['showTP1','Show TP1','checkbox'],['showTP2','Show TP2','checkbox'],['showTP3','Show TP3','checkbox'],
+    ['targetColor','Target line color','color'],['targetStyle','Target line style',['Solid','Dashed','Dotted']],
+    ['showRatios','Ratios','checkbox'],['zigzag','ZigZag','checkbox'],
     ['bullColor','Bullish','color'],['bearColor','Bearish','color'],['przColor','PRZ','color'],['opacity','Fill %',[0,60,1]]
   ],{...proHarmonicDefaults,...config});
+}
+// The overlay already appends the projected endpoint until confirmation.
+function harmonicTargets(points){
+  const completion=points.at(-1).price,previous=points.at(-2).price;
+  return [33,66,100].map((percent,i)=>({
+    id:'TP'+(i+1),percent,price:completion+(percent/100)*(previous-completion)
+  }));
 }
 function harmonicOverlay(){
   const cfg={...proHarmonicDefaults,...indConfig.autoHarmonic};
@@ -59,6 +71,7 @@ function harmonicOverlay(){
   const coords=p=>[x(p.index),y(p.price)].join(',');
   let svg='';
   if(cfg.zigzag)svg+='<polyline points="'+proScan().stream.streams[0].confirmed.map(coords).join(' ')+'" fill="none" stroke="currentColor" opacity=".4"/>';
+  const right=document.getElementById('auto-drawing-svg').clientWidth-mainChart.priceScale('right').width()-5;
   const drawn=[];
   const items=proItems().sort((a,b)=>Number(b.id===selectedHarmonic)-Number(a.id===selectedHarmonic));
   for(const p of items){
@@ -75,12 +88,32 @@ function harmonicOverlay(){
     for(const tri of [points.slice(0,3),points.slice(-3)])svg+='<polygon points="'+tri.map(coords).join(' ')+'" opacity="'+cfg.opacity/100+'"/>';
     svg+='<polyline points="'+points.map(coords).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+(active?3:1.6)+'" stroke-dasharray="'+(confirmed?'none':'5 3')+'"/>';
     const dy=p.direction==='Bullish'?1:-1;
+    const priceLabel=(id,text,py,color)=>{
+      const left=ex+76+text.length*6.5>right;
+      const tx=left?ex-16:ex+76;
+      return `<text data-level="${id}" x="${tx}" y="${py}" text-anchor="${left?'end':'start'}" fill="${color}" stroke="var(--bg-panel)" stroke-width="3" paint-order="stroke">${text}</text>`;
+    };
     if(cfg.showPrz){
       const zoneColor=/^#[0-9a-f]{6}$/i.test(cfg.przColor)?cfg.przColor:col;
-      svg+='<rect x="'+(ex-9)+'" y="'+y(zone.high)+'" width="78" height="'+Math.max(2,y(zone.low)-y(zone.high))+'" stroke="'+zoneColor+'" fill="'+zoneColor+'" fill-opacity=".15"/>';
+      const top=y(zone.high),bottom=y(zone.low);
+      svg+='<rect x="'+(ex-9)+'" y="'+top+'" width="78" height="'+Math.max(2,bottom-top)+'" stroke="'+zoneColor+'" fill="'+zoneColor+'" fill-opacity=".15"/>';
+      if(cfg.showPrzPrices){
+        svg+=priceLabel('high',chartPrice(zone.high),top-2,zoneColor);
+        svg+=priceLabel('low',chartPrice(zone.low),bottom+10,zoneColor);
+      }
     }
-    if(cfg.showTargets)for(const price of [zone.invalidation,end.price+.382*(points.at(-2).price-end.price)])
-      svg+='<path d="M'+ex+' '+y(price)+'h64" stroke="'+col+'" stroke-dasharray="2 3"/>';
+    if(cfg.showTargets){
+      svg+='<path d="M'+ex+' '+y(zone.invalidation)+'h64" stroke="'+col+'" stroke-dasharray="2 3"/>';
+      const color=/^#[0-9a-f]{6}$/i.test(cfg.targetColor)?cfg.targetColor:col;
+      const dash=cfg.targetStyle==='Solid'?'none':cfg.targetStyle==='Dotted'?'1 3':'5 3';
+      for(const {id,percent,price} of harmonicTargets(points)){
+        if(!cfg['show'+id])continue;
+        const py=y(price);
+        if(py==null||ex>=right)continue;
+        svg+=`<line data-target="${id}" x1="${ex}" x2="${Math.min(ex+70,right)}" y1="${py}" y2="${py}" stroke="${color}" stroke-width="1" stroke-dasharray="${dash}"/>`;
+        svg+=priceLabel(id,id+' '+percent+'% · '+chartPrice(price),py+3,color);
+      }
+    }
     const label=(a,b,t)=>'<text x="'+a+'" y="'+b+'" text-anchor="middle" stroke="var(--bg-panel)" stroke-width="3" paint-order="stroke">'+t+'</text>';
     points.forEach((a,i)=>{
       svg+=label(x(a.index),y(a.price)+((points.length-i)%2?dy:-dy)*13,p.labels[i]);

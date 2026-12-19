@@ -1,5 +1,11 @@
 # GOZI Terminal
 
+## v1.4.2 · Harmonic Pro visualization
+
+- Added chart-formatted upper and lower PRZ prices and individual visibility controls for PRZ labels and TP1–TP3.
+- Replaced the 38.2% reference with 33%, 66% and 100% retracements of the final leg, including BC for Shark. Forming patterns use projected completion and confirmed patterns use the observed pivot. Reference levels still controls invalidation and targets. Target color and line style persist.
+- These are visual references only. Detection, scoring, PRZ calculations and strategy execution are unchanged.
+
 ## v1.4.1 · Personal historical checkpoint
 
 - Restored full local SQLite coverage with per-frame exclusions, atomic snapshots, guarded EOD, historical mode, Windows launcher and optional scheduler.
