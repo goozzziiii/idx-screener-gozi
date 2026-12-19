@@ -40,7 +40,7 @@ function applyReplaySlice() {
   const slicedVol = (replayFullSnapshot.volume || []).slice(0, replayCursorIdx + 1);
   const slicedFlow = Array.isArray(replayFullSnapshot.flow_proxy) ? replayFullSnapshot.flow_proxy.slice(0, replayCursorIdx + 1) : [];
 
-  currentChartData = { ...replayFullSnapshot, candles: slicedCandles, volume: slicedVol, flow_proxy: slicedFlow };
+  currentChartData = { candles: slicedCandles, volume: slicedVol, flow_proxy: slicedFlow };
   candleSeries.setData(slicedCandles);
   volumeSeries.setData(slicedVol.map(v => ({ time: v.time, value: v.value, color: v.isUp ? appearance.bodyUp + '55' : appearance.bodyDown + '55' })));
   flowProxySeries.setData(slicedFlow);

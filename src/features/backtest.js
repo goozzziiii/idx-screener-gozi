@@ -279,8 +279,10 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell}) {
       let sig = null;
       try {
         sig = strategyFn({
-          candles, i, ema9, ema14, sma20, sma50, rsi,
-          stochK: st.kArr, stochD: st.dArr, rvol,
+          i, candles:candles.slice(0,i+1),
+          ema9:ema9.slice(0,i+1), ema14:ema14.slice(0,i+1),
+          sma20:sma20.slice(0,i+1), sma50:sma50.slice(0,i+1), rsi:rsi.slice(0,i+1),
+          stochK:st.kArr.slice(0,i+1), stochD:st.dArr.slice(0,i+1), rvol:rvol.slice(0,i+1),
           highest, lowest, snapTick: snapToIDXTick, tickSize: getIDXTickSize
         });
       } catch (runtimeErr) {
