@@ -123,4 +123,11 @@ function harmonicStream(options={}){
   }
   return {push,streams,results};
 }
-if(typeof module!=='undefined')module.exports={harmonicProjection,harmonicRules,harmonicStream};
+// The overlay already appends the projected endpoint until confirmation.
+function harmonicTargets(points){
+  const completion=points.at(-1).price,previous=points.at(-2).price;
+  return [33,66,100].map((percent,i)=>({
+    id:'TP'+(i+1),percent,price:completion+(percent/100)*(previous-completion)
+  }));
+}
+if(typeof module!=='undefined')module.exports={harmonicTargets,harmonicProjection,harmonicRules,harmonicStream};

@@ -106,6 +106,7 @@ function initShell() {
     } else if(path==='backtest') openBacktestStudio(run,true);
     else if(path==='screener'){
       const marker=document.createComment('drawer'), tab=activeScreenerTab;
+      ResearchDesk.mount(page);
       sidebar.before(marker);page.append(sidebar);
       switchScreenerTab('screener');
       restoreDrawer=()=>{marker.replaceWith(sidebar);switchScreenerTab(tab);};

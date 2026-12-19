@@ -1,0 +1,277 @@
+// UI state is local to this origin. No chart mutations until an explicit open.
+const ResearchDesk=(()=>{
+  const api=Intelligence,fmt=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):v==null||v===''?'—':String(v);
+  const rule=(key,value,op='>=',tf='1d')=>({tf,key,op,value:String(value)});
+  const presets={
+    Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
+    'Confirmed breakouts':[rule('stage','CONFIRMED','is')],
+    Harmonics:[rule('score',60)],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
+    Reversals:[rule('kind','Reversal','is')],Compression:[rule('compression',1,'=')],
+    'Relative strength':[rule('rel_ihsg',0,'>')],'Low beta':[rule('beta',1,'<')]
+  };
+  function select(parent,title,choices,value,onchange){
+    const el=element(parent,'select');el.ariaLabel=title;el.title=title;
+    for(const [id,label] of Object.entries(choices))el.add(new Option(label,id,false,id===value));
+    el.onchange=()=>onchange(el.value);return el;
+  }
+  function input(parent,title,value,update){
+    const el=element(parent,'input');el.placeholder=title;el.ariaLabel=title;el.value=value;
+    el.oninput=()=>update(el.value);return el;
+  }
+  function block(parent,cls){const el=element(parent,'div');el.className=cls;return el;}
+  function open(symbol){goziShell.navigate('chart');loadHTFChart(symbol,'1d',0);}
+  function spark(parent,values){
+    if(values.length<2)return;
+    const min=Math.min(...values),max=Math.max(...values);
+    const points=values.map((n,i)=>[i*300/(values.length-1),82-76*(n-min)/(max-min||1)]).join(' ');
+    block(parent,'mini-trend').innerHTML=`<svg viewBox="0 0 300 88"><polyline fill="none" stroke="var(--cyan)" stroke-width="2" points="${points}"/></svg>`;
+  }
+  let request;
+  function launch(options){request=options;goziShell.navigate('screener');}
+  function mount(page){
+    const root=block(page,'intel');root.id='intelligence';
+    const state={columns:['close','change_pct','tx_miliar','sector'],filter:{join:'AND',rules:[]},
+      inspector:innerWidth>850,...preferences.read('intel15')};
+    const save=()=>preferences.write('intel15',state);
+    const custom=preferences.read('filters15')||[];
+    let basket=request?.basket,selected=currentTicker,records=[],offset=0,sort='change_pct',order=-1,job=0;
+    if(request?.preset)state.filter={join:'AND',rules:structuredClone(presets[request.preset])};
+    if(request?.watch)state.watch=true;
+    if(basket)state.filter={join:'AND',rules:[]};
+    request=null;
+    const top=block(root,'intel-bar');
+    element(top,'strong','Advanced Screener');
+    const buttons={},panels={};
+    for(const [id,label] of Object.entries({symbols:'Symbols',watch:'Watchlist',builder:'Filter Builder',inspector:'Inspector'})){
+      buttons[id]=action(top,label,()=>{state[id]=!state[id];layout();save();});
+    }
+    action(top,'Classic filters ↓',()=>deskNode('screener-drawer').scrollIntoView());
+    const layoutBox=block(root,'intel-layout');
+    const left=block(layoutBox,'intel-side');
+    for(const id of ['symbols','watch'])panels[id]=element(left,'article');
+    const center=block(layoutBox,'intel-center');
+    panels.builder=element(center,'article');
+    const tablePanel=element(center,'article');
+    panels.inspector=element(layoutBox,'article');
+    function layout(){
+      for(const id in panels){
+        panels[id].hidden=!state[id];buttons[id].setAttribute('aria-pressed',!!state[id]);
+      }
+      left.hidden=!state.symbols&&!state.watch;
+      if(state.inspector)inspect(selected);
+    }
+    for(const [id,panel] of [['left',left],['preview',panels.inspector]]){
+      panel.classList.add('intel-rail');
+      panel.style.width=(state[id+'Width']|| (id==='left'?218:278))+'px';
+      panel.onpointerup=()=>{if(innerWidth>900){state[id+'Width']=panel.offsetWidth;save();}};
+    }
+    function symbols(){
+      const all=panels.symbols,watch=panels.watch;
+      all.replaceChildren();watch.replaceChildren();
+      element(all,'h3','Symbols Explorer');
+      const search=input(all,'Find symbol','',draw);
+      const list=block(all,'symbol-set');
+      function draw(){
+        list.replaceChildren();
+        for(const s of market.getSymbols().sort().filter(s=>s.includes(search.value.toUpperCase())).slice(0,60)){
+          const row=block(list,'intel-bar');
+          action(row,s,()=>inspect(s));
+          action(row,pinnedTickers.includes(s)?'★':'☆',e=>{togglePinTicker(e,s);symbols();}).ariaLabel='Pin '+s;
+        }
+      }
+      draw();
+      element(watch,'h3','Watchlist');
+      select(watch,'Active list',lists.items.map(l=>l.name),String(lists.index),i=>{chooseList(+i);symbols();});
+      action(watch,'Screen list',()=>{basket={name:lists.items[lists.index].name,members:[...pinnedTickers]};run();});
+      for(const s of pinnedTickers.filter(s=>market.getSnapshot(s)))action(watch,s,()=>inspect(s));
+      if(!pinnedTickers.some(market.getSnapshot))element(watch,'small','Pin symbols with ☆');
+    }
+    async function inspect(s){
+      selected=s;
+      const panel=panels.inspector;
+      panel.replaceChildren();
+      element(panel,'h2',s);
+      const info=market.getSnapshot(s);
+      element(panel,'small',[info?.company_name,info?.sector,info?.industry].filter(Boolean).join(' · '));
+      action(panel,'Open chart ↗',()=>open(s));
+      const view=block(panel,'preview');
+      const data=await api.history(s);
+      if(!view.isConnected)return;
+      if(!data)return element(view,'p','History unavailable');
+      spark(view,data['1d'].candles.slice(-100).map(b=>b.close));
+      for(const tf of api.frames){
+        const r=api.snapshot(s,tf);
+        if(!r)continue;
+        element(view,'p',tf.toUpperCase()+' · '+r.last_date+' · '+fmt(r.close)+'  '+fmt(r.change_pct)+'%');
+      }
+      try{
+        const base=await api.enrich(s,'1d',['rsi','rvol','relativeIHSG','harmonic','shape','kde','fib']);
+        const matched=records.find(r=>r.ticker===s);
+        const m={...base,...matched};
+        if(matched)element(view,'small',matched.reason);
+        const dl=element(view,'dl');
+        for(const key of ['rsi','rvol','relativeIHSG','structure','harmonic','direction','state','score','confirmed','low','high','distance','tp1','tp2','tp3','shape','stage','kde','fib','per','pbv']){
+          element(dl,'dt',api.fields[key]||key.toUpperCase());element(dl,'dd',fmt(m[key]??info[key]));
+        }
+      }catch{element(view,'p','Analysis unavailable for this series');}
+      const news=await market.getNews();
+      for(const n of (news?.articles||[]).filter(n=>n.tickers?.includes(s)).slice(0,3)){
+        element(view,'p',n.title);element(view,'small','Archive · '+n.source+' · '+n.published_at);
+      }
+    }
+    const bar=block(tablePanel,'intel-bar');
+    const preset=select(bar,'Preset',{},'',key=>{
+      state.filter=key.startsWith('@')?structuredClone(custom[+key.slice(1)].filter):{join:'AND',rules:structuredClone(presets[key]||[])};
+      builder();run();
+    });
+    function options(){
+      preset.replaceChildren(new Option('All equities',''));
+      for(const name in presets)preset.add(new Option(name,name));
+      custom.forEach((p,i)=>preset.add(new Option('★ '+p.name,'@'+i)));
+    }
+    options();
+    action(bar,'Save preset',()=>{
+      const name=prompt('Preset name')?.trim();
+      if(!name)return;
+      try{api.validate(state.filter);}catch(e){return showToast(e.message);}
+      const prior=custom.findIndex(p=>p.name===name);
+      custom[prior<0?custom.length:prior]={name,filter:structuredClone(state.filter)};
+      preferences.write('filters15',custom);options();
+    });
+    const search=input(bar,'Ticker or sector','',()=>{offset=0;render();});
+    const historical=element(bar,'label','Include stale ');
+    const check=element(historical,'input');check.type='checkbox';check.onchange=()=>run();
+    const scan=action(bar,'Run scan',run);scan.className='primary';
+    const cancel=action(bar,'Cancel',()=>{job++;status.textContent='Cancelled';cancel.hidden=true;});
+    const columns=element(tablePanel,'details');
+    element(columns,'summary','Columns · GOZI-TA-1.4.1 + archived snapshot fields');
+    const fields=block(columns,'field-picks');
+    for(const [key,label] of Object.entries(api.fields)){
+      const l=element(fields,'label'),c=element(l,'input');c.type='checkbox';c.checked=state.columns.includes(key);
+      l.append(' '+label);
+      c.onchange=()=>{state.columns=c.checked?[...state.columns,key]:state.columns.filter(k=>k!==key);run();};
+    }
+    const chips=block(tablePanel,'intel-bar'),status=element(tablePanel,'p');
+    status.role='status';
+    const grid=block(tablePanel,'market-table scan-grid'),pager=block(tablePanel,'intel-bar');
+    function builder(){
+      const panel=panels.builder;panel.replaceChildren();
+      const title=block(panel,'intel-bar');
+      element(title,'h3','Filter Builder');
+      const query=input(title,'Search filter library','',library);
+      const choices=block(panel,'field-picks');
+      function library(){
+        choices.replaceChildren();
+        for(const [k,v] of Object.entries(api.fields).filter(([k,v])=>(k+' '+v).toLowerCase().includes(query.value.toLowerCase())).slice(0,10))
+          action(choices,'+ '+v,()=>{state.filter.rules.push(make(k));builder();});
+      }
+      function make(k){return rule(k,'',api.text.includes(k)?'is':'>=');}
+      library();
+      function group(parent,g,depth){
+        const box=block(parent,'rule-group');
+        select(box,'Match',{AND:'All · AND',OR:'Any · OR'},g.join,v=>g.join=v);
+        action(box,'+ Rule',()=>{g.rules.push(make('close'));builder();});
+        if(depth<2)action(box,'+ Group',()=>{g.rules.push({join:'OR',rules:[make('close')]});builder();});
+        g.rules.forEach((r,i)=>{
+          const row=block(box,'intel-bar');
+          if(r.rules)group(row,r,depth+1);
+          else{
+            select(row,'Frame',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},r.tf,v=>r.tf=v);
+            select(row,'Field',api.fields,r.key,v=>{Object.assign(r,make(v),{tf:r.tf});builder();});
+            const ops=api.text.includes(r.key)?['is','contains']:api.operators.filter(o=>!o.startsWith('cross')||Object.hasOwn(api.studies,r.key)||['close','volume','compression'].includes(r.key));
+            select(row,'Operator',Object.fromEntries(ops.map(v=>[v,v])),r.op,v=>r.op=v);
+            input(row,'Value or low,high',r.value,v=>r.value=v);
+          }
+          action(row,'×',()=>{g.rules.splice(i,1);builder();}).ariaLabel='Remove condition';
+        });
+      }
+      group(panel,state.filter,0);
+      element(panel,'small','Latest matching event · 250 bars · harmonic states FORMING, PRZ_REACHED, CONFIRMED, EXPIRED, INVALIDATED. Cross compares consecutive bars to a fixed threshold.');
+    }
+    function entries(){
+      return records.filter(r=>(r.ticker+' '+(r.sector||'')).toUpperCase().includes(search.value.toUpperCase()))
+        .sort((a,b)=>{
+          const x=a[sort],y=b[sort];
+          return (x==null||y==null?Number(x==null)-Number(y==null):order*(typeof x==='number'?x-y:String(x).localeCompare(String(y))))||a.ticker.localeCompare(b.ticker);
+        });
+    }
+    function render(){
+      const rows=entries(),keys=['ticker',...state.columns,'last_date'];
+      grid.replaceChildren();pager.replaceChildren();
+      const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
+      for(const key of keys)action(element(head,'th'),(api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
+        order=sort===key?-order:-1;sort=key;offset=0;render();
+      });
+      for(const r of rows.slice(offset,offset+25)){
+        const tr=element(body,'tr');
+        tr.onclick=()=>{state.inspector=true;selected=r.ticker;layout();save();render();};
+        if(selected===r.ticker)tr.className='selected';
+        for(const k of keys){
+          const td=element(tr,'td');
+          if(k==='ticker')action(td,r.ticker,()=>{});
+          else td.textContent=fmt(r[k]);
+          if(k==='change_pct')td.style.color=r[k]>0?'var(--bull)':r[k]<0?'var(--bear)':'';
+        }
+      }
+      action(pager,'‹',()=>{offset-=25;render();}).disabled=!offset;
+      element(pager,'small',(rows.length?offset+1:0)+'–'+Math.min(offset+25,rows.length)+' / '+rows.length);
+      action(pager,'›',()=>{offset+=25;render();}).disabled=offset+25>=rows.length;
+      if(screenerData.metadata?.scope==='personal')action(pager,'Export CSV',()=>{
+        const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,m=>typeof v==='number'?m:"'"+m).replaceAll('"','""')+'"';
+        const csv=[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(cell).join(',')).join('\r\n');
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='gozi-screen.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      });
+    }
+    async function run(){
+      const group=structuredClone(state.filter),include=check.checked;
+      try{api.validate(group);}catch(e){return showToast(e.message);}
+      const id=++job,output=[],rules=api.leaves(group);
+      const keys={'1d':new Set(state.columns)};
+      chips.replaceChildren();
+      if(basket)action(chips,basket.name+' ×',()=>{basket=null;run();});
+      for(const r of rules){
+        (keys[r.tf]??=new Set()).add(r.key);
+        element(chips,'span',[r.tf,api.fields[r.key],r.op,r.value].join(' '));
+      }
+      save();records=[];render();cancel.hidden=false;
+      const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s)));
+      let stale=0,missing=0,unknown=0;
+      const live=()=>id===job&&root.isConnected;
+      const fresh=Object.fromEntries(api.frames.map(tf=>[tf,api.snapshot('IHSG',tf)?.last_date]));
+      const extra=k=>Object.hasOwn(api.studies,k)||'compression volume structure kde fib shape kind stage breakout harmonic direction state score confirmed low high distance tp1 tp2 tp3'.split(' ').includes(k);
+      async function process(s){
+        const rows={};
+        for(const tf in keys){
+          const row=rows[tf]=api.snapshot(s,tf);
+          if(!row?.last_date||!fresh[tf]){missing++;return;}
+          if(!include&&row.last_date!==fresh[tf]){stale++;return;}
+        }
+        for(const tf in keys){
+          const need=[...keys[tf]].filter(extra);
+          if(rules.some(r=>r.tf===tf&&r.key==='close'&&r.op.startsWith('cross')))need.push('close');
+          if(need.length){
+            try{Object.assign(rows[tf],await api.enrich(s,tf,need));}catch{missing++;return;}
+          }
+        }
+        const match=api.match(group,rows);
+        if(match===null)unknown++;
+        if(match){
+          const reason=rules.filter(r=>api.test(r,rows[r.tf])).map(r=>r.tf+' '+api.fields[r.key]+' '+fmt(rows[r.tf][r.key])).join(' · ');
+          output.push({...rows['1d'],ticker:s,reason});
+        }
+      }
+      for(let i=0;i<symbols.length;i+=8){
+        if(!live())return;
+        status.textContent='Scanning '+i+' / '+symbols.length;
+        await Promise.all(symbols.slice(i,i+8).map(process));
+        if(i%32===0)await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(!live())return;
+      cancel.hidden=true;records=output;offset=0;
+      status.textContent=output.length+' matches · '+(symbols.length-stale-missing-unknown)+' / '+symbols.length+' evaluated · '+stale+' stale excluded · '+missing+' missing · '+unknown+' unavailable / warm-up · '+fresh['1d'];
+      render();if(state.inspector)inspect(selected);
+    }
+    symbols();builder();layout();run();
+  }
+  return {mount,launch,open,select,block,spark,fmt,presets};
+})();

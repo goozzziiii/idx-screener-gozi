@@ -58,13 +58,6 @@ function harmonicSettings(body,config){
     ['bullColor','Bullish','color'],['bearColor','Bearish','color'],['przColor','PRZ','color'],['opacity','Fill %',[0,60,1]]
   ],{...proHarmonicDefaults,...config});
 }
-// The overlay already appends the projected endpoint until confirmation.
-function harmonicTargets(points){
-  const completion=points.at(-1).price,previous=points.at(-2).price;
-  return [33,66,100].map((percent,i)=>({
-    id:'TP'+(i+1),percent,price:completion+(percent/100)*(previous-completion)
-  }));
-}
 function harmonicOverlay(){
   const cfg={...proHarmonicDefaults,...indConfig.autoHarmonic};
   const x=i=>mainChart.timeScale().logicalToCoordinate(i),y=p=>candleSeries.priceToCoordinate(p);

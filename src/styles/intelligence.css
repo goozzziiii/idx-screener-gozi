@@ -1,0 +1,36 @@
+#shell-page .intel{padding:14px;min-height:100%;background:var(--bg-main)}
+.intel-bar,.intel-layout,.field-picks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.intel-bar strong{font-size:17px;margin-right:auto}
+.intel-layout{align-items:flex-start;flex-wrap:nowrap;gap:10px;margin-top:12px}
+.intel-center{flex:1;min-width:0}
+.intel-rail{min-width:180px;max-width:34%;resize:horizontal;overflow:auto;flex:none;max-height:80vh}
+.intel .intel-side article,.intel-center article{margin-bottom:10px}
+#shell-page .intel article{padding:12px}
+#shell-page .intel :is(button,select,input){margin:1px;max-width:100%;font-size:12px;padding:6px 9px}
+#shell-page .intel input:not([type=checkbox]){width:144px;border:var(--hairline)}
+#shell-page .intel button[aria-pressed=true],.intel .selected,.intel-bar span{background:var(--accent-soft);color:var(--accent)}
+.intel-bar span{font-size:11px;padding:4px 8px;border-radius:5px}
+#shell-page .intel button.primary:not(#screener-drawer *){background:var(--accent);color:#151a22;font-weight:700}
+.intel summary,.intel tr,.intel label{cursor:pointer}
+.intel summary,.intel article>p,.preview p{margin:10px 0;color:var(--text-muted);font-size:12px}
+.field-picks{max-height:140px;overflow:auto}
+.field-picks label{padding:3px}
+.rule-group{border-left:2px solid var(--cyan);padding-left:8px;margin:8px 0;max-width:100%}
+.rule-group .intel-bar{margin:5px 0}
+.scan-grid{max-height:59vh;font:12px/1.5 var(--ui-font);font-variant-numeric:tabular-nums}
+.scan-grid tr:hover,.symbol-set .intel-bar:hover{background:var(--bg-hover)}
+.scan-grid thead{position:sticky;top:0;background:var(--bg-sub)}
+#shell-page .scan-grid button{background:transparent;margin:0;padding:0}
+.scan-grid th button,.symbol-set button:first-child{color:var(--cyan)}
+.symbol-set{overflow:auto;max-height:37vh}
+.symbol-set .intel-bar{justify-content:space-between;border-bottom:var(--hairline)}
+#shell-page .intel .symbol-set button{background:transparent}
+#shell-page .preview dl{grid-template-columns:1fr auto;gap:5px}
+#shell-page .preview dd{font-size:12px;text-align:right}
+.mini-trend svg{width:100%}
+@media(max-width:900px){
+ .intel-layout{display:block}
+ .intel-rail{resize:none;width:100%!important;max-width:none;max-height:55vh;margin-bottom:10px}
+ #shell-page .intel{padding:7px}
+ .intel-bar strong{width:100%}
+}

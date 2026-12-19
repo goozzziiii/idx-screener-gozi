@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const api=require('../src/analysis/screen');
+const rule=(tf,key,op,value)=>({tf,key,op,value});
+const daily=rule('1d','rsi','cross above','50');
+const weekly=rule('1w','score','between','60,100');
+const monthly=rule('1m','structure','is','HH');
+const g=api.validate({join:'AND',rules:[daily,{join:'OR',rules:[weekly,monthly]}]});
+const rows={'1d':{previous:{rsi:49},rsi:51},'1w':{score:79}};
+assert.equal(api.evaluate(g,rows),true);
+rows['1w'].score=40;
+assert.equal(api.evaluate(g,rows),null);
+rows['1m']={structure:'HH'};
+assert.equal(api.evaluate(g,rows),true);
+rows['1d'].previous.rsi=50.5;
+assert.equal(api.evaluate(g,rows),false);
+assert.equal(api.test(rule('1d','rsi','cross below','50'),{previous:{rsi:50},rsi:49}),true);
+for(const r of [{...weekly,key:'constructor'},{...weekly,value:'NaN,80'},{...monthly,op:'eval'},{...daily,tf:'1h'}])
+  assert.throws(()=>api.validate({join:'AND',rules:[r]}));
+const candles=[100,200,138.2,172,160,121.4,133].map((close,time)=>({time,open:close,close,low:close,high:close}));
+const row=api.metrics('DEMO','1d',{candles},[],['harmonic','rsi']);
+assert.equal(row.rsi,null);
+assert.ok(api.match({join:"AND",rules:[rule("1d","harmonic","is","Gartley"),rule("1d","state","is","CONFIRMED")]},{"1d":row}));
+assert.equal(row.confirmed,6);
+assert.equal(row.harmonic,'Gartley');
+assert.equal(row.tp3,172);
