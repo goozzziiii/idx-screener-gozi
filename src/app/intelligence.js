@@ -237,6 +237,7 @@ const ResearchDesk=(()=>{
     tools.append(columns,settings);
     element(columns,'small',' GOZI-TA-1.4.1 · archived fields');
     let shown=[];
+    const display=scanViews(tablePanel,render);
     const grid=block(tablePanel,'market-table scan-grid'),pager=block(tablePanel,'intel-bar');
     function builder(){
       const panel=panels.builder;panel.replaceChildren();
@@ -299,6 +300,7 @@ const ResearchDesk=(()=>{
       const keys=['ticker',...new Set([...primary.filter(k=>columnsForMode().includes(k)),...(compact?state.compactColumns||[]:state.columns),...(compact?[]:shown)])];
       if(!compact)keys.push('last_date');
       grid.replaceChildren();pager.replaceChildren();
+      if(display(grid,rows,compact,s=>{selected=s;state.inspector=true;layout();save();}))return;
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
       for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
         order=sort===key?-order:-1;sort=key;offset=0;render();

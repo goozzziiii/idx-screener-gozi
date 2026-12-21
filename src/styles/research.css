@@ -98,3 +98,6 @@ body[data-nav=expanded]{--nav-width:238px}
 #sentiment-research,.rotation-research{grid-column:1/-1;padding:8px;border:var(--hairline);border-radius:6px}
 #sentiment-research summary,.rotation-research summary{color:var(--accent);cursor:pointer}
 #sentiment-research .market-table,.rotation-research .market-table{max-height:260px}
+.metric-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:4px}
+#shell-page .intel .metric-tiles button{padding:8px;text-align:left;font-variant-numeric:tabular-nums}
+.scan-views select{flex:1;min-width:125px}
