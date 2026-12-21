@@ -28,3 +28,7 @@ Classification covers this public site. An endpoint or library license alone doe
 ## Personal mode v1.3.3
 
 [Local CSV](PERSONAL.md) accepts owner-authorized exports for private analysis. Verify storage and processing rights per export. Public redistribution rights are unnecessary for local-only use. No provider automation is enabled. No personal data enters the public pipeline.
+
+## v1.6 J · Owner-controlled supplementation
+
+The selected historical store, its IHSG comparison calendar and archived profiles, macro series, news, fundamentals, actions and release schedules retain their original provenance. Coverage varies by observation. No official, continuously updated authorization for automated classification, calendar, filings, actions, news or synchronized intermarket imports has been established here. CSV supplementation requires owner-supplied permitted data and explicit availability times. No new provider, redistribution grant, timer or Yahoo access was activated. Counts indicate local records only. A corporate-action record does not adjust prices, and a profile tag does not establish historical index membership.

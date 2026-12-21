@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-j · Data readiness
+
+Added private supplementary CSV staging, integrity and session coverage checks, and an owner-calendar-aware exchange clock.
+
 ## v1.6.0-i · Sector rotation
 
 Added historical transitions, persistence and subsequent excess-return research by quadrant.

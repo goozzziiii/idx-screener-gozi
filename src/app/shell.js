@@ -128,6 +128,7 @@ function initShell() {
       select.onchange();
     } else if(path==='settings'){
       buildIdentity(element(page,'article'));
+      dataHealth(page);
       action(page,'Toggle theme',toggleTheme);
       action(page,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);

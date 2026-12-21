@@ -97,3 +97,9 @@ CRON_TZ=Asia/Jakarta
 ## Riset v1.6
 
 Untuk studi event di Quantitative Workbench, pasang Node.js 22 di PATH selain Python dan dependensi Personal. Restart GOZI.cmd lalu buka server lokal dari launcher. Pilih Event study, periode, horizon dan simbol. Untuk seluruh arsip gunakan Daily dan RSI crossing 50 atau RVOL. Jalankan satu pekerjaan lokal pada satu waktu. File aturan dan hasil ekspor harus disimpan di luar Git. Pages hanya menyediakan simulasi dengan data sintetis. Panduan lengkap ada di [metodologi riset](docs/quantitative-research.md).
+
+## Data tambahan privat
+
+Salin [template](docs/templates/supplement.csv.example) ke luar Git. Gunakan hanya data yang boleh Anda olah. Jalankan `python -m backend.gozi.enrichment PRIVATE_ROOT INPUT.csv` dari proyek. Semua kolom wajib terisi. Gunakan tanggal ISO untuk effective dan timestamp ISO dengan offset zona waktu untuk available_at. Untuk news, economic_calendar, benchmark, intermarket dan session, effective juga harus memakai timestamp berzona. Tulis satu baris per interval bursa terverifikasi dengan category=session, symbol=IDX, field=nama interval, effective=waktu buka, value=waktu tutup, keduanya +07:00, unit=WIB. Untuk holiday gunakan tanggal saja. Simpan sumber yang dapat diperiksa. Jam mengikuti waktu perangkat. Data kalender ini hanya untuk tampilan dan tidak mengubah scheduler.
+
+Kategori lain adalah sector, industry, theme, corporate_action, dividend dan financial. Nilai dividend, financial, benchmark dan intermarket harus numerik. Simpan revisi dengan available_at baru. Data tambahan disimpan terpisah, belum otomatis mengganti data aplikasi atau mengubah perhitungan. Settings → Data health → Check SQLite & coverage memeriksa database, cakupan dan jumlah observasi tambahan. Gunakan [template harga](docs/templates/prices.csv.example) hanya bersama prosedur impor OHLCV terpisah di atas.

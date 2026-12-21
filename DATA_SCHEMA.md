@@ -49,3 +49,7 @@ Study values are arrays per plot aligned to candles, null while unavailable. Swi
 ### Local event cache
 
 PRIVATE_ROOT/research.sqlite3 is separate from immutable market snapshots. The runs primary key comprises dataset, engine, symbol, benchmark, frame and canonical parameter JSON. The payload is an ordered list of state observations including close, observed, detectedAt, confirmedAt, invalidatedAt, type and event-specific levels or details. The reader restores envelope metadata on each event. Bump the engine version whenever event definitions change.
+
+## Supplementary observations
+
+The private supplement.sqlite3 key is category, symbol, field, effective, available_at. Value, unit and source are required. Conflicting same-key rows roll back the batch. Exact reimports are idempotent. Research and original snapshots remain separate. Only aggregate coverage and available session intervals are exposed on same-origin loopback. Supplement records remain staged pending individual semantic and licensing checks.

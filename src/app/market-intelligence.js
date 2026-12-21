@@ -120,6 +120,7 @@ const MarketDesk=(()=>{
   async function overview(root,grid){
     const rows=current();
     const summary=block(root,'session-line');
+    marketClock(summary);
     const total=rows.filter(r=>Number.isFinite(r.tx_miliar));
     const ma=rows.filter(r=>r.ma200>0);
     element(summary,'strong','IDX · '+(date()||'—'));

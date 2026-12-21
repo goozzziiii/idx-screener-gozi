@@ -2,6 +2,7 @@
 import argparse
 import json
 import subprocess
+import sqlite3
 import mimetypes
 import re
 from threading import Lock
@@ -93,6 +94,23 @@ def server(directory, port=8787, historical=False):
                 return self.send_error(403)
             if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
                 return self.send_error(403)
+            if self.path in ("/health","/calendar") and self.headers.get("X-Gozi-Health") == "1":
+                from .enrichment import status as health
+                if not lock.acquire(False):
+                    return self.send_error(409)
+                try:
+                    payload=json.dumps(health(root,calendar=self.path=="/calendar")).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/json")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("Content-Length",str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                except (ValueError,OSError,sqlite3.Error):
+                    self.send_error(422)
+                finally:
+                    lock.release()
+                return
             name = self.path.partition("?")[0].removeprefix("/") or "index.html"
             if name in {"data/"+s+".json" for s in archive.SIDECARS} or re.fullmatch(r"data/(screener_idx|screener_multi_tf|coverage|charts/[A-Z0-9]{4})\.json", name):
                 base, name = data, name[5:]
