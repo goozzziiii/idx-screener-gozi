@@ -83,6 +83,7 @@ async function applyLayout(item) {
   if(innerWidth>=768) {
     sidebar.style.width=item.width?Math.min(innerWidth*.65,item.width)+'px':'';
     preferences.write('width',item.width||null);
+    if(item.tab)preferences.write('width-'+item.tab,item.width||null);
     if(Boolean(item.tab)===sidebar.classList.contains('hidden')) toggleScreenerDrawer();
   }
   resizeWorkspace();

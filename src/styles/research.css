@@ -101,3 +101,7 @@ body[data-nav=expanded]{--nav-width:238px}
 .metric-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:4px}
 #shell-page .intel .metric-tiles button{padding:8px;text-align:left;font-variant-numeric:tabular-nums}
 .scan-views select{flex:1;min-width:125px}
+#chart-tools textarea{width:100%;background:var(--bg-sub);padding:10px;min-height:130px}
+#chart-tools section{padding:8px}
+#chart-tools :is(p,small){overflow-wrap:anywhere}
+#annual-range .market-table{max-height:45vh}

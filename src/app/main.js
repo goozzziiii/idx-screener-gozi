@@ -40,6 +40,7 @@ async function bootstrapTerminal() {
     renderStockList();
   }
   buildIdentity();
+  evaluateAlerts();
   initializeWorkspace();
   await restoreTab();
   const layout = preferences.read('layout');

@@ -29,6 +29,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
   if (!json) return false;
   dragState = null; pendingPoint = null; measurePreview = null; menu.hidden = true;
   currentTicker = tkr;
+  preferences.write("recent16",[...new Set([tkr,...(preferences.read("recent16")||[])])].slice(0,20));
   updateTab(tkr,tf);
   activeChartTF = tf;
   paneStates[0].ticker = tkr;

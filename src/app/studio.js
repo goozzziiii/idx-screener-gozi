@@ -126,6 +126,7 @@ function indicatorStudio() {
           localStorage.setItem('gozi_bbg_ind_v6',JSON.stringify(indConfig));
           syncAllIndicatorStates();recomputeIndicators();renderIndicatorsCatalogList();dialog.remove();
         });
+        action(row,'Rename',()=>namedAction('Rename configuration',name,next=>{configs[i].name=next;preferences.write('indicatorSets2',configs);render();}));
         action(row,'Delete',()=>{configs.splice(i,1);preferences.write('indicatorSets2',configs);render();});
       });
     }
