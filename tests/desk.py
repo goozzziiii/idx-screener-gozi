@@ -88,7 +88,7 @@ def desk(page,width):
     page.wait_for_function("!!currentChartData && !switching")
     assert page.locator('#quick-test').is_visible()
     assert page.evaluate("""futureViews.size===6 && [...futureViews.keys()].every(k=>
-      analyticsRoute('#/'+k).available===['market/correlations','market/network'].includes(k))""")
+      analyticsRoute('#/'+k).available===['market/correlations','market/network','workbench'].includes(k))""")
     page.evaluate("location.hash='/market/network'")
     page.wait_for_selector('.relations')
     page.evaluate("location.hash='/portfolio'")

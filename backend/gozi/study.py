@@ -138,7 +138,7 @@ PRESETS = {
 
 
 def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=None,
-        context_version=None, rules=None):
+        context_version=None, rules=None, start=None, regime="any", detail=None):
     if filters and not (contexts and context_version):
         raise ValueError("dated contextual data and version required")
     root = personal.outside_git(root)
@@ -149,9 +149,21 @@ def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=
     samples = {h:[] for h in quant.HORIZONS}
     coverage = {h:Counter() for h in samples}
     conditioning = Counter()
+    direction = {}
+    if regime!="any":
+        for i, bar in enumerate(index.bars):
+            if i>=20:
+                closes = [b["close"] for b in index.bars[i-20:i+1]]
+                if all(quant.valid(x) for x in closes):
+                    direction[bar["time"]] = "up" if closes[-1]>closes[0] else "down" if closes[-1]<closes[0] else "flat"
     def collect(symbol, stamps):
         selected = []
         for day in sorted(set(stamps)):
+            if start and day < start:
+                continue
+            if regime!="any" and direction.get(day)!=regime:
+                conditioning["regime_excluded" if day in direction else "unavailable"] += 1
+                continue
             verdict = matches(symbol, day, contexts, filters)
             if verdict:
                 selected.append(day)
@@ -184,7 +196,8 @@ def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=
             for symbol, history in universe.items():
                 rows = events.cached(db, dataset, history, index, frame)
                 collect(symbol, [r["observed"] for r in rows if r["type"]==kind and r["state"]=="CONFIRMED"])
-    return dict(analysis=VERSION, dataset=dataset, engine=events.ENGINE, basis=index.basis,
+    return dict(start=start, regime=regime, detail=detail,
+                observations=samples[detail][:200] if detail else [], analysis=VERSION, dataset=dataset, engine=events.ENGINE, basis=index.basis,
                 rules=rules, filters=filters, context_version=context_version, conditioning=dict(conditioning),
                 constituents=sorted(universe) if symbols else "all archive equities",
                 frame=frame, signal=kind, through=index.bars[-1]["time"], symbols=len(universe),

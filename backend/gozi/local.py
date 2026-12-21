@@ -1,5 +1,7 @@
 """Loopback-only Graphite viewer for a single validated personal snapshot."""
 import argparse
+import json
+import subprocess
 import mimetypes
 import re
 from threading import Lock
@@ -39,6 +41,34 @@ def server(directory, port=8787, historical=False):
         def do_POST(self):
             nonlocal data, status
             host = f"127.0.0.1:{self.server.server_port}"
+            if self.path == "/study":
+                if (self.headers.get("Host") != host or self.headers.get("Origin") != "http://" + host
+                        or self.headers.get("X-Gozi-Study") != "1"
+                        or self.headers.get_content_type() != "application/json"
+                        or not re.fullmatch(r"[0-9]{1,5}",self.headers.get("Content-Length",""))
+                        or int(self.headers["Content-Length"])>32768):
+                    return self.send_error(403)
+                if not lock.acquire(False):
+                    return self.send_error(409)
+                try:
+                    from .workbench import research
+                    self.connection.settimeout(10)
+                    config = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                    report = research(root, config)
+                    payload = json.dumps(report, allow_nan=False).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/json")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                except (ValueError,TypeError,KeyError,IndexError,AttributeError,RecursionError):
+                    self.send_error(400, "Invalid study or unavailable dataset")
+                except (OSError,subprocess.SubprocessError):
+                    self.send_error(422, "Check Node installation and historical fields")
+                finally:
+                    lock.release()
+                return
             if (historical or self.path != "/refresh" or self.headers.get("Host") != host
                     or self.headers.get("Origin") != "http://" + host
                     or self.headers.get("X-Gozi-Refresh") != "1"):

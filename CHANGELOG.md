@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-g · Workbench
+
+Integrated local event studies, saved rules, run history and next-open backtest reporting.
+
 ## v1.6.0-f · Market Network
 
 Added common-panel clustering, minimum spanning tree and threshold network with interactive inspection.

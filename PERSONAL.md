@@ -93,3 +93,7 @@ Yahoo tetap mati. Jangan mengaktifkan tanpa izin eksplisit untuk akses otomatis 
 CRON_TZ=Asia/Jakarta
 0 17 * * 1-5 cd /path/to/idx-screener-gozi && "$HOME/.gozi-venv/bin/python" -m backend.gozi.update "$HOME/gozi-private/yahoo-store"
 ```
+
+## Riset v1.6
+
+Untuk studi event di Quantitative Workbench, pasang Node.js 22 di PATH selain Python dan dependensi Personal. Restart GOZI.cmd lalu buka server lokal dari launcher. Pilih Event study, periode, horizon dan simbol. Untuk seluruh arsip gunakan Daily dan RSI crossing 50 atau RVOL. Jalankan satu pekerjaan lokal pada satu waktu. File aturan dan hasil ekspor harus disimpan di luar Git. Pages hanya menyediakan simulasi dengan data sintetis. Panduan lengkap ada di [metodologi riset](docs/quantitative-research.md).
