@@ -24,3 +24,25 @@ for (const type of ['momentum','relativeVolume']) {
   for(let i=1;i<sample.length;i++)
     assert.deepEqual(replay.study({TEST:[sample.slice(0,i)]},type).TEST,days.filter(d=>d<=i));
 }
+const transitions=require('../backend/gozi/harmonic_replay.cjs');
+const {harmonicTargets}=require('../src/analysis/harmonic');
+for(const [name,pivots] of Object.entries({
+  '5-0':[130,170,120,220,170],ABCD:[200,140,170,110],'Alternate ABCD':[200,140,170,90],
+  Gartley:[100,200,138.2,172,121.4],Bat:[100,200,150,175,111.4],
+  'Alternate Bat':[100,200,161.8,193,87],Butterfly:[100,200,121.4,180,73],
+  Crab:[100,200,150,194,38.2],'Deep Crab':[100,200,111.4,160,38.2],
+  Cypher:[100,200,150,230,127.82],Shark:[100,200,150,215,100]
+})){
+  for (const bull of [true,false]){
+    const bars=[...pivots,pivots.at(-1)+18].map((p,time)=>{
+      const close=bull?p:400-p;
+      return {time,open:close,low:close,high:close,close};
+    });
+    const observations=transitions(bars);
+    const hit=observations.find(e=>e.name===name&&e.state==='CONFIRMED');
+    assert.ok(hit,name);
+    assert.equal(hit.direction,bull?'Bullish':'Bearish');
+    assert.deepEqual(hit.targets,harmonicTargets(bars.slice(0,-1).map(b=>({price:b.close}))).map(t=>t.price));
+    assert.deepEqual(observations.filter(e=>e.observed<bars.length-1),transitions(bars.slice(0,-1)));
+  }
+}
