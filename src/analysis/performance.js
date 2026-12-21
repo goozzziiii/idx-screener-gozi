@@ -2,6 +2,14 @@
 const PerformanceStudy=(()=>{
   const sum=a=>a.reduce((x,y)=>x+y,0);
   const mean=a=>a.length?sum(a)/a.length:null;
+  function closed(trades){
+    const wins=trades.filter(t=>t.netPnL>0).map(t=>t.netPnL);
+    const losses=trades.filter(t=>t.netPnL<0).map(t=>t.netPnL);
+    return {winRate:trades.length?wins.length/trades.length:null,
+      expectancy:mean(trades.map(t=>t.netPnL)),profitFactor:losses.length?sum(wins)/-sum(losses):null,
+      avgWin:mean(wins),avgLoss:mean(losses),payoff:wins.length&&losses.length?mean(wins)/-mean(losses):null,
+    };
+  }
   function stats(result,capital,frame,reference=[]){
     const {candles,trades,openPosition}=result;
     const periods={'1d':252,'1w':52,'1m':12}[frame];
@@ -33,8 +41,6 @@ const PerformanceStudy=(()=>{
       for(let i=openPosition.entryIdx;i<candles.length;i++)occupied.add(i);
       notional+=openPosition.entry*100*openPosition.lots;
     }
-    const wins=trades.filter(t=>t.netPnL>0).map(t=>t.netPnL);
-    const losses=trades.filter(t=>t.netPnL<0).map(t=>t.netPnL);
     const benchmark=new Map(reference.map(b=>[b.time,b.close]));
     const base=benchmark.get(candles[0].time);
     const aligned=reference.length===benchmark.size&&
@@ -69,14 +75,12 @@ const PerformanceStudy=(()=>{
     const total=wealth/capital-1;
     const cagr=elapsed>=365&&wealth>0?Math.expm1(Math.log(wealth/capital)*365.2425/elapsed):null;
     const metrics={total,cagr,vol,sharpe:vol?avg*periods/vol:null,sortino:downside?avg*periods/downside:null,
-      calmar:cagr!=null&&worst<0?cagr/-worst:null,worst,longest,recovery,winRate:trades.length?wins.length/trades.length:null,
-      expectancy:mean(trades.map(t=>t.netPnL)),profitFactor:losses.length?sum(wins)/-sum(losses):null,
-      avgWin:mean(wins),avgLoss:mean(losses),payoff:wins.length&&losses.length?mean(wins)/-mean(losses):null,
+      calmar:cagr!=null&&worst<0?cagr/-worst:null,worst,longest,recovery,...closed(trades),
       exposure:occupied.size/n,turnover:notional/mean(curve.map(r=>r.value)),frequency:trades.length*periods/n,
       mfe:mean(details.map(t=>t.mfe)),mae:mean(details.map(t=>t.mae)),maxWins,maxLosses,
       benchmark:curve.at(-1).benchmark,excess:aligned?total-curve.at(-1).benchmark:null};
     return {metrics,curve,details,monthly,annual};
   }
-  return {stats};
+  return {stats,closed};
 })();
 if(typeof module!=='undefined')module.exports=PerformanceStudy;
