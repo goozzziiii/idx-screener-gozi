@@ -74,3 +74,7 @@ body[data-nav=expanded]{--nav-width:238px}
 #bt-report table{width:100%;text-align:right}
 #bt-report :is(td,th){padding:6px}
 #bt-report .bucket{background:linear-gradient(90deg,var(--accent-soft) var(--share),transparent var(--share));padding:4px 8px;margin-bottom:3px}
+#bt-validation{border-top:var(--hairline);margin-top:16px;padding-bottom:12px}
+#bt-validation button{margin:10px 0}
+#bt-validation button:disabled{opacity:.65}
+#bt-validation tr:nth-child(even){background:var(--bg-sub)}

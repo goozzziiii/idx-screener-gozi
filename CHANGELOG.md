@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-d2 · Robustness
+
+Added fixed-setting chronological checks, risk and cost sensitivity and seeded block resampling for built-in next-open strategies.
+
 ## v1.6.0-d1 · Performance
 
 Recovered the Backtest report, checked realized returns against the original curve, added strict benchmark alignment and independent numerical fixtures. Previous v1.6 B–C milestones provide personal offline research and rule exports.

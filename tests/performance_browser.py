@@ -13,6 +13,10 @@ with sync_playwright() as pw:
         p.goto(os.environ['GOZI_DEMO_URL']+'#/backtest')
         p.wait_for_function("window.goziShell && goziShell.route==='backtest'")
         assert p.evaluate("screenerData.metadata.scope==='demo' && currentTicker==='DEMO'")
+        p.click('#backtest-workspace [title="Execution assumptions"]')
+        p.select_option('#execution-options select','next')
+        p.fill('#execution-options [name=bps]','15')
+        p.locator('#execution-options').get_by_text('Apply',exact=True).click()
         p.get_by_text('Run Backtest',exact=True).first.click()
         p.click('#bt-performance')
         p.wait_for_selector('#bt-report')
@@ -24,6 +28,12 @@ with sync_playwright() as pw:
             out=Path('docs/screenshots/v1.6')
             out.mkdir(exist_ok=True,parents=True)
             p.screenshot(path=out/f'performance-{w}.png')
+        p.click('#bt-validation button')
+        assert p.locator('#bt-validation table').count()==2,p.inner_text('#bt-validation')
+        assert 'Final test' in p.inner_text('#bt-validation')
+        if w==1440:
+            p.evaluate('document.querySelector("#bt-report").scrollTop=99999')
+            p.screenshot(path=out/'validation.png')
         p.keyboard.press('Escape')
         p.wait_for_selector('#bt-report',state='detached')
         assert not errors,errors

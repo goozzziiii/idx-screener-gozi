@@ -64,5 +64,6 @@ function performanceReport(run, reference){
   histogram('Trade returns · %','net',[-.05,0,.05,.1],['< −5','[−5, 0)','[0, 5)','[5, 10)','≥ 10']);
   histogram('Duration · bars','duration',[2,6,21],['1','2–5','6–20','21+']);
   element(panel,'p','Single instrument · zero risk-free rate · no unrealized P&L. Excursions omit exit-bar extremes. CAGR requires one year. Dashes indicate unavailable or undefined values.');
+  robustnessSection(panel,run,fmt);
   panel.showModal();
 }

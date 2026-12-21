@@ -52,3 +52,19 @@ console.log(JSON.stringify([result.trades,result.equityCurve,report.metrics]));
                         expectancy=net.mean(), benchmark=.299)
         for key, value in expected.items():
             self.assertAlmostEqual(metrics[key], value, places=7, msg=key)
+
+    def test_circular_blocks(self):
+        js = """console.log(JSON.stringify(require('./src/analysis/robustness').simulate(
+            Array.from({length:120}, (_,i)=>[.01,-.02,.015][i%3]),1616,10)))"""
+        result = json.loads(subprocess.check_output(['node','-e',js], text=True))
+        state = 1616
+        starts = []
+        for _ in range(12000):
+            state = (1664525*state+1013904223) % 2**32
+            starts.append(state*120//2**32)
+        ids = (np.array(starts).reshape(-1,1)+np.arange(10))%120
+        sample = np.tile([.01,-.02,.015],40)[ids].reshape(1000,120)
+        paths = np.column_stack([np.ones(1000),np.cumprod(1+sample,axis=1)])
+        dd = np.min(paths/np.maximum.accumulate(paths,axis=1)-1,axis=1)
+        for key, values in [('returnCI',paths[:,-1]-1),('drawdown',dd)]:
+            np.testing.assert_allclose(result[key],np.quantile(values,[.025,.5,.975]),atol=1e-12)

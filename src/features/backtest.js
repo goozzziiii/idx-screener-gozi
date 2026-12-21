@@ -170,7 +170,7 @@ async function runBacktestEngine() {
       if(request!==backtestRequest)return;
       report.disabled=false;
       if(document.getElementById('backtest-workspace').classList.contains('hidden'))return;
-      try{performanceReport({result,options,ticker,tf},index?.[tf]?.candles||[]);}
+      try{performanceReport({result,options,ticker,tf,series:json[tf],code},index?.[tf]?.candles||[]);}
       catch(error){showToast(error.message);}
     };
   } catch(error) {
