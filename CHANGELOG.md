@@ -1,5 +1,11 @@
 # GOZI Terminal
 
+## v1.6.0-a · Research navigation
+
+- Open Compact Screener directly from the chart rail. Maximize and dock retain one running scan, including its basket, search and selected row.
+- Access Advanced Screener, Symbols Explorer and Watchlist independently in Research. Each desktop rail panel remembers its own width.
+- Check the build badge and Settings for runtime mode, commit, assembly time and archive lag. Pages smoke checks run in Chromium on the published synthetic site.
+
 ## v1.5 · Graphite Intelligence
 
 - Added independent search, watchlist, rule builder and inspector panels, reusable multi-frame filters, presets, personal CSV export, and current-session coverage.

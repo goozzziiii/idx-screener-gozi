@@ -1,3 +1,12 @@
+# GOZI v1.6 · Quantitative Intelligence in progress
+
+## A · Research navigation
+
+[Live before](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50720722691/artifacts/17403978669) · [Live after](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50721983608/artifacts/17405041083) · Chromium verified the published build SHA and navigation. The runner captured the images. Artifact download here returned HTTP 403, so visual inspection used the corresponding local synthetic builds.
+Baseline 8dfbd00f preserved in local backup/v1.6-8dfbd00f. Live check e06cf7ed. Build 73f4ccc1 deployed by [GOZI Terminal](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50721774483). [Usage and synthetic UI](docs/graphite-intelligence.md). The old rail exposed the combined filter table and the global page retained the old drawer. The corrected routes share the running scan. No changes to historical quotes, signal formulas, provider access or trading rules.
+
+Local regression passed 33 Python tests, 13 Node suites, parity and reference scripts, build and vendor comparison. Chromium covered desktop 1440 and 1920, mobile 390, dark and light themes, trading and drawing regressions, and Personal loopback. At 300/350/400/500 px the four base columns fit without horizontal overflow. The personal three-frame RSI eligibility test retained 608 of 918 equities and verified temporary CSV export. That is coverage only. Historical edge remains untested. No live downloads or native Windows tests. Older repository history may expose historical files independently of synthetic Pages.
+
 # GOZI v1.5 · Graphite Intelligence
 
 [Methods, commands and screenshots](docs/graphite-intelligence.md) · [Personal installation](PERSONAL.md) · [Synthetic demo](https://goozzziiii.github.io/idx-screener-gozi/)

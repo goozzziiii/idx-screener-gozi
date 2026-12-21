@@ -1,8 +1,14 @@
 # Graphite Intelligence · v1.5
 
+## Research navigation from v1.6.0-a
+
+Use the global menu for Advanced Screener, Symbols Explorer or Watchlist. In Chart the right rail has separate actions for all three. Select the funnel, type in Find preset and choose a matching setup. Use Columns to edit the table and Scope & settings to change universe, membership, ranking horizon or stale inclusion. Snapshot RVOL uses the archive’s vol_ratio field. The separate calculated relative-volume study retains its own parameters.
+
+Maximize and Chart + scan move the same view. Basket restrictions survive this trip. Remove a basket using its × chip to return to the wider universe. A reload restores saved rules and columns. Temporary search text, the current basket and selected result belong to the open view. Personal CSV export remains local. The screenshots below document the previous release.
+
 ## Research workflow
 
-Open **Screener** or type FILTER in Ctrl+K. Choose a preset, edit it in Filter Builder, and press Run scan after changing conditions. Search the field library or choose a field in a rule. Enter a number, two comma-separated bounds or a literal text value. Use + Group to nest OR within AND or vice versa. Click column titles to sort. Results include daily snapshot columns and daily rule fields. Select a row for the inspector and matching conditions with the evaluated timeframe. Open chart navigates to the daily chart. Classic filters below the workspace and the compact chart drawer retain the original signal families.
+Open **Advanced Screener** or type FILTER in Ctrl+K. Choose a preset, edit it in Filter Builder, and press Run scan after changing conditions. Search the field library or choose a field in a rule. Enter a number, two comma-separated bounds or a literal text value. Use + Group to nest OR within AND or vice versa. Click column titles to sort. Results include daily snapshot columns and daily rule fields. Select a row for the inspector and matching conditions with the evaluated timeframe. Open chart navigates to the daily chart. Classic filters below the workspace and the compact chart drawer retain the original signal families.
 
 Symbols and Watchlist can stay open independently. Use stars to edit the current list and Screen list to restrict the universe. Existing chart-side controls manage named lists. Click the basket chip to clear the restriction. Resize side panels from their lower corner on desktop. Saved filters, layout and basket edits stay in browser preferences. CSV export is for personal snapshots only and uses the currently filtered and sorted results across pages.
 
@@ -73,3 +79,9 @@ Run the Node suites, then `node tests/intelligence.js SNAPSHOT/data` for an offl
 |Overview|[Previous](screenshots/v1.5/before-overview.png)|[Overview](screenshots/v1.5/overview-1440.png)|
 |Rotation|[Previous](screenshots/v1.5/before-rotation.png)|[Rotation](screenshots/v1.5/rotation-1440.png) · [Themes](screenshots/v1.5/themes-1440.png) · [Mobile](screenshots/v1.5/rotation-390.png)|
 |Disclosure coverage|—|[Dividends](screenshots/v1.5/dividends-1440.png) · [News](screenshots/v1.5/news-1440.png)|
+
+## v1.6 A · Synthetic UI evidence
+
+These permanent images reproduce the builds locally. Separate live evidence is available in the deployment test artifacts for 30 days.
+
+[Legacy rail](screenshots/v1.6/before.png) · [Compact](screenshots/v1.6/compact.png) · [Advanced](screenshots/v1.6/advanced.png) · [Builder and inspector](screenshots/v1.6/builder.png) · [Symbols](screenshots/v1.6/symbols.png) · [Watchlist](screenshots/v1.6/watchlist.png) · [Settings](screenshots/v1.6/settings.png) · [Chart](screenshots/v1.6/chart.png)

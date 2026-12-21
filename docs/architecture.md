@@ -1,5 +1,11 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## Research shell · 73f4ccc1
+
+The old chart rail dispatched to the legacy filter table while the global route mounted ResearchDesk above that same drawer. The production path reproduced this mismatch. There was no evidence of a stale cache. The shell now moves a single ResearchDesk root between the chart and route host. Dedicated symbols and list routes borrow the existing table and restore the chart panel on exit. Saved column sets are per mode. Legacy signal presets call the existing snapshot predicates.
+
+backend/gozi/build_info.py stamps public assembly and private server startup. Git archives expand the revision via export-subst. App scripts and styles use the revision as a cache key. The status badge opens Settings. The demo builder still stages synthetic JSON only. tests/pages_navigation.py guards captures with demo scope and symbol checks. tests/panels16.py tests the Personal server without recording prices.
+
 ## v1.5 · Graphite Intelligence
 
 The shell mounts ResearchDesk on #/screener and preserves the original compact drawer. src/analysis/screen.js adapts GoziAnalysis and binds predicates to individual events. src/analysis/breadth.js provides aligned observation and membership functions. Rendering lives in the app adapters. Each scan batches eight symbols and checks a generation token before publishing. Cancellation stops new batches and discards late output. In-flight reads finish. In-memory history and computed fields are reused per symbol and frame until page reload. Changing a filter reuses those fields. A new local snapshot requires Refresh Data. No persistent quote cache was added to the browser.
