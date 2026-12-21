@@ -1,5 +1,11 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## Owner UAT · v1.6.0-uat1 · 9f408b32
+
+[Stabilization report](docs/uat-v1.6.md) · [27-item checklist](NEXT_SPRINT.md) · [Synthetic captures](docs/screenshots/v1.6/uat/)
+
+[Deployment](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50860816015) and [live browser check](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50861139839) passed. The runner checked the published revision, navigation, synthetic scope and public Journal restriction. [Live captures](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50861139839/artifacts/17464495590) expire after 30 days. Follow-up documentation and boundary tests do not change the deployed application. Personal browser checks used isolated loopback profiles. This is a candidate for owner review with external data readiness and native Windows validation pending.
+
 ## K2 · 03a3c68d
 
 [Acceptance and continuation](NEXT_SPRINT.md) covers D1 recovery through K2. [Deployment](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50806792907) succeeded. [Live Chromium](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50807239852) verified the visible build element and exact revision, DEMO scope, chart, scan, matrix, network, research, performance, validation, overview and rotation. Personal journal entry was unavailable publicly as intended. [Runner screenshots](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50807239852/artifacts/17441155479) have limited retention. Subsequent documentation commits do not republish the site.

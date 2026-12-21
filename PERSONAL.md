@@ -1,5 +1,9 @@
 # GOZI Personal v1.4.1
 
+## Journal Lite access
+
+Start GOZI.cmd, check the build in Settings and use the 127.0.0.1 address printed by the local launcher. Use the same browser profile and port. Public Pages cannot open your journal. If the app reports unreadable storage, preserve the browser profile and check permissions and free space before recovery. Do not clear site data.
+
 ## K2 · Keep a separate local backup
 
 Use GOZI.cmd with the existing external private folder and the same browser profile and loopback URL. Export Trading Journal CSV and symbol notes separately before clearing browser storage or changing origin. Notes, journal and alerts live in browser storage, outside SQLite. Anyone with profile access may read them. Keep all exports outside Git. Settings backup includes watchlists and layouts and excludes the journal, notes and alerts. Restoring settings replaces the supported preferences. Importing journal rows appends them.

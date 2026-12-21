@@ -154,3 +154,7 @@ The scheduled workflow keeps its existing two weekday triggers and manual dispat
 ## K2 boundaries
 
 scan-views renders the current result without rerunning studies. calendar and trade-math are pure calculation modules. journal shares closed-trade calculations with performance. Personal browser records stay origin-local. Public verification checks the stamped synthetic build after deployment.
+
+## v1.6 Owner UAT
+
+Clusters.eligible screens aligned returns before Clusters.tree. Rotation reuses scanViews in grouped-only mode. The browser uses the existing MarketMath output for sentiment. Journal Lite stays gated by localResearchMode. [Contracts and limits](uat-v1.6.md).

@@ -1,5 +1,7 @@
 # GOZI Terminal · Roadmap
 
+[UAT 9f408b32](docs/uat-v1.6.md) mencakup stabilisasi Journal, Network, Screener, Overview dan Rotation. Kalender resmi, akses penyedia dan pengujian Windows masih menunggu verifikasi.
+
 K2 menambahkan tampilan Screener, perbandingan instrumen, alat bantu chart, jurnal Personal dan transfer pengaturan. [Cakupan dan pekerjaan tersisa](NEXT_SPRINT.md). Portfolio dan Risk Management masih direncanakan.
 
 ## v1.6 · Quantitative Intelligence
@@ -26,7 +28,7 @@ A · Research navigation. B–C · Personal session panels, event cache, histori
 | 1.3.2 | Fundamental dan Corporate Actions | Profil arsip dan kontrak aksi, feed tertunda |
 | 1.4.1 | Personal dan Advanced Technical Analysis | [Validasi offline](docs/technical-analysis.md) |
 | 1.5 | Graphite Intelligence | [Implementasi dan validasi](docs/graphite-intelligence.md) |
-| 1.6 | Quantitative Intelligence | [K2 dan batas validasi](NEXT_SPRINT.md) |
+| 1.6 | Quantitative Intelligence | [UAT dan batas validasi](NEXT_SPRINT.md) |
 
 ## Agenda lanjutan
 

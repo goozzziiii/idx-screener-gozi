@@ -57,3 +57,7 @@ The private supplement.sqlite3 key is category, symbol, field, effective, availa
 ## Settings transfer
 
 gozi.settings/1 accepts schema, density2, desktopNav, layouts2, indicatorSets2 and watchlists2. See src/app/settings-transfer.js for exact nested validation. Journal CSV is a separate local format. No OHLCV schema change.
+
+## UAT snapshot fields
+
+Optional boolean market_cap_verified must be true alongside positive finite market_cap_t for cap area weighting. An undated numeric profile alone is insufficient. tx_miliar remains a value proxy. Screen adapters derive asOf, periodLabel and partial without rewriting source last_date. Provisional monthly snapshots are distinct from closed historical observations.

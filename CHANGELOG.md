@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-uat1 · 9f408b32
+
+Corrected Journal access, common-session network eligibility, screener period labels and harmonic state visibility. Added grouped treemap, sentiment gauge, daily technical breakdown in Rotation, Wilson ranges and recovery tests. [Acceptance details](docs/uat-v1.6.md).
+
 ## v1.6.0-k2 · Lightweight research and productivity
 
 Advanced Screener gains alternative views and normalized volatility ranks. Workbench adds comparison and seasonality. Overview checks full 52-week windows. Chart tools add sizing, targets, fees, weighted cost, recent symbols and Personal notes and alerts. Personal Trading Journal Lite records closed longs. Settings transfers selected preferences. [Tests and limits](NEXT_SPRINT.md).

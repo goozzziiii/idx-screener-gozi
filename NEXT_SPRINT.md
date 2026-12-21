@@ -34,26 +34,26 @@ Paths below are relative to src unless prefixed by tests or backend. File groups
 | P02 | Tick rules → Chart → Tools sizing · MVP | T. Risk and capital caps, off-tick rejection. No fills. |
 | P03 | Trade assumptions → Tools targets · MVP | T. Multi-target long and short arithmetic only. |
 | P04 | Pair inspection → Workbench comparison · MVP | C. Up to ten plus IHSG. Beta needs 20 aligned returns. |
-| P05 | Calendar records → exchange clock · partial | H. Countdown requires imported verified intervals. Unknown outside coverage. |
+| P05 | Calendar records → exchange clock · conditional | H and uat_boundaries.py. Listed holiday, countdown, active and unknown states tested. Authoritative calendar required. |
 | P06 | Local preferences → Personal Tools alerts · MVP | T. Add, disable, delete and log tested. Observed closes on load or explicit checks only. |
 | P07 | Preferences → Personal Tools notes · MVP | T. Autosave, reload and delete verified. Export remains private. |
-| P08 | Existing indicator sets → Studio rename · partial | T and B. Transfer covered. Dedicated rename and parameter round trip pending. |
-| P09 | Existing workspaces → per-tab panel width restore · partial | T and B. Layout transfer covered. Verify every panel across tabs manually. |
-| P10 | Symbol loading → Tools recent history · partial | T. Clear tested. Verify full 20-symbol eviction and jump sequence. |
+| P08 | Indicator sets → Studio · MVP | T, B and uat_persistence.py. Save, rename, reload, restore configuration and delete passed. |
+| P09 | Workspaces → per-tab width · MVP | T, B and uat_persistence.py. Saved Screener width and visibility, rename, reload and delete passed. Other panel combinations need laptop checks. |
+| P10 | Symbol loading → Tools recent history · MVP | T and uat_persistence.py. Clear, 21 loads, 20-item retention, reload and jump tested. |
 | P11 | Execution fees → Tools transaction values · MVP | T. Net fee fixture passed. Configure broker rates locally. |
 | P12 | New weighted purchase cost → Tools · MVP | T. Weighted cost fixture passed. No holdings ledger. |
-| P13 | Return series → Workbench seasonality · partial | C. Sample counts and thin-sample warnings. No calibrated uncertainty bands. |
+| P13 | Return series → Workbench seasonality · MVP | C. Positive fraction uses 95% Wilson intervals at n ≥10. Serial dependence limits interpretation. |
 | P14 | Backtest heatmap → Workbench instrument calendar · MVP | C. Edge periods marked incomplete. |
 | P15 | ATR14 → Screener ranking · MVP | S. ATR divided by close × 100. Available snapshots only. |
 | P16 | Historical closes and ranges → Overview 52-week range · MVP | C. Requires full window and observed benchmark sessions. Exchange calendar gaps may remain. |
-| P17 | Audit → Settings health · partial | H. SQLite checks on demand. No guarantee of live provider availability. |
+| P17 | Audit → Settings health · conditional | H. SQLite health, coverage, refresh metadata and source tested. Live access unverified. |
 | P18 | Independent preferences → Settings backup and restore · MVP | B. Versioned allowlist. Restricted to supported settings. |
 | V01 | Existing Overview tiles → Screener heat · MVP | S. Loaded metrics only. |
 | V02 | Frame snapshots → Screener matrix · MVP | S. First 100 matches, missing fields blank or dash. |
 | V03 | Numeric fields → Screener scatter · MVP | S. Canvas verified. No statistical fit. |
 | V04 | Scan values → Screener histogram · MVP | S. Ten bins. |
 | V05 | Sortable table → Screener leaderboard · MVP | S. Current filter scope. |
-| V06 | Group metadata → Screener sector and industry · partial | S. Group summaries available here. Dedicated Rotation integration pending. |
+| V06 | Group metadata → Screener and Rotation · MVP | S and uat_demo.py. Shared daily sector and industry summaries. Current membership, independent of rotation interval. |
 | V07 | Existing Overview breadth → forward research · MVP | app/market-intelligence.js, analysis/regimes.js. breadth.cjs and regimes.cjs. Coverage dependent. |
 | V08 | Relative fields → Workbench vs IHSG and Correlations excess · MVP | C and app/relationships.js. relationships_browser.py. Aligned dates only. |
 | V09 | Fixed columns → Screener field selectors · MVP | S. Loaded numeric fields only. |
@@ -62,4 +62,4 @@ Paths below are relative to src unless prefixed by tests or backend. File groups
 
 Local build and vendor check, 49 Python tests, 21 Node suites, parity.py, reference.py and levels_reference.py passed. 24 browser scripts passed plus performance_browser.py at 1440, 390 and 1920. Browser verification covers selected flows. No native Windows or authorized live provider test. Synthetic publication does not remove older files from Git history. Keep local exports outside Git.
 
-Resume v1.6 at the current main after application 03a3c68d. Check git status and preserve local edits. Run dedicated P08–P10 persistence tests first, then close V06 in Rotation without recomputing the universe. Validate owner-supplied calendar and provider evidence for P05/P17 and dated joins for J. Add uncertainty checks for P13, profile cold and warm runs and memory on the target laptop, verify both themes and keyboard flows, then rerun numerical, Personal and synthetic Pages checks. Preserve A–I and the private storage boundary. No provider activation, broker connectors, UFA changes or v1.7. Shared analytical outputs are candidates for future Core adapters. Instrument conventions, trading calendars and live execution semantics still require separate validation.
+[Owner UAT checkpoint 9f408b32](docs/uat-v1.6.md) supersedes the K2 pending UI checks. Resume from current main and review owner feedback on this build. Preserve the Personal boundary. Verify the owner's Windows profile, calendar coverage, provider permissions and dated inputs before making operational or statistical claims. No new provider activation or next-version scope.
