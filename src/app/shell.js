@@ -131,6 +131,7 @@ function initShell() {
       action(page,'Toggle theme',toggleTheme);
       action(page,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);
+    else if(path==='market/network')relationshipDesk(page,true);
     else if(path==='market/correlations')relationshipDesk(page);
     else if(analyticsRoute(path)?.available===false||path==='risk'){
       const view=element(page,'article');view.id='planned-view';

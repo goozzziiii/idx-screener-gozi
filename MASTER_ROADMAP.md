@@ -2,7 +2,7 @@
 
 ## v1.6 · Quantitative Intelligence
 
-A · Research navigation. B–C · Personal session panels, event cache, historical studies and exported rules. D1 · Realized single-instrument performance report. D2 · Chronological validation and resampling. E · Return correlations and pair inspector. Next gates are network clustering, Workbench, sentiment validation, rotation and enrichment.
+A · Research navigation. B–C · Personal session panels, event cache, historical studies and exported rules. D1 · Realized single-instrument performance report. D2 · Chronological validation and resampling. E · Return correlations and pair inspector. F · Common-panel network. Next gates are Workbench, sentiment validation, rotation and enrichment.
 
 Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 

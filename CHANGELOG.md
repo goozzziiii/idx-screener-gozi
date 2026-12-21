@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-f · Market Network
+
+Added common-panel clustering, minimum spanning tree and threshold network with interactive inspection.
+
 ## v1.6.0-e · Correlations
 
 Added interactive Pearson and Spearman matrices, rolling pair inspection, return scatter and Personal CSV.

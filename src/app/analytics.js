@@ -12,7 +12,7 @@ function analyticsRoute(hash=location.hash) {
   const definition=futureViews.get(path);
   if(!definition) return null;
   const [title,component]=definition;
-  return {path,title,component,available:path==='market/correlations'};
+  return {path,title,component,available:['market/correlations','market/network'].includes(path)};
 }
 
 // Renderers receive already prepared data and return a cleanup callback.
@@ -80,7 +80,7 @@ function networkView(root,model,onSelect) {
     if(a && b) mark('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'var(--text-muted)'},link.label);
   }
   for(const node of nodes.values()) {
-    const dot=mark('circle',{cx:node.x,cy:node.y,r:8,fill:'var(--accent)'},node.label);
+    const dot=mark('circle',{cx:node.x,cy:node.y,r:8,fill:node.color||'var(--accent)'},node.label);
     mark('text',{x:node.x+12,y:node.y+5,fill:'var(--text-main)'},node.label).textContent=node.label;
     if(onSelect) {
       dot.setAttribute('role','button');dot.setAttribute('tabindex','0');

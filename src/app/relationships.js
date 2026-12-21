@@ -26,6 +26,19 @@ function relationshipDesk(page,network=false){
   const mode=select(filters,'Asset group',{stock:'Stocks',sector:'Sectors',industry:'Industries',theme:'Themes',custom:'Custom'},'stock',choices);
   const search=element(filters,'input');search.placeholder='Search assets';search.ariaLabel=search.placeholder;
   search.oninput=choices;
+  const membership=select(filters,'Member of',Object.fromEntries([['all','All memberships'],...groups.map((g,i)=>[i,g.mode+' · '+g.name])]),'all',choices);
+  const minimum=(name)=>{
+    const el=element(filters,'input');el.type='number';el.min=0;el.placeholder=name;el.ariaLabel=name;
+    el.oninput=choices;return el;
+  };
+  const liquidity=minimum('Min value · Rp bn'),cap=minimum('Min cap · Rp tn');
+  function eligible(id){
+    if(mode.value!=='stock')return true;
+    if(membership.value!=='all'&&!groups[+membership.value].members.includes(id))return false;
+    const row=market.getSnapshot(id);
+    return (!liquidity.value||Number.isFinite(row?.tx_miliar)&&row.tx_miliar>=+liquidity.value)&&
+      (!cap.value||Number.isFinite(row?.market_cap_t)&&row.market_cap_t>=+cap.value);
+  }
   const matches=block(config,'intel-bar'),list=block(controls,'intel-bar');
   const status=element(controls,'p');status.role='status';
   const out=block(root,'relationship-results');
@@ -35,7 +48,7 @@ function relationshipDesk(page,network=false){
   }
   function choices(){
     matches.replaceChildren();
-    const items=[...assets].filter(([id,a])=>a.mode===mode.value&&!(basis.value==='excess'&&id==='IHSG')
+    const items=[...assets].filter(([id,a])=>a.mode===mode.value&&eligible(id)&&!(basis.value==='excess'&&id==='IHSG')
       && a.name.toLowerCase().includes(search.value.toLowerCase()));
     for(const [id,a] of items.slice(0,32)){
       const btn=action(matches,a.name,()=>{
@@ -64,7 +77,7 @@ function relationshipDesk(page,network=false){
       const index=(await Intelligence.history('IHSG'))?.[frame]?.candles;
       if(!index?.length)throw Error('Missing IHSG calendar');
       const ref=Relationships.returns(index),cache=new Map([['IHSG',ref]]);
-      const items=[...selected].map(k=>assets.get(k));
+      const items=[...selected].map(k=>({...assets.get(k)}));
       const symbols=[...new Set(items.flatMap(a=>a.members))];
       for(let i=0;i<symbols.length;i+=8){
         if(!active())return;

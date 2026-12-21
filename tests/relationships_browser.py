@@ -26,6 +26,15 @@ with sync_playwright() as pw:
         p.locator('.relations [aria-label=Timeframe]').select_option('1w')
         p.get_by_text('Calculate matrix',exact=True).click()
         p.wait_for_selector('.relations canvas')
+        p.evaluate("goziShell.navigate('market/network')")
+        p.get_by_text('Build network',exact=True).click()
+        p.wait_for_selector('.relations svg circle')
+        assert p.locator('.relations svg line').count()==2
+        p.locator('.relations svg circle').first.press('Enter')
+        p.locator('.relations [aria-label="Network type"]').select_option('threshold')
+        assert p.locator('.relations canvas').count()==1
+        if w!=1920:
+            p.screenshot(path=path/f'network-{w}.png')
         assert not errors,errors
         print(w,'passed')
         p.close()

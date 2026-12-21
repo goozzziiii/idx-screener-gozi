@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const {tree,agreement}=require('../src/analysis/clusters');
+const a=Array.from({length:20},(_,i)=>i/100),b=a.map(x=>-x),c=a.map(x=>2*x);
+const r=tree([a,b,c],'pearson',20,2);
+assert.equal(r.mst.length,2);
+assert.equal(r.membership[0],r.membership[2]);
+assert.notEqual(r.membership[0],r.membership[1]);
+assert.equal(r.root.height,2);
+assert.equal(r.mst[0].distance,0);
+assert.equal(agreement([1,2,1],[0,1,0]),1);
+assert.equal(agreement([1,1,1],[0,1,0]),1/3);
+assert.throws(()=>tree([a,a.map(()=>2)],'pearson',20,2));
+assert.throws(()=>tree([a,b.map((x,i)=>i<5?null:x)],'pearson',20,2));
+assert.throws(()=>tree([a,b.slice(1)],'pearson',20,2));
+assert.equal(tree([a,b.map((x,i)=>i===4?null:x)],'spearman',20,2).ids.length,19);
