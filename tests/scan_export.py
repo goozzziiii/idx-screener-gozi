@@ -22,5 +22,12 @@ with sync_playwright() as pw:
         p.locator('#intelligence').get_by_text('Export CSV',exact=True).click()
     assert len(download.value.path().read_text().splitlines())==609
     download.value.delete()
+    p.locator('#intelligence').get_by_role('button',name='Filter Builder',exact=True).click()
+    with p.expect_download() as export:
+        p.get_by_text('Export study rules',exact=True).click()
+    import json
+    rules=json.loads(export.value.path().read_text())
+    export.value.delete()
+    assert [r['tf'] for r in rules['rules']]==['1d','1w','1m']
     assert not errors,errors
     b.close()

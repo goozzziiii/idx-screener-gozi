@@ -144,7 +144,7 @@ function panelWidth(tab){
 }
 function buildIdentity(panel){
   const meta=document.querySelector('meta[name=gozi-build]');
-  const version=meta?.content||'1.6.0-a',sha=meta?.dataset.sha||'unversioned';
+  const version=meta?.content||'development',sha=meta?.dataset.sha||'unversioned';
   const mode=document.querySelector('meta[name=gozi-local]')?'Personal':
     document.querySelector('meta[name=gozi-demo]')?'Public Demo':'Development';
   const sessionDate=market.getSnapshot('IHSG')?.last_date;

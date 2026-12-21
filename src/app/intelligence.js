@@ -242,6 +242,21 @@ const ResearchDesk=(()=>{
       const panel=panels.builder;panel.replaceChildren();
       const title=block(panel,'intel-bar');
       element(title,'h3','Filter Builder');
+      if(screenerData.metadata?.scope==='personal')action(title,'Export study rules',()=>{
+        try{
+          const group=api.validate(state.filter);
+          const rules=api.leaves(group);
+          if(!rules.length)throw Error('Add a historical rule first');
+          const historic='close volume compression structure kde fib shape kind stage breakout harmonic direction state score confirmed low high distance tp1 tp2 tp3'.split(' ');
+          if(rules.some(r=>!historic.includes(r.key)&&!Object.hasOwn(api.studies,r.key)))
+            throw Error('Snapshot fields cannot be replayed. Select historical studies.');
+          const file=new Blob([JSON.stringify(group)],{type:'application/json'});
+          const link=document.createElement('a');
+          link.href=URL.createObjectURL(file);link.download='gozi-rules.json';link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+          showToast('Rules only · universe and snapshot filters excluded');
+        }catch(error){showToast(error.message);}
+      });
       const query=input(title,'Search filter library','',library);
       const choices=block(panel,'field-picks');
       function library(){

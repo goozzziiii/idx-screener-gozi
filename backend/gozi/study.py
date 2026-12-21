@@ -119,7 +119,26 @@ def matches(symbol, stamp, contexts, filters):
     return True
 
 
-def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=None, context_version=None):
+def rule_days(group, history, index, preset=None):
+    frames = ("1d", "1w", "1m")
+    def prepare(series):
+        return {tf:events.segments(series, index, tf) for tf in frames}
+    data = dict(group=group, preset=preset, symbol=history.symbol, frames=prepare(history), reference=prepare(index))
+    raw = subprocess.run(["node", str(Path(__file__).with_name("rules.cjs"))],
+                         input=json.dumps(data, allow_nan=False), text=True,
+                         check=True, capture_output=True, timeout=180)
+    return json.loads(raw.stdout)
+
+
+PRESETS = {
+    "stochRSI": ("stochRSI", "cross above", "20"), "macd": ("macd", "cross above", "0"),
+    "sma": ("sma", None, None), "compression": ("compression", "=", "1"),
+    "relativeStrength": ("relativeIHSG", None, None),
+}
+
+
+def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=None,
+        context_version=None, rules=None):
     if filters and not (contexts and context_version):
         raise ValueError("dated contextual data and version required")
     root = personal.outside_git(root)
@@ -144,7 +163,20 @@ def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=
             rows, counts = observations(panel, history, selected, h)
             samples[h].extend(rows)
             coverage[h].update(counts)
-    if frame=="1d" and kind in ("momentum", "relativeVolume"):
+    if rules is not None:
+        kind = "rules"
+        frame = "builder"
+        for symbol, history in universe.items():
+            collect(symbol, rule_days(rules, history, index))
+    elif kind in PRESETS:
+        key, op, value = PRESETS[kind]
+        rules = (dict(join="AND", rules=[dict(key=key, tf=frame, op=op, value=value)])
+                 if op else dict(key=key, tf=frame))
+        for symbol, history in universe.items():
+            collect(symbol, rule_days(rules, history, index, kind))
+        if kind in ("sma", "relativeStrength"):
+            rules = None
+    elif frame=="1d" and kind in ("momentum", "relativeVolume"):
         for symbol, stamps in fast_signals(universe, index, kind):
             collect(symbol, stamps)
     else:
@@ -153,7 +185,7 @@ def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=
                 rows = events.cached(db, dataset, history, index, frame)
                 collect(symbol, [r["observed"] for r in rows if r["type"]==kind and r["state"]=="CONFIRMED"])
     return dict(analysis=VERSION, dataset=dataset, engine=events.ENGINE, basis=index.basis,
-                filters=filters, context_version=context_version, conditioning=dict(conditioning),
+                rules=rules, filters=filters, context_version=context_version, conditioning=dict(conditioning),
                 constituents=sorted(universe) if symbols else "all archive equities",
                 frame=frame, signal=kind, through=index.bars[-1]["time"], symbols=len(universe),
                 horizons={h:{**coverage[h], **summarize(rows,h)} for h,rows in samples.items()})
@@ -163,11 +195,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Personal exploratory price returns. No trading model.")
     parser.add_argument("root", type=Path)
     parser.add_argument("--through", required=True)
-    parser.add_argument("--event", default="momentum", choices=(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rules", type=Path)
+    mode.add_argument("--event", default="momentum", choices=(*PRESETS,
         "momentum", "relativeVolume", "harmonic", "structure", "chartPattern", "breakout",
         "fibonacci", "kde", "crt", "div_rsi", "div_macd", "div_stoch", "div_obv",
         "fvg", "ifvg", "sweep", "mss_choch", "ob_tap", "cisd"))
     parser.add_argument("--frame", choices=("1d","1w","1m"), default="1d")
     parser.add_argument("--symbols", nargs="+")
     args = parser.parse_args()
-    print(json.dumps(run(args.root, args.through, args.event, args.frame, args.symbols), indent=2))
+    rules = None
+    if args.rules:
+        if args.rules.stat().st_size > 65536 or args.frame != "1d":
+            parser.error("rules supply their own frames and must fit 64 KiB")
+        rules = json.loads(args.rules.read_text(encoding="utf8"))
+        if not isinstance(rules, dict):
+            parser.error("expected a builder group")
+    print(json.dumps(run(args.root, args.through, args.event, args.frame, args.symbols, rules=rules), indent=2))

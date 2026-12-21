@@ -46,3 +46,12 @@ for(const [name,pivots] of Object.entries({
     assert.deepEqual(observations.filter(e=>e.observed<bars.length-1),transitions(bars.slice(0,-1)));
   }
 }
+const matchDays=require('../backend/gozi/rules.cjs');
+const group={join:'AND',rules:[
+  {key:'close',op:'>',value:'90',tf:'1d'},
+  {join:'OR',rules:[{key:'close',op:'>',value:'140',tf:'1w'}]}
+]};
+const frames={'1d':[sample],'1w':[[sample[1],sample[5]]]};
+assert.deepEqual(matchDays(group,'TEST',frames,frames),[2,3,4,5]);
+assert.throws(()=>matchDays({join:'AND',rules:[{key:'sector',op:'is',value:'now',tf:'1d'}]},'X',frames,frames));
+assert.throws(()=>matchDays({join:'AND',rules:[{key:'close',op:'>',value:'eval(1)',tf:'1d'}]},'X',frames,frames));
