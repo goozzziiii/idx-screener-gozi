@@ -28,6 +28,10 @@ with sync_playwright() as pw:
         p.get_by_text('Calculate rotation',exact=True).click()
         p.wait_for_selector('.rotation-plot g')
         print(tf,'eligible baskets',p.locator('.rotation-plot g').count())
+        p.click(".rotation-research summary")
+        p.wait_for_selector(".rotation-research table")
+        p.select_option("[aria-label='Forward bars']","20")
+        assert p.locator(".rotation-research table").count()==2
     p.get_by_text('Screen members ↗').click()
     p.wait_for_selector('#intelligence')
     p.evaluate("goziShell.navigate('chart');goziShell.navigate('screener')")

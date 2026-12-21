@@ -41,6 +41,32 @@ const RegimeStudy=(()=>{
     }));
     return {summary,components,reference,counts:[...counts]};
   }
-  return {sentiment,forward,mean};
+  const zone=p=>p.x>=100?p.y>=100?'LEADING':'WEAKENING':p.y>=100?'IMPROVING':'LAGGING';
+  function rotation(index,universe,points,h,scores=[]){
+    const outcomes=forward(index,universe,h),rows=new Map(points.map(p=>[p.date,p]));
+    const moods=new Map(scores.map(p=>[p.time,p.score]));
+    const states=['LEADING','WEAKENING','LAGGING','IMPROVING'];
+    const groups=states.map(label=>({label,counts:[0,0,0,0],excess:[],breadth:[],mood:[],momentum:[]}));
+    let last;
+    for(const [i,bar] of index.entries()){
+      const point=rows.get(bar.time);
+      if(!point){last=null;continue;}
+      const current=states.indexOf(zone(point));
+      if(last)last.counts[current]++;
+      const g=groups[current],x=outcomes[i]?.excess;
+      g.momentum.push(point.y);
+      if(Number.isFinite(x)){
+        g.excess.push(x);g.breadth.push(point.breadth);g.mood.push(moods.get(bar.time));
+      }
+      last=g;
+    }
+    return groups.map((g,i)=>{
+      const total=g.counts.reduce((x,y)=>x+y,0),m=mean(g.momentum);
+      const sd=g.momentum.length<2?null:Math.sqrt(g.momentum.reduce((s,v)=>s+(v-m)**2,0)/(g.momentum.length-1));
+      return {label:g.label,n:g.excess.length,average:mean(g.excess),counts:g.counts,total,
+        persistence:total?g.counts[i]/total:null,sd,breadth:math.pair(g.breadth,g.excess),mood:math.pair(g.mood,g.excess)};
+    });
+  }
+  return {sentiment,forward,mean,zone,rotation};
 })();
 if(typeof module!=='undefined')module.exports=RegimeStudy;

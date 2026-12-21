@@ -193,7 +193,7 @@ const MarketDesk=(()=>{
         const input=await load(root,tf,names,status);
         if(token!==version||!input)return;
         const {index,series}=input;
-        results=universe.map(g=>({...g,tail:MarketMath.rotation(index,series,g.members,+windowSize.value,+trail.value)}));
+        results=universe.map(g=>({...g,history:input,tail:MarketMath.rotation(index,series,g.members,+windowSize.value,+trail.value)}));
         progress.textContent='Equal-weight · '+index.at(-1).time+' · ≥50% coverage · RS = 100 × basket growth / IHSG growth · momentum = 100 × RS / RS four bars ago';
         for(const r of results)if(r.tail.at(-1)?.date!==index.at(-1).time)r.tail=[];
         draw();
@@ -213,7 +213,7 @@ const MarketDesk=(()=>{
       });
       for(const g of results){
         const p=g.tail.at(-1);
-        g.zone=p?p.x>=100?p.y>=100?'LEADING':'WEAKENING':p.y>=100?'IMPROVING':'LAGGING':'—';
+        g.zone=p?RegimeStudy.zone(p):'—';
       }
       const rows=results.filter(r=>quadrant.value==='all'||quadrant.value===r.zone).sort((a,b)=>(b.tail.at(-1)?.y||0)-(a.tail.at(-1)?.y||0));
       const points=rows.flatMap(g=>g.tail);
@@ -229,6 +229,7 @@ const MarketDesk=(()=>{
         const members=g.members.map(market.getSnapshot).filter(r=>r&&r.last_date===date()).sort((a,b)=>b.change_pct-a.change_pct);
         element(detail,'p','Daily · '+date()+' · '+members.length+'/'+g.members.length+' current · '+members.filter(r=>r.change_pct>0).length+' advancing');
         action(detail,'Screen members ↗',()=>ResearchDesk.launch({basket:g}));
+        if(g.history)rotationResearch(detail,g,+windowSize.value,frame.value);
         if(g.members.length>=20){
           const button=action(detail,'Daily basket sentiment',async()=>{
             button.disabled=true;

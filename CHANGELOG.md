@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-i · Sector rotation
+
+Added historical transitions, persistence and subsequent excess-return research by quadrant.
+
 ## v1.6.0-h · Sentiment research
 
 Added split-window outcomes and weight sensitivity while keeping equal-weight production scores.

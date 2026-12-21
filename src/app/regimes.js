@@ -25,3 +25,26 @@ function sentimentResearch(parent,index,universe,sessions){
   }
   box.ontoggle=()=>{if(box.open&&!panel.childElementCount)draw();};
 }
+function rotationResearch(parent,group,window,tf){
+  const box=element(parent,'details');box.className='rotation-research';
+  element(box,'summary','Quadrant transitions & forward returns');
+  const horizon=ResearchDesk.select(box,'Forward bars',{1:'1 bar',5:'5 bars',20:'20 bars'},'5',draw);
+  const panel=element(box,'section');
+  const {index,series}=group.history;
+  let points,scores;
+  const universe=group.members.map(s=>series.get(s)||Array(index.length).fill(null));
+  const pct=v=>v==null?'—':(100*v).toFixed(1)+'%';
+  function draw(){
+    points??=MarketMath.rotation(index,series,group.members,window,index.length);
+    scores??=tf==='1d'&&universe.length>=20?MarketMath.sentiment(index,universe).sessions:[];
+    const groups=RegimeStudy.rotation(index,universe,points,+horizon.value,scores);
+    panel.replaceChildren();
+    element(panel,'p','Current-member proxy · '+tf+' · survivorship bias. Only adjacent states count. Cells show next-state frequency. No official sector index or proprietary model.');
+    regimeTable(panel,['From / To','n',...groups.map(g=>g.label)],groups.map(g=>[g.label,g.total,...g.counts.map(n=>pct(g.total?n/g.total:null))]));
+    const corr=pair=>pair.r==null?'—':pair.r.toFixed(2)+' ('+pair.n+')';
+    regimeTable(panel,['Quadrant','Stay','Forward n','Excess','Momentum SD','Breadth r','Mood r'],
+      groups.map(g=>[g.label,pct(g.persistence),g.n,pct(g.average),g.sd?.toFixed(2),corr(g.breadth),corr(g.mood)]));
+    element(panel,'small','Mean excess vs IHSG · overlapping paths · ≥80% member coverage per forward bar. Pearson needs 10 pairs. Mood uses daily basket sentiment only.');
+  }
+  box.ontoggle=()=>{if(box.open&&!points)draw();};
+}
