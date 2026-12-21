@@ -71,6 +71,10 @@
       const feed=await pendingNews;
       if(!valid(id)) return;
       if(!Array.isArray(feed?.articles)) {status.textContent='No archived headlines available for this dataset.';return;}
+      if(!preview&&target!==output){
+        status.textContent='News Intelligence';
+        return NewsDesk.mount(target,row,feed);
+      }
       append('small','RSS archive · File timestamp '+(feed.last_updated||'unknown')+' · Legacy article timezones unverified');
       const articles=feed.articles;
       const tagged=articles.filter(a=>Array.isArray(a.tickers)&&a.tickers.includes(row.ticker));

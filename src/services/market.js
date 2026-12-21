@@ -102,7 +102,13 @@ const market = {
   getSnapshot: symbol => screenerData?.['1d']?.all_data?.[symbol] ?? null,
   getCandles: symbol => fetchJsonWithFallback(`data/charts/${symbol}.json`),
   async getNews(){
-    const feed=await dataset('market_news.json');
+    let feed=await dataset('market_news.json');
+    if(document.querySelector('meta[name=gozi-local]')&&localResearchMode()){
+      try{
+        const page=await privateStatus('/news/0');
+        if(page?.articles.length)feed={...feed,articles:[...page.articles,...(feed?.articles||[])],total:page.count};
+      }catch{feed={...feed,articles:feed?.articles||[],error:true};}
+    }
     if(!Array.isArray(feed?.articles)) return null;
     const seen=new Set();
     const articles=feed.articles.filter(a=>{

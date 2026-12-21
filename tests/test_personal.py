@@ -62,6 +62,8 @@ class Personal(unittest.TestCase):
             try:
                 for path, headers, status in [
                     ("/", {}, 200), ("/data/charts/BBCA.json", {}, 200),
+                    ("/pipeline", {}, 404), ("/news/0", {}, 404), ("/headlines.sqlite3", {}, 404),
+                    ("/pipeline", {"X-Gozi-Health":"1"}, 200), ("/news/0", {"X-Gozi-Health":"1","Sec-Fetch-Site":"cross-site"},403),
                     ("/.git/config", {}, 404), ("/data/../history.json", {}, 404),
                     ("/data/charts/TLKM.json", {}, 404), ("/data/market_news.json", {}, 404),
                     ("/", {"Host": "example.org"}, 403), ("/", {"Sec-Fetch-Site": "cross-site"}, 403)

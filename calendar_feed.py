@@ -15,13 +15,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 
-# Sumber RSS Berita Pasar Modal & Ekonomi Indonesia (Gratis & Publik)
-NEWS_RSS_FEEDS = [
-    {"source": "CNBC Indonesia Market", "url": "https://www.cnbcindonesia.com/market/rss"},
-    {"source": "Kontan Investasi", "url": "https://investasi.kontan.co.id/rss"},
-    {"source": "Bisnis Market", "url": "https://market.bisnis.com/rss"},
-    {"source": "IDX Channel", "url": "https://www.idxchannel.com/rss"},
-]
+# Candidate metadata only. Scheduled calendar updates never invoke news ingestion.
+from backend.gozi.news import SOURCES
+NEWS_RSS_FEEDS = [{"source": k, "url": v} for k,v in SOURCES.items()]
 
 # Kata-kata 4 huruf umum Bahasa Indonesia/Inggris yang BUKAN kode saham
 TICKER_STOPWORDS = {

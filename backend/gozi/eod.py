@@ -17,7 +17,7 @@ def plan(db, symbol, sessions, review):
     needed = {d for d in sessions if dates[0] <= d and d not in dates}
     if not needed:
         return None
-    return min(min(needed),dates[-review]), needed
+    return min(min(needed),dates[-min(review,len(dates))]), needed
 
 
 def validate(db, symbol, rows, needed, target):

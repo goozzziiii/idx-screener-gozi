@@ -33,6 +33,41 @@ function marketClock(parent){
 function dataHealth(page){
   const body=element(page,'article');
   element(body,'h2','Data health');
+  const rows=market.getSymbols().filter(s=>s!=='IHSG').map(market.getSnapshot);
+  const asof=market.getSnapshot('IHSG')?.last_date;
+  const aligned=rows.filter(r=>asof&&r.last_date===asof).length;
+  element(body,'p',dailySource()+' · IHSG '+(asof||'—')+' · aligned '+aligned+'/'+rows.length+' · stale or missing '+(rows.length-aligned));
+  const pipeline=element(body,'section');
+  if(localResearchMode()){
+    pipeline.textContent='Checking pipeline…';
+    function showArchive(){market.getNews().then(feed=>{
+      if(body.isConnected)element(body,'p','News view · '+(feed?.articles?.length||0)+' loaded URLs including archive · archive stamp '+(feed?.last_updated||'unavailable'));
+    }).catch(()=>{});}
+    if(document.querySelector('meta[name=gozi-local]')?.content!=='Historical validation'){
+      const refresh=action(body,'Check local news',async()=>{
+        refresh.disabled=true;
+        try{
+          const result=await fetch('/refresh-news',{method:'POST',headers:{'X-Gozi-Refresh':'1'}});
+          if(!result.ok)throw Error();
+          dataHealthReplacement();
+        }catch{refresh.textContent='Retry news check';refresh.disabled=false;}
+      });
+      function dataHealthReplacement(){
+        if(!body.isConnected)return;
+        const marker=document.createElement('section');
+        dataHealth(marker);
+        body.replaceWith(marker.firstChild);
+      }
+    }
+    privateStatus('/pipeline').then(report=>{
+      showArchive();
+      const m=report.market;
+      pipeline.textContent='EOD attempt · '+(m?.at||'unknown')+' · '+(m?.status||'no record')+' '+(m?.error||'');
+      element(pipeline,'p','News · '+report.enabled.length+' opted in · '+report.enabled.filter(name=>report.sources.some(s=>s.source===name&&s.error)).length+' failed on last check');
+      element(pipeline,'p','News cache · '+report.count+' unique URLs · '+report.sources.length+' sources with attempts · next task unknown');
+      for(const s of report.sources)element(pipeline,'p',s.source+' · attempted '+s.attempt+' · last successful check '+(s.success||'none')+' · '+(s.error||'OK'));
+    }).catch(()=>pipeline.textContent='Pipeline status unavailable · reopen Settings to retry');
+  }else pipeline.textContent='No Personal refresh here · live market and news sync unavailable';
   action(body,'Coverage & stale symbols',validationDialog);
   if(!localResearchMode()){
     element(body,'p','Private SQLite and supplementary imports are available in Personal only.');

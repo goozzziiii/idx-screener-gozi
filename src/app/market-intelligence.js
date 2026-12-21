@@ -103,7 +103,7 @@ const MarketDesk=(()=>{
     }
     draw();
   }
-  function sentiment(root){
+  function sentiment(root,report){
     const box=element(root,'article');box.id='sentiment';
     const header=block(box,'intel-bar');
     element(header,'strong','IDX Sentiment');
@@ -118,6 +118,7 @@ const MarketDesk=(()=>{
         const {index,series}=result;
         const {sessions,minimum}=MarketMath.sentiment(index,members.map(s=>series.get(s)||[]));
         const row=sessions.at(-1),prev=sessions.at(-2);
+        report(row,prev);
         content.replaceChildren();
         if(!row)return element(content,'p','No sessions');
         const gauge=block(content,'gauge');
@@ -172,19 +173,29 @@ const MarketDesk=(()=>{
     element(summary,'small',dailySource()+' · Last successful refresh '+(screenerData.metadata?.refreshed||'unavailable'));
     root.insertBefore(summary,grid);
     const section=block(root,'research-stack');grid.before(section);
-    sentiment(section);
+    const report=DailyBrief.mount(section,rows.filter(r=>market.coverage?.eligible?.includes(r.ticker)),stocks().length);
+    sentiment(section,report);
     heatmap(root,rows);
     extremesPanel(root);
     if(destination){document.getElementById(destination)?.scrollIntoView();destination=null;}
     const panel=element(root,'article');
     element(panel,'h3','Archived headlines & releases');
-    const [feed,calendar]=await Promise.all([market.getNews(),market.getCalendar()]);
-    for(const a of (feed?.articles||[]).slice(0,4)){
-      const line=element(panel,'p');
-      element(line,'a',a.title).href=a.url;
-      element(line,'small',' · '+[a.source,a.published_at,a.tickers?.join(', ')].filter(Boolean).join(' · '));
+    const [feed,calendar,macro]=await Promise.all([market.getNews(),market.getCalendar(),market.getObservations()]);
+    if(!panel.isConnected)return;
+    for(const item of Object.values(macro?.series||{})){
+      const value=item.history?.[item.as_of];
+      if(!Number.isFinite(value)||!item.name||!item.unit)continue;
+      element(panel,'p','BLS · '+item.name+' · '+item.as_of+' · '+fmt(value)+' '+item.unit+' · latest vintage, not a release timestamp');
     }
-    if(!feed?.articles?.length)element(panel,'p','No archived headlines available');
+    const news=NewsDesk.classify(feed?.articles||[],rows);
+    for(const a of news.slice(0,4)){
+      const line=element(panel,'p');
+      const link=element(line,'a',a.title);
+      link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
+      element(line,'small',' · '+[a.category,a.source,a.day||'Time unverified',a.symbols.join(', ')].filter(Boolean).join(' · '));
+    }
+    action(panel,'News Intelligence',()=>goziShell.navigate('news'));
+    if(!news.length)element(panel,'p','No archived headlines available');
     element(panel,'small','Economic schedule · '+(calendar?.events?.length??0)+' archived entries');
     action(panel,'View calendar',()=>goziShell.navigate('economic-calendar'));
   }

@@ -6,3 +6,6 @@ __pycache__/
 *.csv
 personal-config.json
 .env
+
+# Personal news permissions
+news-config.json

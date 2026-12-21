@@ -1,0 +1,137 @@
+// Read only the same daily snapshot as the screener. Never project a stale setup forward.
+const DailyBrief=(()=>{
+  const valid=Number.isFinite;
+  function summary(index,rows,size){
+    const sample=rows.filter(r=>index?.last_date&&r.last_date===index.last_date&&valid(r.change_pct));
+    const up=sample.filter(r=>r.change_pct>0).length,down=sample.filter(r=>r.change_pct<0).length;
+    const enough=sample.length>=Math.max(20,size/2);
+    const sectors=new Map();
+    for(const r of sample){
+      if(!r.sector||r.sector==='-')continue;
+      if(!sectors.has(r.sector))sectors.set(r.sector,[]);
+      sectors.get(r.sector).push(r.change_pct);
+    }
+    const groups=[...sectors].filter(([,v])=>v.length>=5).map(([name,v])=>({
+      name,n:v.length,mean:v.reduce((a,b)=>a+b,0)/v.length
+    })).sort((a,b)=>b.mean-a.mean);
+    return {up,down,flat:sample.length-up-down,n:sample.length,enough,groups:enough?groups:[]};
+  }
+  const rules={
+    'Momentum Leaders':['rsi14',r=>r.rsi14>=55,'RSI14 ≥ 55'],
+    'Relative Strength':['rel_ihsg',r=>r.rel_ihsg>0,'Relative vs IHSG > 0'],
+    'Unusual Volume':['vol_ratio',r=>r.vol_ratio>=2,'RVOL ≥ 2×'],
+    'Breakout Candidates':['vol_ratio',r=>!!r.breakout_high_rvol,'Breakout high RVOL'],
+    'Mean Reversion':['rsi14',r=>!!r.oversold_uptrend,'Oversold uptrend',-1],
+    'Trend Continuation':['change_pct',r=>!!r.perfect_alignment&&r.change_pct>0,'MA aligned · Δ > 0'],
+    'Risk Watch':['change_pct',r=>r.change_pct<=-3,'Δ ≤ −3%',-1],
+    'Sector Leaders':['change_pct',r=>r.change_pct>0&&!!r.sector&&r.sector!=='-','Best positive Δ per sector'],
+    'Volatility Compression':['compression',r=>r.compression===1,'Squeeze flag = 1'],
+    'Confirmed Breakouts':['change_pct',r=>r.patterns?.some(p=>p.stage==='CONFIRMED'&&p.breakout===r.last_date),'Confirmed on session'],
+    'Confirmed Harmonics':['matchScore',r=>valid(r.matchScore),'Confirmed on session · conformity']
+  };
+  function rank(rows,key,date){
+    const [field,pass,,sign=1]=rules[key];
+    const sorted=rows.filter(r=>date&&r.last_date===date&&valid(r.tx_miliar)&&r.tx_miliar>=10&&
+      valid(r[field])&&pass(r)).sort((a,b)=>sign*(b[field]-a[field])||a.ticker.localeCompare(b.ticker));
+    const seen=new Set();
+    return sorted.filter(r=>key!=='Sector Leaders'||(!seen.has(r.sector)&&seen.add(r.sector)));
+  }
+  function mount(parent,rows,size){
+    const {block,select,fmt,open}=ResearchDesk;
+    const index=market.getSnapshot('IHSG'),date=index?.last_date;
+    const {up,down,flat,n,enough,groups}=summary(index,rows,size);
+    const box=element(parent,'article'),head=block(box,'intel-bar');
+    element(head,'h2','Daily Market Brief');
+    const age=(Date.now()+7*3600000-Date.parse(date+'T00:00:00Z'))/86400000;
+    const stale=!(age>=0&&age<4);
+    element(head,'small',(date||'—')+' · '+(stale?'Historical / stale':'Snapshot · last session not verified')+' · '+n+'/'+size);
+    element(box,'p','IHSG '+(valid(index?.change_pct)?fmt(index.change_pct)+'%':'—')+' · '+up+' naik, '+down+' turun, '+flat+' tetap.');
+    if(enough){
+      const lines=[];
+      if(up/n>=.7)lines.push('Kenaikan meluas ≥70%');
+      if(down/n>=.7)lines.push('Tekanan jual meluas ≥70%');
+      if(valid(index.change_pct)&&index.change_pct>0&&down>up)lines.push('IHSG naik tetapi lebih banyak saham melemah');
+      if(valid(index.change_pct)&&index.change_pct<0&&up>down)lines.push('IHSG turun meski lebih banyak saham menguat');
+      for(const [field,cut,label] of [['vol_ratio',2,'RVOL ≥2×'],['rsi14',70,'RSI ≥70'],['rel_ihsg',0,'RS ≥0']]){
+        const pool=rows.filter(r=>valid(r[field]));
+        if(pool.length>=Math.max(20,size/2))lines.push(label+' pada '+pool.filter(r=>r[field]>=cut).length+'/'+pool.length);
+      }
+      if(lines.length)element(box,'p',lines.join(' · '));
+      if(groups.length>=2)element(box,'small','Rata-rata setara ≥5 saham · terkuat / terlemah · '+
+        [groups[0],groups.at(-1)].map(g=>g.name+' '+fmt(g.mean)+'% (n='+g.n+')').join(' / '));
+    }else element(box,'small','Coverage insufficient for market interpretation · minimum 20 and half the universe.');
+    const regime=element(box,'p','Regime · calculate breadth & sentiment below');
+    const bar=block(box,'intel-bar');
+    element(bar,'strong','Market Opportunities');
+    const picker=select(bar,'Setup',Object.fromEntries(Object.keys(rules).map(k=>[k,k])),Object.keys(rules)[0],draw);
+    const list=block(box,'brief-list');
+    let job=0;
+    async function draw(){
+      const id=++job,key=picker.value,[field,,reason,sign=1]=rules[key];
+      list.replaceChildren();
+      element(list,'small',reason+' · 1D · '+date+' · value proxy ≥ Rp10 bn · '+field+(sign===1?' ↓':' ↑')+' · missing excluded · descriptive only');
+      const pool=rows.filter(r=>valid(r.tx_miliar)&&r.tx_miliar>=10);
+      let data=pool;
+      if(key.startsWith('Confirmed')||field==='compression'){
+        data=[];
+        const progress=element(list,'p');
+        for(const r of pool){
+          if(id!==job||!list.isConnected)return;
+          progress.textContent='Checking '+r.ticker;
+          try{
+            const extra=await Intelligence.enrich(r.ticker,'1d',[field==='compression'?field:'score']);
+            const h=extra.harmonics?.find(h=>h.state==='CONFIRMED'&&h.confirmed===date);
+            data.push({...r,...extra,matchScore:h?.score});
+          }catch{/* unaligned history excluded */}
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+        if(id!==job)return;
+        progress.textContent=data.length+'/'+pool.length+' verified histories';
+      }
+      const found=rank(data,key,date);
+      if(!found.length)return element(list,'p','No eligible observations in this snapshot.');
+      if(stale)element(list,'strong','Archived matches only · not active signals');
+      action(list,'Advanced Screener · '+found.length,()=>ResearchDesk.launch({dailySetup:reason+' · '+field+(sign===1?' ↓':' ↑')+' · Rp10 bn minimum',basket:{name:key+' · '+date,members:found.map(r=>r.ticker)}}));
+      for(const r of found.slice(0,5)){
+        const line=block(list,'intel-bar');
+        action(line,r.ticker,()=>open(r.ticker));
+        element(line,'span',[r.company_name,r.sector,field+' '+fmt(r[field]),'Rp '+fmt(r.tx_miliar)+' bn'].filter(Boolean).join(' · '));
+        line.dataset.candidate=r.ticker;
+        for(const route of ['Financials','News'])action(line,route,()=>{
+          goziShell.navigate(route.toLowerCase());
+          const sel=document.querySelector('#shell-page [aria-label=Instrument]');
+          if(sel){sel.value=r.ticker;sel.onchange();}
+        });
+      }
+      const feed=await market.getNews();
+      if(id!==job||!list.isConnected||!feed?.articles)return;
+      const articles=NewsDesk.classify(feed.articles,found.slice(0,5));
+      for(const line of list.querySelectorAll('[data-candidate]')){
+        const item=articles.find(a=>a.day===date&&a.symbols.includes(line.dataset.candidate));
+        if(!item)continue;
+        const ref=element(line,'a',item.source+' · '+item.title);
+        ref.href=item.url;ref.target='_blank';ref.rel='noopener noreferrer';
+      }
+    }
+    draw();
+    if(localResearchMode())privateStatus('/regime').then(pair=>{
+      if(box.isConnected)report(pair.at(-1),pair.at(-2));
+    }).catch(()=>{});
+    return report;
+    function report(row,previous){
+      if(!row||row.time!==date||!valid(row.score))return;
+      regime.textContent='Regime · '+['Strong Bearish','Bearish','Neutral','Bullish','Strong Bullish'][Math.min(4,Math.floor(row.score/20))]+
+        ' · sentiment '+fmt(row.score)+'/100 · deskriptif, bukan prediksi';
+      if(row.raw?.every(valid)&&previous?.raw?.every(valid)){
+        const changes=[0,1,4].map(i=>{
+          const sign=i===4?-1:1;
+          return ['Momentum 20D','Net breadth','','','Volatilitas 20D'][i]+' '+
+            fmt(100*sign*previous.raw[i])+'% → '+fmt(100*sign*row.raw[i])+'%';
+        });
+        regime.textContent+=' · '+changes.join(' · ');
+      }
+    }
+  }
+  return {summary,rank,mount};
+})();
+if(typeof module!=='undefined')module.exports=DailyBrief;

@@ -58,3 +58,11 @@
 #shell-page .intel .symbol-set button:first-child{color:var(--cyan)}
 #shell-page .intel .symbol-set button+button{color:var(--accent)}
 #shell-page .intel .scan-grid tbody tr:first-child td{border-top:var(--hairline)}
+
+/* Daily research, shared density with the screener */
+#shell-page .brief-list,#shell-page .headlines section{display:grid;gap:6px;padding-block:9px;border-top:var(--hairline);overflow-wrap:anywhere}
+#shell-page .brief-list .intel-bar span{flex:1 1 180px}
+#shell-page .headlines section a{margin:0;padding:0;border:0;line-height:1.45}
+#shell-page .headlines section small{color:var(--text-muted)}
+#shell-page .headlines section:hover{background:var(--bg-sub)}
+#shell-page .intel-bar input,#shell-page .intel-bar select{max-width:100%}

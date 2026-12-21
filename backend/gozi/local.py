@@ -38,6 +38,16 @@ def server(directory, port=8787, historical=False):
     if load(data / "screener_idx.json")["metadata"]["scope"] != "personal":
         raise ValueError("personal snapshot required")
 
+    from functools import lru_cache
+
+    regime_lock = Lock()
+
+    @lru_cache(maxsize=1)
+    def regime(folder):
+        return subprocess.check_output(
+            ["node", str(Path(__file__).with_name("regime.cjs")), str(folder)],
+            timeout=30, stderr=subprocess.DEVNULL)
+
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             nonlocal data, status
@@ -70,13 +80,22 @@ def server(directory, port=8787, historical=False):
                 finally:
                     lock.release()
                 return
-            if (historical or self.path != "/refresh" or self.headers.get("Host") != host
+            if (historical or self.path not in ("/refresh","/refresh-news") or self.headers.get("Host") != host
                     or self.headers.get("Origin") != "http://" + host
                     or self.headers.get("X-Gozi-Refresh") != "1"):
                 return self.send_error(403)
             if not lock.acquire(False):
                 return self.send_error(409)
             try:
+                if self.path == "/refresh-news":
+                    from . import news
+                    try:
+                        news.refresh(root)
+                        self.send_response(204)
+                        self.end_headers()
+                    except (ValueError, OSError, sqlite3.Error, TypeError, AttributeError):
+                        self.send_error(422)
+                    return
                 status = update()
                 latest = versions.active(root).resolve(strict=True)
                 candidate = latest / "data"
@@ -94,12 +113,31 @@ def server(directory, port=8787, historical=False):
                 return self.send_error(403)
             if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
                 return self.send_error(403)
-            if self.path in ("/health","/calendar") and self.headers.get("X-Gozi-Health") == "1":
+            if self.path == "/regime" and self.headers.get("X-Gozi-Health") == "1":
+                try:
+                    with regime_lock:
+                        payload = regime(data)
+                except (OSError, subprocess.SubprocessError):
+                    return self.send_error(503)
+                self.send_response(200)
+                self.send_header("Content-Type","application/json")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            news_page = re.fullmatch(r"/news/([0-9]{1,6})",self.path)
+            if (news_page or self.path in ("/health","/calendar","/pipeline")) and self.headers.get("X-Gozi-Health") == "1":
                 from .enrichment import status as health
                 if not lock.acquire(False):
                     return self.send_error(409)
                 try:
-                    payload=json.dumps(health(root,calendar=self.path=="/calendar")).encode()
+                    from . import news
+                    if news_page or self.path=="/pipeline":
+                        result=news.read(root,int(news_page[1]) if news_page else None)
+                    else:
+                        result=health(root,calendar=self.path=="/calendar")
+                    payload=json.dumps(result).encode()
                     self.send_response(200)
                     self.send_header("Content-Type","application/json")
                     self.send_header("Cache-Control","no-store")
