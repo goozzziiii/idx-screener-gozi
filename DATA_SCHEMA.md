@@ -45,3 +45,7 @@ Study values are arrays per plot aligned to candles, null while unavailable. Swi
 ## Personal research · v1.6 B1
 
 `backend.gozi.quant` reads existing daily bars via a read-only transaction. Dataset identity is the SHA-256 digest of the source, price basis, requested cutoff, frame and ordered symbol/session OHLCV inputs. Separate the dataset ID from method version `gozi.returns/1`. Prices and labels never enter the Pages build. See [session policies](docs/quantitative-research.md).
+
+### Local event cache
+
+PRIVATE_ROOT/research.sqlite3 is separate from immutable market snapshots. The runs primary key comprises dataset, engine, symbol, benchmark, frame and canonical parameter JSON. The payload is an ordered list of state observations including close, observed, detectedAt, confirmedAt, invalidatedAt, type and event-specific levels or details. The reader restores envelope metadata on each event. Bump the engine version whenever event definitions change.
