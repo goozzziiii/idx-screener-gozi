@@ -1,0 +1,162 @@
+// Shared selection and retrieval for market relationship views.
+function relationshipDesk(page,network=false){
+  const {block,select}=ResearchDesk;
+  const root=block(page,'intel relations');
+  const controls=element(root,'article');
+  const bar=block(controls,'intel-bar');
+  const stocks=market.getSymbols().filter(s=>s!=='IHSG').sort();
+  const groups=MarketDesk.groups(null),assets=new Map();
+  for(const s of ['IHSG',...stocks])assets.set(s,{name:s,mode:'stock',members:[s]});
+  for(const g of groups)assets.set(g.mode+'/'+g.name,{...g,name:g.mode+' · '+g.name});
+  const selected=new Set(['IHSG',...stocks.slice(0,7)]);
+  let ticket=0;
+  const tf=select(bar,'Timeframe',{'1d':'Daily','1w':'Weekly'},'1d',invalidate);
+  const windowSize=select(bar,'Lookback',{20:'20 bars',60:'60 bars',120:'120 bars',250:'250 bars'},'60',invalidate);
+  const method=select(bar,'Correlation',{pearson:'Pearson',spearman:'Spearman'},'pearson',invalidate);
+  const basis=select(bar,'Returns',{raw:'Simple returns',excess:'Excess vs IHSG'},'raw',()=>{
+    if(basis.value==='excess')selected.delete('IHSG');
+    update();
+  });
+  const run=action(bar,network?'Build network':'Calculate matrix',compute);run.className='primary';
+  const cancel=action(bar,'Cancel',()=>{invalidate();status.textContent='Cancelled';});
+  cancel.hidden=true;
+  const config=element(controls,'details');
+  element(config,'summary','Choose instruments & baskets');
+  const filters=block(config,'intel-bar');
+  const mode=select(filters,'Asset group',{stock:'Stocks',sector:'Sectors',industry:'Industries',theme:'Themes',custom:'Custom'},'stock',choices);
+  const search=element(filters,'input');search.placeholder='Search assets';search.ariaLabel=search.placeholder;
+  search.oninput=choices;
+  const matches=block(config,'intel-bar'),list=block(controls,'intel-bar');
+  const status=element(controls,'p');status.role='status';
+  const out=block(root,'relationship-results');
+  function invalidate(){
+    ticket++;cancel.hidden=true;run.disabled=false;
+    out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
+  }
+  function choices(){
+    matches.replaceChildren();
+    const items=[...assets].filter(([id,a])=>a.mode===mode.value&&!(basis.value==='excess'&&id==='IHSG')
+      && a.name.toLowerCase().includes(search.value.toLowerCase()));
+    for(const [id,a] of items.slice(0,32)){
+      const btn=action(matches,a.name,()=>{
+        if(selected.has(id))selected.delete(id);
+        else if(selected.size<24)selected.add(id);
+        else return showToast('Choose up to 24 assets');
+        update();
+      });
+      btn.setAttribute('aria-pressed',selected.has(id));
+    }
+    element(matches,'small',items.length+' found · first 32 shown');
+  }
+  function update(){
+    invalidate();choices();list.replaceChildren();
+    for(const id of selected)action(list,assets.get(id).name+' ×',()=>{selected.delete(id);update();});
+    action(list,'Clear',()=>{selected.clear();update();});
+  }
+  update();
+  async function compute(){
+    invalidate();
+    if(selected.size<2)return;
+    const id=ticket,frame=tf.value,lookback=+windowSize.value;
+    const active=()=>id===ticket&&root.isConnected;
+    cancel.hidden=false;run.disabled=true;
+    try{
+      const index=(await Intelligence.history('IHSG'))?.[frame]?.candles;
+      if(!index?.length)throw Error('Missing IHSG calendar');
+      const ref=Relationships.returns(index),cache=new Map([['IHSG',ref]]);
+      const items=[...selected].map(k=>assets.get(k));
+      const symbols=[...new Set(items.flatMap(a=>a.members))];
+      for(let i=0;i<symbols.length;i+=8){
+        if(!active())return;
+        status.textContent='Loading '+i+' / '+symbols.length;
+        await Promise.all(symbols.slice(i,i+8).map(async s=>{
+          if(cache.has(s))return;
+          const data=(await Intelligence.history(s))?.[frame];
+          cache.set(s,Relationships.returns(MarketMath.align(index,data)));
+        }));
+        await new Promise(done=>setTimeout(done,0));
+      }
+      if(!active())return;
+      for(const a of items){
+        const raw=Relationships.basket(a.members.map(s=>cache.get(s)));
+        a.values=basis.value==='raw'?raw:raw.map((v,i)=>v==null||ref[i]==null?null:v-ref[i]);
+      }
+      status.textContent=items.length+' assets · '+lookback+' bars through '+index.at(-1).time+' · '+frame+' · '+method.value;
+      const model={items,lookback,method:method.value,dates:index.slice(1).map(b=>b.time)};
+      if(network)renderNetwork(out,model);
+      else correlationMatrix(out,model);
+    }catch(error){if(active())status.textContent=error.message;}
+    finally{if(active()){run.disabled=false;cancel.hidden=true;}}
+  }
+}
+
+function correlationMatrix(out,{items,lookback,method,dates}){
+  const fmt=v=>v==null?'—':v.toFixed(3);
+  const main=element(out,'article'),inspector=element(out,'article');
+  element(main,'h2','Return correlations');
+  element(main,'p','Pairwise complete · minimum 80% of window. Baskets equally weight available returns at ≥80% coverage. Historical membership unverified.');
+  const scroller=ResearchDesk.block(main,'market-table');
+  const table=element(scroller,'table'),header=element(table,'tr');
+  element(header,'th','Asset');
+  items.forEach((a,i)=>{element(header,'th',String(i+1)).title=a.name;});
+  const pairs=[],matrix=[];
+  for(const [i,a] of items.entries()){
+    const tr=element(table,'tr');element(tr,'th',(i+1)+' · '+a.name);
+    matrix.push([]);
+    for(const [j,b] of items.entries()){
+      const p=Relationships.pair(a.values.slice(-lookback),b.values.slice(-lookback),method,Math.ceil(.8*lookback));
+      matrix[i].push(p);
+      const cell=element(tr,'td');
+      const btn=action(cell,fmt(p.r),()=>inspect(a,b,p));
+      btn.title=a.name+' / '+b.name+' · n='+p.n;
+      if(p.r!=null){
+        cell.style.background='color-mix(in srgb,var(--'+(p.r>0?'bull':'bear')+') '+Math.round(45*Math.abs(p.r))+'%,var(--bg-sub))';
+        if(i<j)pairs.push({a,b,p});
+      }
+    }
+  }
+  pairs.sort((a,b)=>a.p.r-b.p.r);
+  for(const [title,row] of [['Most negative',pairs[0]],['Most positive',pairs.at(-1)]]){
+    if(!row||(title==='Most negative'?row.p.r>=0:row.p.r<=0))continue;
+    action(main,title+' · '+row.a.name+' / '+row.b.name+' '+fmt(row.p.r),()=>inspect(row.a,row.b,row.p));
+  }
+  if(screenerData.metadata?.scope==='personal')action(main,'Export matrix CSV',()=>{
+    const quote=s=>'"'+String(s).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+    const csv=['asset a,asset b,r,n,method,bars,through'];
+    matrix.forEach((row,i)=>row.forEach((p,j)=>{
+      if(i<j)csv.push([quote(items[i].name),quote(items[j].name),p.r,p.n,method,lookback,dates.at(-1)].join(','));
+    }));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv.join('\r\n')],{type:'text/csv'}));
+    a.download='correlations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  });
+  function inspect(a,b,p){
+    inspector.replaceChildren();
+    element(inspector,'h2',a.name+' / '+b.name);
+    element(inspector,'p','r '+fmt(p.r)+' · n '+p.n+' · distance '+fmt(p.distance));
+    const rolling=Relationships.rolling(a.values,b.values,method,lookback);
+    element(inspector,'h3','Rolling r · SD '+fmt(rolling.sd));
+    const draw=()=>{
+      const canvas=element(inspector,'canvas');canvas.width=560;canvas.height=210;
+      return canvas.getContext('2d');
+    };
+    const ctx=draw();
+    ctx.strokeStyle='#27afbb';ctx.lineWidth=3;
+    const values=rolling.values;
+    let broken=true;
+    values.forEach((v,i)=>{
+      if(v==null){broken=true;return;}
+      const x=4+i*552/Math.max(1,values.length-1),y=105-v*98;
+      if(broken)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      ctx.fillStyle='#27afbb';ctx.fillRect(x-2,y-2,4,4);broken=false;
+    });
+    ctx.stroke();
+    element(inspector,'small',values.length?dates[lookback-1]+' → '+dates.at(-1)+' · scale −1 to +1':'Incomplete history');
+    element(inspector,'h3','Return scatter · X first, Y second');
+    const c=draw(),xs=a.values.slice(-lookback),ys=b.values.slice(-lookback);
+    const bound=Math.max(.00001,...xs.concat(ys).map(Math.abs));
+    c.fillStyle='#8994a6';c.fillRect(280,0,1,210);c.fillRect(0,105,560,1);c.fillStyle='#e7a537';
+    xs.forEach((v,i)=>{if(v!=null&&ys[i]!=null)c.fillRect(277+v*270/bound,102-ys[i]*98/bound,6,6);});
+    element(inspector,'small','Both axes ±'+(bound*100).toFixed(2)+'% · n '+p.n);
+  }
+  inspect(items[0],items[1],matrix[0][1]);
+}

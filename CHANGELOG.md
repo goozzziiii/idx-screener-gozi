@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-e · Correlations
+
+Added interactive Pearson and Spearman matrices, rolling pair inspection, return scatter and Personal CSV.
+
 ## v1.6.0-d2 · Robustness
 
 Added fixed-setting chronological checks, risk and cost sensitivity and seeded block resampling for built-in next-open strategies.

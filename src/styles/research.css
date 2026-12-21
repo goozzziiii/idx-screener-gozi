@@ -78,3 +78,12 @@ body[data-nav=expanded]{--nav-width:238px}
 #bt-validation button{margin:10px 0}
 #bt-validation button:disabled{opacity:.65}
 #bt-validation tr:nth-child(even){background:var(--bg-sub)}
+.relations summary{margin:10px 0;cursor:pointer;color:var(--accent)}
+.relations article{min-width:0}
+.relationship-results{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);gap:12px}
+.relationship-results canvas{width:100%;background:var(--bg-sub);border-radius:6px;margin:8px 0}
+.relationship-results .market-table{max-height:54vh;margin:10px 0}
+.relationship-results .market-table th{background:var(--bg-panel);position:sticky;top:0;z-index:1}
+.relationship-results .market-table th:first-child{left:0;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#shell-page .relations td button{color:var(--text-main);font-variant-numeric:tabular-nums}
+@media(max-width:950px){.relationship-results{grid-template-columns:minmax(0,1fr)}}

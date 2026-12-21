@@ -12,7 +12,7 @@ function analyticsRoute(hash=location.hash) {
   const definition=futureViews.get(path);
   if(!definition) return null;
   const [title,component]=definition;
-  return {path,title,component,available:false};
+  return {path,title,component,available:path==='market/correlations'};
 }
 
 // Renderers receive already prepared data and return a cleanup callback.
