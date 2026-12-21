@@ -14,7 +14,7 @@ function researchWorkbench(page){
     const el=element(field(parent,title),'input');el.type=type;el.value=value;return el;
   }
   element(config,'h2','Research setup');
-  const mode=picker(config,'Study type',personal?{study:'Event study',trade:'Backtest'}:{trade:'Synthetic backtest'},personal?'study':'trade',toggle);
+  const mode=picker(config,'Study type',personal?{study:'Event study',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Synthetic backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
   const symbol=input(config,'Symbols · comma separated',all.includes(currentTicker)?currentTicker:all[0]);
   const tf=picker(config,'Timeframe',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},'1d');
   const end=market.getSnapshot('IHSG')?.last_date;
@@ -62,7 +62,7 @@ function researchWorkbench(page){
   element(notes,'p','Last ten runs on this device. Recheck dataset identity before comparing. Current baskets carry survivorship bias. Returns exclude execution costs in event studies.');
   element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':'Public Demo · synthetic prices only. Historical event studies require GOZI Personal.');
   function toggle(){
-    trade.hidden=mode.value!=='trade';setup.hidden=!trade.hidden;
+    trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar';
     results.replaceChildren();element(results,'h2','Results');
     element(results,'p','Run a configuration to inspect coverage and outcomes.');
   }
@@ -88,7 +88,12 @@ function researchWorkbench(page){
     try{
       if(!from.value||!through.value||from.value>=through.value)throw Error('Choose an ordered date range');
       const list=[...new Set(symbol.value.toUpperCase().split(',').map(s=>s.trim()).filter(Boolean))];
-      if(mode.value==='trade'){
+      if(mode.value==='calendar'){
+        if(list.some(s=>!all.includes(s)&&s!=='IHSG'))throw Error('Unknown instrument');
+        const reports=await compareHistory(results,list,from.value,through.value);
+        exportResult({values,reports});
+        save('Daily comparison · '+list.join(', '),values,{});
+      }else if(mode.value==='trade'){
         if(list.length!==1||!all.includes(list[0]))throw Error('Choose one available equity');
         const ticker=list[0],frame=tf.value,code=SCRIPT_PRESETS[template.value];
         const options={initCapital:1e8,riskPct:risk.valueAsNumber/100,feeBuy:buy.valueAsNumber/100,feeSell:sell.valueAsNumber/100,bps:slip.valueAsNumber,mode:'next'};

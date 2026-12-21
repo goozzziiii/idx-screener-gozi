@@ -131,6 +131,7 @@ const MarketDesk=(()=>{
     const section=block(root,'research-stack');grid.before(section);
     sentiment(section);
     heatmap(root,rows);
+    extremesPanel(root);
     if(destination){document.getElementById(destination)?.scrollIntoView();destination=null;}
     const panel=element(root,'article');
     element(panel,'h3','Archived headlines & releases');
