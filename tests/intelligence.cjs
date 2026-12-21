@@ -23,3 +23,18 @@ assert.ok(api.match({join:"AND",rules:[rule("1d","harmonic","is","Gartley"),rule
 assert.equal(row.confirmed,6);
 assert.equal(row.harmonic,'Gartley');
 assert.equal(row.tp3,172);
+const day='2026-12-18',end='2026-12-31';
+assert.deepEqual(api.period(end,day,'1m'),{asOf:day,partial:true,periodLabel:'2026-12'});
+assert.equal(api.period('2027-01-31',day,'1m'),null);
+const bar={open:9,high:12,low:8,close:10};
+const historyFixture={'1d':{candles:[{time:day,...bar}]},'1m':{candles:[{time:end,...bar}]}};
+assert(api.validMonth(historyFixture,day));
+historyFixture['1m'].candles[0].high=14;
+assert(!api.validMonth(historyFixture,day));
+
+historyFixture['1m'].candles[0].high=12;
+historyFixture['1m'].volume=[{time:end,value:100}];
+historyFixture['1d'].volume=[{time:day,value:99}];
+assert(!api.validMonth(historyFixture,day));
+historyFixture['1d'].volume[0].value=100;
+assert(api.validMonth(historyFixture,day));

@@ -50,14 +50,15 @@ function initShell() {
   }
   const links=new Map();
   function link(path,title,icon){
-    const planned=path!=='dividends' && (analyticsRoute(path)?.available===false||path==='risk');
+    const personal=path==='trading-journal'&&!localResearchMode();
+    const planned=!personal&&path!=='dividends' && (analyticsRoute(path)?.available===false||path==='risk');
     const a=element(nav,'a');
     a.href='#/'+path;
-    a.title=a.ariaLabel=title+(planned?' · Planned':'');
+    a.title=a.ariaLabel=title+(personal?' · Personal only':planned?' · Planned':'');
     if(icon) decorateAction(a,icon,a.title);
     else a.className='nav-group';
     element(a,'span',title);
-    if(planned) element(a,'small','Planned');
+    if(planned||personal)element(a,'small',personal?'Personal':'Planned');
     links.set(path,a);
   }
   for(const [group,items] of Object.entries(groups)){
@@ -133,7 +134,14 @@ function initShell() {
       action(page,'Toggle theme',toggleTheme);
       action(page,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);
-    else if(path==='trading-journal'&&localResearchMode())tradingJournal(page);
+    else if(path==='trading-journal'){
+      if(localResearchMode())return tradingJournal(page);
+      const view=element(page,'article');view.id='personal-journal';
+      element(view,'h2','Journal Lite · Personal only');
+      element(view,'p','Open GOZI.cmd on your computer and choose Trading Journal at 127.0.0.1. The public demo cannot read or write personal trades.');
+      element(view,'p','Use the same local address and browser profile to see saved entries.');
+      action(view,'Return to chart',()=>navigate('chart'));
+    }
     else if(path==='workbench')researchWorkbench(page);
     else if(path==='market/network')relationshipDesk(page,true);
     else if(path==='market/correlations')relationshipDesk(page);

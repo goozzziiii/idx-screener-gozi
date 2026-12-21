@@ -38,38 +38,70 @@ const MarketDesk=(()=>{
     progress.textContent=series.size+' / '+symbols.length+' series · '+index.at(-1).time;
     return {index,series};
   }
+  // Binary treemap. Split the longest axis near half the remaining weight.
+  function partition(entries,w,h,place,x=0,y=0){
+    if(entries.length===1)return place(entries[0],x,y,w,h);
+    const total=entries.reduce((a,b)=>a+b.weight,0);
+    let cut=1,sum=entries[0].weight;
+    while(cut<entries.length-1&&Math.abs(sum+entries[cut].weight-total/2)<Math.abs(sum-total/2))
+      sum+=entries[cut++].weight;
+    const ratio=sum/total,wide=w>=h;
+    partition(entries.slice(0,cut),wide?w*ratio:w,wide?h:h*ratio,place,x,y);
+    partition(entries.slice(cut),wide?w*(1-ratio):w,wide?h:h*(1-ratio),place,wide?x+w*ratio:x,wide?y:y+h*ratio);
+  }
   function heatmap(root,rows){
     const box=element(root,'article');box.id='equity-map';
     const heading=block(box,'intel-bar');element(heading,'strong','Sector heatmap');
     const color=select(heading,'Color by',{change_pct:'Change %',rel_ihsg:'Relative vs IHSG',vol_ratio:'Relative volume'},'change_pct',draw);
-    const size=select(heading,'Tile size',{equal:'Equal',tx_miliar:'Value',market_cap_t:'Profile cap'},'equal',draw);
-    const panel=block(box,'sector-map');
+    const size=select(heading,'Tile size',{equal:'Equal',tx_miliar:'Value proxy',market_cap_t:'Verified cap'},'equal',draw);
+    const zoom=action(heading,'Fullscreen',async()=>{
+      if(document.fullscreenElement)return document.exitFullscreen();
+      try{await box.requestFullscreen();}catch{showToast('Fullscreen unavailable in this browser');}
+    });
+    box.onfullscreenchange=()=>{zoom.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';draw();};
+    const inspect=element(box,'p'),panel=block(box,'sector-map'),note=element(box,'small');
+    const weight=(r,key)=>key==='equal'?1:key==='market_cap_t'&&r.market_cap_verified!==true?null:r[key];
+    const usable=(r,key)=>Number.isFinite(weight(r,key))&&weight(r,key)>0;
+    for(const option of size.options)option.disabled=!rows.some(r=>usable(r,option.value));
+    const byWeight=(a,b)=>b.weight-a.weight;
     function draw(){
       panel.replaceChildren();
-      const sets=new Map();
-      for(const row of rows){
+      const sets=new Map(),subset=rows.filter(r=>usable(r,size.value));
+      inspect.textContent=subset.length+' / '+rows.length+' stocks · '+date()+' · hover or focus for details';
+      note.textContent='Area by '+size.selectedOptions[0].text+' · missing weights excluded. Green above zero or RVOL 1×. Muted when missing. Cap requires source verification.';
+      if(!subset.length)return element(panel,'p','No eligible observations for this weighting.');
+      for(const row of subset){
         const key=row.sector||'Unclassified';
-        if(!sets.has(key))sets.set(key,[]);
-        sets.get(key).push(row);
+        if(!sets.has(key))sets.set(key,{key,weight:0,items:[]});
+        const group=sets.get(key),amount=weight(row,size.value);
+        group.items.push({row,weight:amount});group.weight+=amount;
       }
-      for(const [key,members] of [...sets].sort((a,b)=>b[1].length-a[1].length)){
+      const width=Math.max(260,panel.clientWidth),height=Math.max(420,Math.min(1800,subset.length*2450/width));
+      panel.style.height=height+'px';
+      function position(el,x,y,w,h,W,H){
+        Object.assign(el.style,{left:100*x/W+'%',top:100*y/H+'%',width:100*w/W+'%',height:100*h/H+'%'});
+      }
+      partition([...sets.values()].sort(byWeight),width,height,({key,items},x,y,w,h)=>{
         const cell=block(panel,'map-sector');
-        const up=members.filter(m=>m.change_pct>0).length;
-        element(cell,'small',key+' · '+up+'/'+members.length+' advancing');
+        position(cell,x,y,w,h,width,height);
+        if(h>62&&w>72)element(cell,'small',key+' · '+items.length);
         const tiles=block(cell,'tiles');
-        const max=Math.max(1,...members.map(m=>m[size.value]||0));
-        for(const r of members.sort((a,b)=>(b[size.value]||0)-(a[size.value]||0))){
-          const v=r[color.value],relative=color.value==='vol_ratio';
-          const btn=action(tiles,r.ticker,()=>open(r.ticker));
-          const weight=r[size.value];
-          btn.style.flexGrow=size.value==='equal'?1:1+10*Math.sqrt(Math.max(0,weight||0)/max);
-          btn.title=r.ticker+' · '+fmt(v)+(relative?'×':'%')+' · '+r.last_date;
-          tint(btn,relative&&Number.isFinite(v)?(v-1)*3:v);
-        }
-      }
+        partition(items.sort(byWeight),w,h,({row:r},a,b,u,v)=>{
+          const value=r[color.value],relative=color.value==='vol_ratio';
+          const label=r.ticker+' · '+pct(r.change_pct)+' · '+key+' · '+color.selectedOptions[0].text+' '+fmt(value)+' · '+r.last_date;
+          const btn=action(tiles,'',async()=>{
+            if(document.fullscreenElement===box)await document.exitFullscreen();
+            open(r.ticker);
+          });
+          position(btn,a,b,u,v,w,h);
+          element(btn,'strong',r.ticker);element(btn,'small',pct(r.change_pct));
+          btn.title=btn.ariaLabel=label;
+          btn.onfocus=btn.onmouseenter=()=>inspect.textContent=label;
+          tint(btn,relative&&Number.isFinite(value)?(value-1)*3:value);
+        });
+      });
     }
     draw();
-    element(box,'small','Profile sectors · green above zero or RVOL 1× · muted if missing. Size uses square root within sector with a minimum clickable width.');
   }
   function sentiment(root){
     const box=element(root,'article');box.id='sentiment';
@@ -88,14 +120,24 @@ const MarketDesk=(()=>{
         const row=sessions.at(-1),prev=sessions.at(-2);
         content.replaceChildren();
         if(!row)return element(content,'p','No sessions');
-        sentimentResearch(content,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions);
         const gauge=block(content,'gauge');
-        element(gauge,'h2',row.label?fmt(row.score)+' · '+row.label:'Insufficient history / coverage');
         const track=block(gauge,'sentiment-track');
-        if(row.label)element(track,'i').style.left=row.score+'%';
-        else track.style.background='var(--border-main)';
-        element(gauge,'p',row.time+' · '+row.n+' paired · minimum '+minimum+' · previous '+fmt(prev?.score));
-        row.parts?.forEach((value,i)=>element(gauge,'p',['Momentum','Breadth','20D strength','Volume balance','Inverse volatility'][i]+' · '+fmt(value)));
+        if(Number.isFinite(row.score)){
+          const needle=element(track,'i');
+          needle.style.transform='rotate('+(row.score*1.8-90)+'deg)';
+        }else track.classList.add('empty');
+        element(track,'strong',fmt(row.score));
+        element(gauge,'h2',row.label||'Insufficient history / coverage');
+        element(gauge,'p',row.time+' · '+row.n+' / '+members.length+' paired · minimum '+minimum);
+        element(gauge,'p','Previous session '+fmt(prev?.score)+(Number.isFinite(prev?.score)&&Number.isFinite(row.score)?' · Δ '+fmt(row.score-prev.score):''));
+        const parts=block(content,'sentiment-parts');
+        element(parts,'h3','Component percentiles');
+        ['Momentum','Breadth','20D strength','Volume balance','Inverse volatility'].forEach((name,i)=>{
+          const value=row.parts?.[i],line=block(parts,'part');
+          element(line,'span',name);element(line,'strong',fmt(value));
+          const fill=block(line,'part-bar');
+          if(Number.isFinite(value))block(fill,'part-fill').style.width=value+'%';
+        });
         for(const [name,k] of [['Sentiment history','score'],['Advance–decline line','ad']]){
           const plot=block(content,'breadth-line');element(plot,'h3',name);
           const values=sessions.filter(r=>Number.isFinite(r[k]));
@@ -103,6 +145,7 @@ const MarketDesk=(()=>{
           element(plot,'small',values.length?values[0].time+' — '+values.at(-1).time+' · '+values.length+' observations':'No eligible observations');
         }
         element(gauge,'p','20D highs / lows · '+row.high+' / '+row.low+' of '+row.extremes);
+        sentimentResearch(content,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions);
         const dist={};
         for(const [s,a] of series){
           if(!a.at(-1))continue;
@@ -148,6 +191,17 @@ const MarketDesk=(()=>{
   function rotation(root,data,table,svg){
     const hero=block(root,'session-line');element(hero,'strong','Sector Intelligence');
     element(hero,'small','Profile membership · effective dates unknown · archived IDX proxies are sample baskets');
+    const technical=element(root,'details');
+    element(technical,'summary','Sector & industry dashboard · daily snapshot');
+    technical.ontoggle=()=>{
+      if(!technical.open||technical.querySelector('.scan-views'))return;
+      const rows=current();
+      element(technical,'p',date()+' · '+rows.length+' current equities · daily values independent of rotation interval');
+      const display=scanViews(technical,render,true);
+      const table=element(technical,'section');
+      function render(){table.replaceChildren();display(table,rows,false);}
+      render();
+    };
     const modes={rrg:'IDX proxies',sector:'Profile sectors',industry:'Industry',rrg_theme:'Archived themes',theme:'Industry themes',rrg_konglo:'Groups',custom:'My baskets'};
     const mode=select(root,'Universe',modes,'rrg',reset);
     const pick=element(root,'select');pick.ariaLabel='Basket';

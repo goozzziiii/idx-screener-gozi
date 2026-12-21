@@ -1,12 +1,14 @@
 // Presentation only. No fetch, enrichment or scan job on display changes.
-function scanViews(parent,render){
+function scanViews(parent,render,groupsOnly=false){
   const {select,block,fmt}=ResearchDesk;
   const box=block(parent,'intel-bar scan-views');
   const modes={table:'Table',rank:'Leaderboard',heat:'Heatmap',hist:'Histogram',scatter:'Scatter',
     matrix:'Multi-timeframe',sector:'Sector dashboard',industry:'Industry dashboard'};
   const base={change_pct:'Change %',vol_ratio:'Snapshot RVOL',rsi14:'RSI 14',atrPct:'ATR 14 / close %',
     close:'Close',macd_hist:'MACD histogram',rel_ihsg:'Relative vs IHSG',tx_miliar:'Value · Rp bn'};
-  const mode=select(box,'Presentation',modes,'table',render);
+  element(box,'small','View');
+  const mode=select(box,'Presentation',groupsOnly?{sector:modes.sector,industry:modes.industry}:modes,
+    groupsOnly?'sector':'table',render);
   const field=select(box,'Metric X',base,'change_pct',render);
   const axis=select(box,'Metric Y',base,'vol_ratio',render);
   const value=(r,k)=>k==='atrPct'?Number.isFinite(r?.atr14)&&r.atr14>=0&&r.close>0?100*r.atr14/r.close:null:r?.[k];
@@ -28,10 +30,10 @@ function scanViews(parent,render){
       for(const r of rows.slice(0,100)){
         const tr=element(table,'tr');action(element(tr,'td'),r.ticker,()=>open(r.ticker));
         for(const tf of Intelligence.frames){
-          const item=screenerData[tf]?.all_data?.[r.ticker];
+          const item=Intelligence.snapshot(r.ticker,tf);
           const v=value(item,field.value);
           const td=element(tr,'td',Number.isFinite(v)?fmt(v):'—');
-          td.title=item?.last_date||'Unavailable';
+          td.title=item?item.periodLabel+(item.partial?' · provisional':'')+' · as of '+item.asOf:'Unavailable';
         }
       }
       element(grid,'small','First 100 matches · snapshot fields only · hover for date');

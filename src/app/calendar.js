@@ -12,7 +12,7 @@ async function compareHistory(root,list,start,end){
   element(root,'h2','Daily comparison · '+index[0].time+' – '+index.at(-1).time);
   regimeTable(root,['Symbol','Pairs','Base 100','Relative','Volatility','Beta'],reports.map(r=>
     [r.symbol,r.n+' / '+(index.length-1),r.total==null?'—':(100*(1+r.total)).toFixed(2),pct(r.relative),pct(r.vol),r.beta?.toFixed(2)]));
-  element(root,'p','Partial periods marked *. Missing paths = —. Seasonality excludes boundary months. Fewer than 10 observations is insufficient. Overlapping regimes and short histories limit inference.');
+  element(root,'p','Partial periods marked *. Missing paths = —. Seasonality excludes boundary months. Fewer than 10 observations is insufficient. Wilson ranges for positive frequencies assume independent observations. Serial dependence can narrow these ranges too much. No forecast.');
   for(const r of reports){
     element(root,'h3',r.symbol+' · historical returns');
     const months=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0'));
@@ -29,8 +29,8 @@ async function compareHistory(root,list,start,end){
       }
     }
     const box=element(root,'details');element(box,'summary',r.symbol+' · seasonality');
-    regimeTable(box,['Period','n','Mean','Median','Positive','Coverage'],[...r.days,...r.monthly].map((v,i)=>
-      [i<7?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]:months[i-7],v.n,pct(v.mean),pct(v.median),pct(v.positive),v.n<10?'Insufficient':'Descriptive']));
+    regimeTable(box,['Period','n','Mean','Median','Positive','95% Wilson range','Coverage'],[...r.days,...r.monthly].map((v,i)=>
+      [i<7?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]:months[i-7],v.n,pct(v.mean),pct(v.median),pct(v.positive),v.interval?v.interval.map(pct).join(" – "):"—",v.n<10?'Insufficient':'Descriptive']));
   }
   return reports;
 }

@@ -3,8 +3,12 @@ const CalendarStudy=(()=>{
   const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
   function summarize(a){
     const sorted=a.slice().sort((x,y)=>x-y),n=a.length;
-    return {n,mean:mean(a),median:n?(sorted[Math.floor(n/2)]+sorted[Math.floor((n-1)/2)])/2:null,
-      positive:n?a.filter(x=>x>0).length/n:null};
+    const positive=n?a.filter(x=>x>0).length/n:null;
+    // Wilson interval for the positive fraction. Descriptive independence assumption.
+    const z=1.959963984540054,den=n+z*z;
+    const centre=(n*positive+z*z/2)/den;
+    const half=z*Math.sqrt(n*positive*(1-positive)+z*z/4)/den;
+    return {n,positive,interval:n>=10?[Math.max(0,centre-half),Math.min(1,centre+half)]:null,mean:mean(a),median:n?(sorted[Math.floor(n/2)]+sorted[Math.floor((n-1)/2)])/2:null};
   }
   function measure(index,bars){
     if(index.length!==bars.length||index.length<2)throw RangeError('Choose at least two sessions');

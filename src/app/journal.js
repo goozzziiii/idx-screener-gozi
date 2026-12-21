@@ -10,7 +10,15 @@ function tradingJournal(page){
   const tag=toolInput(fields,'Strategy tag','','text'),note=toolInput(fields,'Trade note','','text');
   const bar=ResearchDesk.block(input,'intel-bar'),status=element(input,'p');
   status.role='status';
-  let rows=(preferences.read('journalLite')||[]).map(JournalLite.validate);
+  let rows;
+  try{
+    const probe='gozi-storage-check-'+crypto.randomUUID();
+    localStorage.setItem(probe,'1');localStorage.removeItem(probe);
+    rows=JSON.parse(localStorage.getItem('gozi_v1_journalLite')??'[]').map(JournalLite.validate);
+  }catch{
+    status.textContent='Cannot safely open this journal. Check browser storage permissions, free space and saved records. No entries overwritten.';
+    return;
+  }
   function commit(next){
     savePrivate('journalLite',next);rows=next;draw();status.textContent='Saved in this browser';
   }

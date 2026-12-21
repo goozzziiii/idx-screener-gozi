@@ -56,6 +56,38 @@ const Clusters=(()=>{
     }
     return equal/total;
   }
-  return {tree,agreement};
+  // Prefer a high-coverage compatible seed pair, then expand one common panel.
+  function eligible(series,window,method){
+    const minimum=Math.ceil(window*.8);
+    const ids=series[0].map((_,i)=>i).slice(-window);
+    const rows=series.map((a,i)=>{
+      const sample=ids.map(j=>a[j]).filter(Number.isFinite);
+      const reason=sample.length<minimum?'insufficient valid returns':
+        new Set(sample).size<2?'constant returns':null;
+      return {i,n:sample.length,reason};
+    });
+    const candidates=rows.filter(r=>!r.reason).sort((a,b)=>b.n-a.n).map(r=>r.i);
+    function check(group){
+      const common=ids.filter(j=>group.every(i=>Number.isFinite(series[i][j])));
+      if(common.length<minimum)return 'insufficient shared sessions';
+      const aligned=group.map(i=>common.map(j=>series[i][j]));
+      for(let i=0;i<group.length;i++){
+        if(new Set(aligned[i]).size<2)return 'constant on shared sessions';
+        for(let j=0;j<i;j++)if(!Number.isFinite(math.pair(aligned[i],aligned[j],method,minimum).distance))
+          return 'undefined distance on shared sessions';
+      }
+      return null;
+    }
+    let keep=[];
+    outer:for(const a of candidates)for(const b of candidates){
+      if(a!==b&&!check([a,b])){keep=[a,b];break outer;}
+    }
+    for(const i of candidates)if(!keep.includes(i)){
+      rows[i].reason=keep.length?check([...keep,i]):'no compatible pair';
+      if(!rows[i].reason)keep.push(i);
+    }
+    return {minimum,rows,keep:keep.sort((a,b)=>a-b)};
+  }
+  return {tree,agreement,eligible};
 })();
 if(typeof module!=='undefined')module.exports=Clusters;

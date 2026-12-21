@@ -2,6 +2,7 @@
 const ResearchDesk=(()=>{
   const api=Intelligence,fmt=v=>Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:3}):v==null||v===''?'—':String(v);
   const rule=(key,value,op='>=',tf='1d')=>({tf,key,op,value:String(value)});
+  const stamp=r=>!r?'Unavailable':r.periodLabel===r.asOf?'As of '+r.asOf:r.periodLabel+(r.partial?' · provisional':'')+' · as of '+r.asOf;
   const ranks=new Map();
   const presets={
     Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
@@ -94,8 +95,8 @@ const ResearchDesk=(()=>{
     }
     for(const [id,panel] of [['left',left],['preview',panels.inspector]]){
       panel.classList.add('intel-rail');
-      panel.style.width=(state[id+'Width']|| (id==='left'?218:278))+'px';
-      panel.onpointerup=()=>{if(innerWidth>900){state[id+'Width']=panel.offsetWidth;save();}};
+      panel.style.width=(state[id+'Width']|| (id==='left'?354:302))+'px';
+      panel.onpointerup=()=>{if(!compact&&innerWidth>900){state[id+'Width']=panel.offsetWidth;save();}};
     }
     function symbols(){
       const all=panels.symbols,watch=panels.watch;
@@ -143,7 +144,7 @@ const ResearchDesk=(()=>{
       for(const tf of api.frames){
         const r=api.snapshot(s,tf);
         if(!r)continue;
-        element(view,'p',tf.toUpperCase()+' · '+r.last_date+' · '+fmt(r.close)+'  '+fmt(r.change_pct)+'%');
+        element(view,'p',tf.toUpperCase()+' · '+stamp(r)+' · '+fmt(r.close)+'  '+fmt(r.change_pct)+'%');
       }
       try{
         const base=await api.enrich(s,'1d',['rsi','rvol','relativeIHSG','harmonic','shape','kde','fib']);
@@ -229,6 +230,7 @@ const ResearchDesk=(()=>{
     }
     const chips=block(tablePanel,'intel-bar criteria'),status=element(tablePanel,'p');
     status.role='status';
+    const scopeNote=element(tablePanel,'small');
     bar.prepend(search,frame);
     const settings=element(tablePanel,'details');
     element(settings,'summary','Scope & settings');
@@ -274,6 +276,7 @@ const ResearchDesk=(()=>{
         if(depth<2)action(box,'+ Group',()=>{g.rules.push({join:'OR',rules:[make('close')]});builder();});
         g.rules.forEach((r,i)=>{
           const row=block(box,'intel-bar');
+          if(!r.rules)row.classList.add('rule-inputs');
           if(r.rules)group(row,r,depth+1);
           else{
             select(row,'Frame',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},r.tf,v=>r.tf=v);
@@ -298,11 +301,11 @@ const ResearchDesk=(()=>{
     function render(){
       const rows=entries(),primary=['close','change_pct','vol_ratio'];
       const keys=['ticker',...new Set([...primary.filter(k=>columnsForMode().includes(k)),...(compact?state.compactColumns||[]:state.columns),...(compact?[]:shown)])];
-      if(!compact)keys.push('last_date');
+      if(!compact)keys.push('asOf',...(state.tf==='1d'?[]:['periodLabel','partial']));
       grid.replaceChildren();pager.replaceChildren();
       if(display(grid,rows,compact,s=>{selected=s;state.inspector=true;layout();save();}))return;
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
-      for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
+      for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %',periodLabel:'Period',partial:'Provisional'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
         order=sort===key?-order:-1;sort=key;offset=0;render();
       });
       for(const r of rows.slice(offset,offset+25)){
@@ -329,7 +332,7 @@ const ResearchDesk=(()=>{
       const group=structuredClone(state.filter),include=check.checked;
       try{api.validate(group);}catch(e){return showToast(e.message);}
       const id=++job,output=[],rules=api.leaves(group);
-      if(!state.columns.includes(sort)&&!rules.some(r=>r.key===sort)&&!['ticker','last_date'].includes(sort)){
+      if(!state.columns.includes(sort)&&!rules.some(r=>r.key===sort)&&!['ticker','asOf','periodLabel','partial'].includes(sort)){
         sort='ticker';order=1;
       }
       const tf=state.tf;
@@ -352,7 +355,10 @@ const ResearchDesk=(()=>{
           prune(group);state.filter=group;state.preset='';options();builder();run();
         });
       }
+      const scores=rules.filter(r=>r.key==='score');
+      scopeNote.textContent=scores.length?'Any matching harmonic in 250 bars, including invalidated and expired events unless filtered by state. Showing the latest match. Conformity measures geometry only.':'';
       shown=rules.filter(r=>r.tf===tf).map(r=>r.key);
+      if(scores.some(r=>r.tf===tf))shown.push('harmonic','state');
       save();records=[];render();cancel.hidden=false;
       const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s))&&(!members||members.members.includes(s))&&(universe.value!=='watch'||pinnedTickers.includes(s)));
       let stale=0,missing=0,unknown=0;
@@ -380,6 +386,13 @@ const ResearchDesk=(()=>{
         for(const tf in keys){
           const row=rows[tf]=api.snapshot(s,tf);
           if(!row?.last_date||!fresh[tf]){missing++;return;}
+          if(row.asOf>fresh['1d']){missing++;return;}
+          if(tf==='1m'&&row.partial){
+            try{
+              const data=await api.history(s);
+              if(!api.validMonth(data,row.asOf)||data['1m'].candles.at(-1).close!==row.close){missing++;return;}
+            }catch{missing++;return;}
+          }
           if(!include&&row.last_date!==fresh[tf]){stale++;return;}
         }
         for(const tf in keys){
@@ -406,7 +419,8 @@ const ResearchDesk=(()=>{
       }
       if(!live())return;
       cancel.hidden=true;records=output;offset=0;
-      status.textContent=output.length+' matches · '+(symbols.length-stale-missing-unknown)+' / '+symbols.length+' evaluated · '+stale+' stale excluded · '+missing+' missing · '+unknown+' unavailable / warm-up · '+fresh[tf];
+      status.textContent=output.length+' matches · '+(symbols.length-stale-missing-unknown)+' / '+symbols.length+' evaluated · '+stale+' stale excluded · '+missing+' missing · '+unknown+' unavailable / warm-up · '+stamp(api.snapshot('IHSG',tf))+
+        (tf!=='1m'&&keys['1m']&&api.snapshot('IHSG','1m')?' · monthly '+stamp(api.snapshot('IHSG','1m')):'');
       render();if(!panels.inspector.hidden)inspect(selected);
     }
     instance={root,move};

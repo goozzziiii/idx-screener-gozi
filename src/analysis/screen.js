@@ -138,9 +138,33 @@ const Intelligence=(()=>{
     }));
     return histories.get(symbol);
   }
+  function period(label,day,tf){
+    if(!label||!day)return null;
+    if(tf==='1m'&&label.slice(0,7)>day.slice(0,7))return null;
+    const partial=label>day;
+    return {asOf:partial?day:label,partial,periodLabel:tf==='1m'?label.slice(0,7):label};
+  }
+  function validMonth(data,day){
+    const daily=data?.['1d']?.candles,bar=data?.['1m']?.candles?.at(-1);
+    if(!bar||daily?.at(-1)?.time!==day||bar.time.slice(0,7)>day.slice(0,7))return false;
+    if(bar.time<=day)return true;
+    const bars=daily.filter(b=>b.time.slice(0,7)===day.slice(0,7));
+    const volume=data['1m'].volume?.at(-1);
+    if(volume){
+      const values=data['1d'].volume?.filter(b=>b.time.slice(0,7)===day.slice(0,7))||[];
+      if(volume.time!==bar.time||values.length!==bars.length||
+          values.some((b,i)=>b.time!==bars[i].time||!Number.isFinite(b.value)||b.value<0)||
+          values.reduce((sum,b)=>sum+b.value,0)!==volume.value)return false;
+    }
+    return bars.length>0&&bars.every(b=>b.time<=day)&&
+      bar.open===bars[0].open&&bar.close===bars.at(-1).close&&
+      bar.high===Math.max(...bars.map(b=>b.high))&&bar.low===Math.min(...bars.map(b=>b.low));
+  }
   function snapshot(symbol,tf){
     const base=screenerData[tf]?.all_data?.[symbol];
-    return base&&{...base,confluence:getConfluenceScore(base).score};
+    const day=screenerData['1d']?.all_data?.[symbol]?.last_date;
+    const stamp=period(base?.last_date,day,tf);
+    return stamp&&{...base,...stamp,confluence:getConfluenceScore(base).score};
   }
   async function enrich(symbol,tf,keys){
     const id=symbol+'/'+tf;
@@ -150,13 +174,17 @@ const Intelligence=(()=>{
       const [data,index]=await Promise.all([history(symbol),history('IHSG')]);
       const series=data?.[tf];
       if(!series?.candles.length||series.candles.at(-1).time!==snapshot(symbol,tf)?.last_date)throw Error('Missing or unaligned series');
-      const extra=metrics(symbol,tf,series,index?.[tf]?.candles||[],need);
+      const stamp=snapshot(symbol,tf);
+      if(tf==='1m'&&!validMonth(data,snapshot(symbol,'1d').last_date))throw Error('Unverified monthly bar');
+      const observed=bars=>bars.map(b=>b.time>stamp.asOf?{...b,time:stamp.asOf}:b);
+      const extra=metrics(symbol,tf,stamp.partial?{candles:observed(series.candles),volume:observed(series.volume)}:series,
+        stamp.partial?observed((index?.[tf]?.candles||[]).filter(b=>b.time<=stamp.last_date)):index?.[tf]?.candles||[],need);
       Object.assign(cached,extra,{previous:{...cached.previous,...extra.previous}});
       for(const k of need)cached[k]??=null;
       computed.set(id,cached);
     }
     return cached;
   }
-  return {fields,text,operators,frames,validate,leaves,test,evaluate,match,metrics,history,snapshot,enrich,studies};
+  return {period,validMonth,fields,text,operators,frames,validate,leaves,test,evaluate,match,metrics,history,snapshot,enrich,studies};
 })();
 if(typeof module!=='undefined')module.exports=Intelligence;

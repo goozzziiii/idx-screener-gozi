@@ -13,6 +13,8 @@ with sync_playwright() as pw:
         p.get_by_text('Run research').click()
         p.wait_for_selector('.lab details')
         assert p.locator('.lab details').count()==3
+        p.locator('.lab details summary').first.click()
+        assert '95% Wilson range' in p.locator('.lab details').first.inner_text()
         p.evaluate("goziShell.navigate('market/overview')")
         p.click('#annual-range button')
         p.wait_for_selector('#annual-range table')

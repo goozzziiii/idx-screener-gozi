@@ -8,7 +8,8 @@ function relationshipDesk(page,network=false){
   const groups=MarketDesk.groups(null),assets=new Map();
   for(const s of ['IHSG',...stocks])assets.set(s,{name:s,mode:'stock',members:[s]});
   for(const g of groups)assets.set(g.mode+'/'+g.name,{...g,name:g.mode+' · '+g.name});
-  const selected=new Set(['IHSG',...stocks.slice(0,7)]);
+  const defaults=network?stocks.filter(s=>market.getSnapshot(s)?.last_date===market.getSnapshot('IHSG')?.last_date):stocks;
+  const selected=new Set(['IHSG',...(defaults.length?defaults:stocks).slice(0,7)]);
   let ticket=0;
   const tf=select(bar,'Timeframe',{'1d':'Daily','1w':'Weekly'},'1d',invalidate);
   const windowSize=select(bar,'Lookback',{20:'20 bars',60:'60 bars',120:'120 bars',250:'250 bars'},'60',invalidate);
@@ -41,10 +42,11 @@ function relationshipDesk(page,network=false){
   }
   const matches=block(config,'intel-bar'),list=block(controls,'intel-bar');
   const status=element(controls,'p');status.role='status';
+  const diagnostics=element(controls,'section');
   const out=block(root,'relationship-results');
   function invalidate(){
     ticket++;cancel.hidden=true;run.disabled=false;
-    out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
+    diagnostics.replaceChildren();out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
   }
   function choices(){
     matches.replaceChildren();
@@ -69,7 +71,7 @@ function relationshipDesk(page,network=false){
   update();
   async function compute(){
     invalidate();
-    if(selected.size<2)return;
+    if(selected.size<2){status.textContent='Select at least two instruments to continue.';return;}
     const id=ticket,frame=tf.value,lookback=+windowSize.value;
     const active=()=>id===ticket&&root.isConnected;
     cancel.hidden=false;run.disabled=true;
@@ -84,8 +86,10 @@ function relationshipDesk(page,network=false){
         status.textContent='Loading '+i+' / '+symbols.length;
         await Promise.all(symbols.slice(i,i+8).map(async s=>{
           if(cache.has(s))return;
-          const data=(await Intelligence.history(s))?.[frame];
-          cache.set(s,Relationships.returns(MarketMath.align(index,data)));
+          try{
+            const data=(await Intelligence.history(s))?.[frame];
+            cache.set(s,Relationships.returns(MarketMath.align(index,data)));
+          }catch{cache.set(s,ref.map(()=>null));}
         }));
         await new Promise(done=>setTimeout(done,0));
       }
@@ -96,7 +100,20 @@ function relationshipDesk(page,network=false){
       }
       status.textContent=items.length+' assets · '+lookback+' bars through '+index.at(-1).time+' · '+frame+' · '+method.value;
       const model={items,lookback,method:method.value,dates:index.slice(1).map(b=>b.time)};
-      if(network)renderNetwork(out,model);
+      if(network){
+        const {rows,keep,minimum}=Clusters.eligible(items.map(a=>a.values),lookback,model.method);
+        const ids=[...selected],excluded=rows.filter(r=>r.reason);
+        status.textContent=keep.length+' / '+items.length+' eligible · '+(model.dates.slice(-lookback)[0]||'—')+' – '+index.at(-1).time+' · minimum '+minimum+' / '+lookback+' shared returns';
+        const detail=element(diagnostics,'details');detail.open=!!excluded.length;
+        element(detail,'summary','Eligibility · '+excluded.length+' excluded');
+        for(const r of rows)element(detail,'p',items[r.i].name+' · '+r.n+' / '+lookback+' · '+(r.reason||'eligible'));
+        if(keep.length<2)return element(diagnostics,'p','No valid pair. Choose different assets or a shorter window.');
+        if(excluded.length)action(diagnostics,'Rebuild with eligible assets',()=>{
+          for(const r of excluded)selected.delete(ids[r.i]);
+          update();compute();
+        });
+        renderNetwork(out,{...model,items:keep.map(i=>items[i])});
+      }
       else correlationMatrix(out,model);
     }catch(error){if(active())status.textContent=error.message;}
     finally{if(active()){run.disabled=false;cancel.hidden=true;}}
