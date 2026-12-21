@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-rc2 · 19fa380e
+
+Graphite refinement, mutually exclusive compact panels, navigation cleanup, source validation, frame provenance, price autoscale, RVOL guards and first-load retry. [Release checks](docs/graphite-release.md).
+
 ## v1.6.0-uat1 · 9f408b32
 
 Corrected Journal access, common-session network eligibility, screener period labels and harmonic state visibility. Added grouped treemap, sentiment gauge, daily technical breakdown in Rotation, Wilson ranges and recovery tests. [Acceptance details](docs/uat-v1.6.md).

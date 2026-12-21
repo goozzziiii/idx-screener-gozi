@@ -158,3 +158,7 @@ scan-views renders the current result without rerunning studies. calendar and tr
 ## v1.6 Owner UAT
 
 Clusters.eligible screens aligned returns before Clusters.tree. Rotation reuses scanViews in grouped-only mode. The browser uses the existing MarketMath output for sentiment. Journal Lite stays gated by localResearchMode. [Contracts and limits](uat-v1.6.md).
+
+## Graphite RC2
+
+[RC2 checks](graphite-release.md) cover shell restoration, source guards, performance and rollback. Stamped relative script and stylesheet URLs include the release revision. Asset replacement requires a local process restart.

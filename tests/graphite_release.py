@@ -77,4 +77,24 @@ with sync_playwright() as pw:
     p.unroute('**/screener_idx.json')
     p.click('#startup-error button')
     p.wait_for_function('window.goziShell && !!currentChartData')
+    assert p.evaluate("screenerData.metadata.scope==='demo'")
+    # Temporary synthetic fixtures, installed after all screenshots.
+    assert p.evaluate('''()=>{
+      const rows={DEMO:{pbv:1000,vol_ratio:1,tx_miliar:0,avg_tx_miliar:0},
+        TEST:{pbv:1.25,vol_ratio:0,tx_miliar:0,avg_tx_miliar:1}};
+      normalizeSnapshotFields({'1d':{all_data:rows}});
+      return rows.DEMO.pbv===null&&rows.DEMO.pbvReview===1000&&rows.TEST.pbv===1.25&&
+        rows.DEMO.vol_ratio===null&&rows.TEST.vol_ratio===0;
+    }''')
+    p.evaluate('''()=>{
+      market.getNews=async()=>({articles:[
+        {title:'Other only',tickers:['TEST'],source:'fixture',url:'https://example.org/a'},
+        {title:'Market bulletin',tickers:[],source:'fixture',url:'https://example.org/b'}]});
+      goziShell.navigate('news');
+    }''')
+    p.get_by_text('Market bulletin',exact=True).wait_for()
+    assert 'Other only' not in p.inner_text('#shell-page')
+    p.select_option('[aria-label=Instrument]','TEST')
+    p.get_by_text('Other only',exact=True).wait_for()
+    assert 'Market bulletin' not in p.inner_text('#shell-page')
     browser.close()

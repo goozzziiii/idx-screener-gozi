@@ -61,3 +61,7 @@ gozi.settings/1 accepts schema, density2, desktopNav, layouts2, indicatorSets2 a
 ## UAT snapshot fields
 
 Optional boolean market_cap_verified must be true alongside positive finite market_cap_t for cap area weighting. An undated numeric profile alone is insufficient. tx_miliar remains a value proxy. Screen adapters derive asOf, periodLabel and partial without rewriting source last_date. Provisional monthly snapshots are distinct from closed historical observations.
+
+## Graphite RC2
+
+New snapshots use null when the inclusive 20-bar volume mean is unavailable or zero. An observed zero against a positive mean is 0. Legacy zero-value proxies with neutral fallback are flagged as missing in the UI. Absolute PBV ≥1,000 is held for review in memory. Source records stay unchanged.

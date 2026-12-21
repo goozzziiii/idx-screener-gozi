@@ -1,8 +1,8 @@
-# GOZI Personal v1.4.1
+# GOZI Personal v1.6
 
-## Journal Lite access
+## RC2 · Local access and existing records
 
-Start GOZI.cmd, check the build in Settings and use the 127.0.0.1 address printed by the local launcher. Use the same browser profile and port. Public Pages cannot open your journal. If the app reports unreadable storage, preserve the browser profile and check permissions and free space before recovery. Do not clear site data.
+Start GOZI.cmd, check the build in Settings and use the 127.0.0.1 address printed by the local launcher. Use the same browser profile and port. Journal, Portfolio and Risk Management are hidden from navigation and search. Existing local records are retained. Public Pages cannot open your journal. If the app reports unreadable storage, preserve the browser profile and check permissions and free space before recovery. Do not clear site data.
 
 ## K2 · Keep a separate local backup
 

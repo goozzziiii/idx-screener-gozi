@@ -1,5 +1,11 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## Graphite release candidate · v1.6.0-rc2 · 19fa380e
+
+[Acceptance and rollback](docs/graphite-release.md) · [Before and after](docs/screenshots/v1.6/rc2/) · [Pages deployment](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867476431) · [Live Chromium](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867822360) · [Time-limited capture artifact](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867822360/artifacts/17466748683)
+
+Both workflows passed. The live test verified the expected revision, synthetic scope and active navigation. The local Personal launcher served the same application revision. Subsequent test and documentation commits leave Pages on the last application SHA. Workers was not independently accessible. Owner Windows validation, verified provider inputs and acceptance remain open.
+
 ## Owner UAT · v1.6.0-uat1 · 9f408b32
 
 [Stabilization report](docs/uat-v1.6.md) · [27-item checklist](NEXT_SPRINT.md) · [Synthetic captures](docs/screenshots/v1.6/uat/)

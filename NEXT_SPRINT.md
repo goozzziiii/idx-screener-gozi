@@ -1,5 +1,7 @@
 # v1.6 · Acceptance record and next checks
 
+[RC2 owner checklist](docs/graphite-release.md) supersedes K2 and UAT1 navigation expectations. P01 is archived and excluded from active scope. Preserve existing browser records. Verify the authorized Workers endpoint and Windows installation before promoting RC2.
+
 Resumed at ac4af77e7da638df935bb48ed9ed09a07c0a2118. Remote backup branch `backup/v1.6-d1-ac4af77e` protects the committed base. The interrupted report, fixtures, browser test and synthetic captures were recovered in 54ddfcbe. A–C retained. See [research methods](docs/quantitative-research.md), [execution and performance](docs/backtest-methodology.md) and [earlier navigation evidence](PROJECT_STATUS.md).
 
 ## Research checkpoints

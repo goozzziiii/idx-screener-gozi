@@ -1,5 +1,7 @@
 # GOZI Terminal · Roadmap
 
+[Graphite RC2](docs/graphite-release.md) is the current v1.6 candidate. Owner acceptance and independent Workers verification remain open. The active shell excludes Journal, Portfolio and Risk Management.
+
 [UAT 9f408b32](docs/uat-v1.6.md) mencakup stabilisasi Journal, Network, Screener, Overview dan Rotation. Kalender resmi, akses penyedia dan pengujian Windows masih menunggu verifikasi.
 
 K2 menambahkan tampilan Screener, perbandingan instrumen, alat bantu chart, jurnal Personal dan transfer pengaturan. [Cakupan dan pekerjaan tersisa](NEXT_SPRINT.md). Portfolio dan Risk Management masih direncanakan.
