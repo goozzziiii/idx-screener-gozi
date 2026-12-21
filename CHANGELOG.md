@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-h · Sentiment research
+
+Added split-window outcomes and weight sensitivity while keeping equal-weight production scores.
+
 ## v1.6.0-g · Workbench
 
 Integrated local event studies, saved rules, run history and next-open backtest reporting.

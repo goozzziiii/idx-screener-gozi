@@ -15,6 +15,10 @@ with sync_playwright() as pw:
     p.locator('#sentiment button').click()
     p.wait_for_selector('.sentiment-track i')
     p.wait_for_selector('.gauge small')
+    p.click('#sentiment-research summary')
+    p.wait_for_selector('#sentiment-research table')
+    p.select_option('[aria-label="Sentiment horizon"]','20')
+    assert p.locator('#sentiment-research table').count()==3
     print('sentiment passed')
     p.evaluate("goziShell.navigate('market/rotation')")
     p.select_option('[aria-label=Universe]','theme')

@@ -95,3 +95,6 @@ body[data-nav=expanded]{--nav-width:238px}
 .lab .market-table{max-height:42vh;margin:12px 0}
 .lab .market-table th{position:sticky;top:0;background:var(--bg-sub)}
 @media(max-width:940px){.lab{grid-template-columns:minmax(0,1fr)}}
+#sentiment-research,.rotation-research{grid-column:1/-1;padding:8px;border:var(--hairline);border-radius:6px}
+#sentiment-research summary,.rotation-research summary{color:var(--accent);cursor:pointer}
+#sentiment-research .market-table,.rotation-research .market-table{max-height:260px}

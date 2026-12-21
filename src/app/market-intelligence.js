@@ -88,6 +88,7 @@ const MarketDesk=(()=>{
         const row=sessions.at(-1),prev=sessions.at(-2);
         content.replaceChildren();
         if(!row)return element(content,'p','No sessions');
+        sentimentResearch(content,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions);
         const gauge=block(content,'gauge');
         element(gauge,'h2',row.label?fmt(row.score)+' · '+row.label:'Insufficient history / coverage');
         const track=block(gauge,'sentiment-track');
@@ -237,6 +238,7 @@ const MarketDesk=(()=>{
               if(!input)return;
               const data=MarketMath.sentiment(input.index,g.members.map(s=>input.series.get(s)||[]));
               const row=data.sessions.at(-1);
+              sentimentResearch(detail,input.index,g.members.map(s=>input.series.get(s)||Array(input.index.length).fill(null)),data.sessions);
               status.textContent=row?.label?row.time+' · '+row.label+' '+fmt(row.score)+' · '+row.n+' paired · IHSG momentum & volatility':'Insufficient history or coverage';
             }catch(e){status.textContent=e.message;}
           });

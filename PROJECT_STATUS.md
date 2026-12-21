@@ -4,7 +4,7 @@
 
 B1 0376e359 and B2 78c9a3c5 established private session panels and cached event reconstruction. C1 c1ebcf72, C2 7880ad5d and C3 ac4af77e added [offline studies, harmonic cohorts and builder replay](docs/quantitative-research.md). These are local tools, with conditional data coverage dependent on owner-supplied dated records. No public research cache.
 
-D1 recovered from the staged application and tests plus two synthetic screenshots and the browser test. Remote backup backup/v1.6-d1-ac4af77e. [Single-instrument report](docs/backtest-methodology.md) reuses the completed ledger. D2 adds fixed-setting validation and sensitivity on built-in next-open runs. Independent NumPy paths check block-bootstrap percentiles. E adds bounded daily and weekly return matrices and pair inspection. F adds a common-panel network, average linkage and tree inspection. G connects the local study engine and single-symbol backtests through Quantitative Workbench. H–J remain pending.
+D1 recovered from the staged application and tests plus two synthetic screenshots and the browser test. Remote backup backup/v1.6-d1-ac4af77e. [Single-instrument report](docs/backtest-methodology.md) reuses the completed ledger. D2 adds fixed-setting validation and sensitivity on built-in next-open runs. Independent NumPy paths check block-bootstrap percentiles. E adds bounded daily and weekly return matrices and pair inspection. F adds a common-panel network, average linkage and tree inspection. G connects the local study engine and single-symbol backtests through Quantitative Workbench. H adds regime outcomes and temporal validation without changing sentiment weights. I–J remain pending.
 
 ## A · Research navigation
 
