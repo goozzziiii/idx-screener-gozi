@@ -27,8 +27,12 @@ with sync_playwright() as pw:
     p.get_by_text('Screen members ↗').click()
     p.wait_for_selector('#intelligence')
     p.evaluate("goziShell.navigate('chart');goziShell.navigate('screener')")
+    # Chart round-trip retains the selected basket until explicitly cleared.
+    p.locator(".criteria button").first.click()
+    p.wait_for_function("document.querySelector('#intelligence [role=status]').textContent.includes('613 matches')")
     p.wait_for_selector('.scan-grid tbody tr')
     assert '613 matches' in p.inner_text('#intelligence [role=status]')
+    p.get_by_text('Scope & settings').click()
     p.get_by_label('Include stale').check()
     p.wait_for_function("document.querySelector('#intelligence [role=status]').textContent.includes('918 matches')")
     p.get_by_label('Include stale').uncheck()

@@ -4,9 +4,7 @@
 async function bootstrapTerminal() {
   const desktop = matchMedia('(min-width: 768px)');
   function restoreWidth() {
-    const width = preferences.read('width');
-    document.getElementById('screener-drawer').style.width = desktop.matches && width > 0
-      ? Math.min(innerWidth * .65, Math.max(320, width)) + 'px' : '';
+    sidebar.style.width=desktop.matches?panelWidth(activeScreenerTab):'';
   }
   desktop.addEventListener('change', restoreWidth);
   restoreWidth();
@@ -41,6 +39,7 @@ async function bootstrapTerminal() {
     });
     renderStockList();
   }
+  buildIdentity();
   initializeWorkspace();
   await restoreTab();
   const layout = preferences.read('layout');

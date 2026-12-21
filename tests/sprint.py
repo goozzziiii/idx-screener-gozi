@@ -76,7 +76,7 @@ def studio(page):
 def research(page):
     if page.viewport_size['width'] < 768:
         page.click('#mob-nav-screener')
-    page.click('#tab-all')
+    page.evaluate("switchScreenerTab('all')")
     page.click('#table-controls button:first-child')
     dialog = page.locator('#column-editor')
     dialog.locator('input').nth(6).check()

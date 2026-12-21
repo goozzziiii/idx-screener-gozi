@@ -51,7 +51,7 @@ async function activateTab(index) {
   await restoreTab();
 }
 function newChartTab(ticker=currentTicker,tf=activeChartTF,source=null) {
-  if (window.goziShell?.route==='screener') goziShell.navigate('chart');
+  if (['screener','symbols','watchlist'].includes(window.goziShell?.route)) goziShell.navigate('chart');
   if(switching) return;
   snapshotTab();
   session.tabs.push(source?structuredClone(source):{ticker,tf});

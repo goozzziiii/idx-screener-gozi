@@ -115,14 +115,15 @@
   register('CHART', 'Chart', true, () => dialog.close());
   register('SCAN', 'Screener', false, () => {
     dialog.close();
+    if(goziShell.route!=='chart')return goziShell.navigate('screener');
     if (innerWidth < 768) mobileSwitchView('screener');
     else if (document.querySelector('#screener-drawer').classList.contains('hidden')) toggleScreenerDrawer();
     switchScreenerTab('screener');
   });
   for (const [id,label,fn] of [
-    ['FILTER','Advanced Screener',()=>ResearchDesk.launch({})],
-    ['LISTS','Watchlists',()=>ResearchDesk.launch({watch:true})],
-    ['SYMBOLS','Symbols Explorer',()=>ResearchDesk.launch({symbols:true})],
+    ['FILTER','Advanced Screener',()=>goziShell.navigate('screener')],
+    ['LISTS','Watchlists',()=>goziShell.navigate('watchlist')],
+    ['SYMBOLS','Symbols Explorer',()=>goziShell.navigate('symbols')],
     ['SECTORS','Sector Intelligence',()=>MarketDesk.jump('market/rotation','sector')],
     ['THEMES','Industry themes',()=>MarketDesk.jump('market/rotation','theme')],
     ['HEAT','Market heatmap',()=>MarketDesk.jump('market/overview','equity-map')],

@@ -185,6 +185,7 @@ function mobileSwitchView(view, skipToggle = false) {
   const backBtn = document.getElementById('mobile-back-screener-btn');
 
   if (view === 'screener') {
+    if(!skipToggle)switchScreenerTab('screener');
     chartSec.classList.add('hidden');
     scrDrawer.classList.remove('hidden');
     backBtn.classList.add('hidden');
@@ -238,9 +239,11 @@ function switchScreenerTab(tab) {
   if(tab==='watch') document.getElementById('all-sort').value='CUSTOM';
   document.getElementById('watch-only').setAttribute('aria-pressed',String(tab==='watch'));
   syncRail();
-  if(window.goziShell?.route!=='screener') preferences.write('sidebarTab',tab);
-  document.getElementById('tab-all').className = tab !== 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
-  document.getElementById('tab-screener').className = tab === 'screener' ? 'px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text' : 'px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted';
+  if(!window.goziShell||goziShell.route==='chart') preferences.write('sidebarTab',tab);
+  sidebar.dataset.panel=tab;
+  deskNode('panel-name').textContent=tab==='watch'?'Watchlist':'Symbols Explorer';
+  if(innerWidth>=768)sidebar.style.width=panelWidth(tab);
+  if(tab==='screener' && window.goziShell?.route==='chart')ResearchDesk.mount(sidebar);
   document.getElementById('panel-all-search').classList.toggle('hidden', tab === 'screener');
   document.getElementById('panel-screener-filters').classList.toggle('hidden', tab !== 'screener');
   if (tab === 'screener') renderSubPills();
@@ -327,73 +330,73 @@ function renderSubPills() {
   }).join('');
 }
 
-function matchScreenerSection(s) {
-  if (activeSection === 'confluence') {
+function matchScreenerSection(s,section=activeSection,sub=activeSubFilter) {
+  if (section === 'confluence') {
     const cf = getConfluenceScore(s);
     if (cf.score < confluenceMinScore) return false;
     if (confluenceBiasFilter !== 'ALL' && cf.bias !== confluenceBiasFilter) return false;
     return true;
   }
-  if (activeSection === 'crt') {
+  if (section === 'crt') {
     const c = s.crt || '';
     if (!c) return false;
-    if (activeSubFilter === 'ALL') return true;
-    if (activeSubFilter === 'BULL_CRT') return c.includes('BULL CRT');
-    if (activeSubFilter === 'BEAR_CRT') return c.includes('BEAR CRT');
-    if (activeSubFilter === 'POTENTIAL') return c.includes('POTENTIAL');
-    if (activeSubFilter === 'CONFIRMED') return c.includes('CONFIRMED');
-    if (activeSubFilter === 'MID50_RECLAIM') return Boolean(s.crt_50_reclaim);
+    if (sub === 'ALL') return true;
+    if (sub === 'BULL_CRT') return c.includes('BULL CRT');
+    if (sub === 'BEAR_CRT') return c.includes('BEAR CRT');
+    if (sub === 'POTENTIAL') return c.includes('POTENTIAL');
+    if (sub === 'CONFIRMED') return c.includes('CONFIRMED');
+    if (sub === 'MID50_RECLAIM') return Boolean(s.crt_50_reclaim);
   }
-  if (activeSection === 'div') {
+  if (section === 'div') {
     const dAll = [s.rsi_div, s.macd_div, s.stoch_div, s.obv_div].filter(Boolean).join(' ');
     if (!dAll) return false;
-    if (activeSubFilter === 'ALL') return true;
-    if (activeSubFilter === 'RSI_DIV') return Boolean(s.rsi_div);
-    if (activeSubFilter === 'MACD_DIV') return Boolean(s.macd_div);
-    if (activeSubFilter === 'STOCH_DIV') return Boolean(s.stoch_div);
-    if (activeSubFilter === 'OBV_DIV') return Boolean(s.obv_div);
-    if (activeSubFilter === 'BULL_DIV') return dAll.includes('BULL');
-    if (activeSubFilter === 'BEAR_DIV') return dAll.includes('BEAR');
+    if (sub === 'ALL') return true;
+    if (sub === 'RSI_DIV') return Boolean(s.rsi_div);
+    if (sub === 'MACD_DIV') return Boolean(s.macd_div);
+    if (sub === 'STOCH_DIV') return Boolean(s.stoch_div);
+    if (sub === 'OBV_DIV') return Boolean(s.obv_div);
+    if (sub === 'BULL_DIV') return dAll.includes('BULL');
+    if (sub === 'BEAR_DIV') return dAll.includes('BEAR');
   }
-  if (activeSection === 'smc') {
+  if (section === 'smc') {
     const hasSmc = s.sweep || s.fvg || s.ifvg || s.mss_choch || s.ob_tap || s.cisd;
     if (!hasSmc) return false;
-    if (activeSubFilter === 'ALL') return true;
-    if (activeSubFilter === 'SWEEP') return Boolean(s.sweep);
-    if (activeSubFilter === 'FVG') return Boolean(s.fvg);
-    if (activeSubFilter === 'IFVG') return Boolean(s.ifvg);
-    if (activeSubFilter === 'MSS') return Boolean(s.mss_choch);
-    if (activeSubFilter === 'OB_TAP') return Boolean(s.ob_tap);
-    if (activeSubFilter === 'CISD') return Boolean(s.cisd);
+    if (sub === 'ALL') return true;
+    if (sub === 'SWEEP') return Boolean(s.sweep);
+    if (sub === 'FVG') return Boolean(s.fvg);
+    if (sub === 'IFVG') return Boolean(s.ifvg);
+    if (sub === 'MSS') return Boolean(s.mss_choch);
+    if (sub === 'OB_TAP') return Boolean(s.ob_tap);
+    if (sub === 'CISD') return Boolean(s.cisd);
   }
-  if (activeSection === 'vol') {
+  if (section === 'vol') {
     const hasVol = s.vol_spike || (s.tx_value_m || 0) >= 10 || s.low_vol_pullback || s.breakout_rvol || s.dip_absorption || s.acc_div;
     if (!hasVol) return false;
-    if (activeSubFilter === 'ALL') return true;
-    if (activeSubFilter === 'VOL_SPIKE') return Boolean(s.vol_spike);
-    if (activeSubFilter === 'HIGH_TX') return (s.tx_value_m || 0) >= 10;
-    if (activeSubFilter === 'LOW_VOL_PB') return Boolean(s.low_vol_pullback);
-    if (activeSubFilter === 'BO_RVOL') return Boolean(s.breakout_rvol);
-    if (activeSubFilter === 'DIP_ABSORP') return Boolean(s.dip_absorption);
-    if (activeSubFilter === 'ACC_DIV') return Boolean(s.acc_div);
+    if (sub === 'ALL') return true;
+    if (sub === 'VOL_SPIKE') return Boolean(s.vol_spike);
+    if (sub === 'HIGH_TX') return (s.tx_value_m || 0) >= 10;
+    if (sub === 'LOW_VOL_PB') return Boolean(s.low_vol_pullback);
+    if (sub === 'BO_RVOL') return Boolean(s.breakout_rvol);
+    if (sub === 'DIP_ABSORP') return Boolean(s.dip_absorption);
+    if (sub === 'ACC_DIV') return Boolean(s.acc_div);
   }
-  if (activeSection === 'trend') {
+  if (section === 'trend') {
     const hasTrend = s.pattern_name || s.perfect_ma || s.golden_cross || s.pb_ma20 || s.os_uptrend;
     if (!hasTrend) return false;
-    if (activeSubFilter === 'ALL') return true;
-    if (activeSubFilter === 'HAS_PATTERN') return Boolean(s.pattern_name);
-    if (activeSubFilter === 'PERFECT') return Boolean(s.perfect_ma);
-    if (activeSubFilter === 'GOLDEN') return Boolean(s.golden_cross);
-    if (activeSubFilter === 'PB_MA20') return Boolean(s.pb_ma20);
-    if (activeSubFilter === 'OS_UP') return Boolean(s.os_uptrend);
+    if (sub === 'ALL') return true;
+    if (sub === 'HAS_PATTERN') return Boolean(s.pattern_name);
+    if (sub === 'PERFECT') return Boolean(s.perfect_ma);
+    if (sub === 'GOLDEN') return Boolean(s.golden_cross);
+    if (sub === 'PB_MA20') return Boolean(s.pb_ma20);
+    if (sub === 'OS_UP') return Boolean(s.os_uptrend);
   }
-  if (activeSection === 'hedge') {
+  if (section === 'hedge') {
     const b = s.beta;
     if (b === null || b === undefined) return false;
-    if (activeSubFilter === 'ALL') return b <= 0.5 || Boolean(s.outperform_ihsg);
-    if (activeSubFilter === 'NEG_BETA') return b < 0;
-    if (activeSubFilter === 'LOW_BETA') return b >= 0 && b <= 0.5;
-    if (activeSubFilter === 'OUT_IHSG') return Boolean(s.outperform_ihsg);
+    if (sub === 'ALL') return b <= 0.5 || Boolean(s.outperform_ihsg);
+    if (sub === 'NEG_BETA') return b < 0;
+    if (sub === 'LOW_BETA') return b >= 0 && b <= 0.5;
+    if (sub === 'OUT_IHSG') return Boolean(s.outperform_ihsg);
   }
   return false;
 }

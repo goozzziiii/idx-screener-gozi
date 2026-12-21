@@ -48,6 +48,7 @@ function restoreWorkspace() {
   setChartLayout('1');
   toggleTools(true);
   preferences.write('width', null);
+  for(const tab of ['all','watch','screener'])preferences.write('width-'+tab,null);
   preferences.write('sidebar', true);
   preferences.write('legendFolded', null);
   renderActiveIndicatorsLegend();
@@ -67,7 +68,7 @@ function restoreWorkspace() {
 function initializeWorkspace() {
   if (innerWidth >= 768 && preferences.read('sidebar') === false) sidebar.classList.add('hidden');
   const tab = preferences.read('sidebarTab');
-  if (['screener','watch'].includes(tab)) switchScreenerTab(tab);
+  switchScreenerTab(['screener','watch'].includes(tab)?tab:'all');
   syncSidebar();
   matchMedia('(min-width:768px)').addEventListener('change', event => {
     if (isScreenerFullscreen) toggleScreenerFullscreen();
@@ -136,3 +137,28 @@ densityButton.onclick=()=>{
   resizeWorkspace();
   showToast('Density · '+mode);
 };
+
+function panelWidth(tab){
+  const width=preferences.read('width-'+tab)??preferences.read('width');
+  return width?Math.min(innerWidth*.65,Math.max(300,width))+'px':'';
+}
+function buildIdentity(panel){
+  const meta=document.querySelector('meta[name=gozi-build]');
+  const version=meta?.content||'1.6.0-a',sha=meta?.dataset.sha||'unversioned';
+  const mode=document.querySelector('meta[name=gozi-local]')?'Personal':
+    document.querySelector('meta[name=gozi-demo]')?'Public Demo':'Development';
+  const sessionDate=market.getSnapshot('IHSG')?.last_date;
+  const badge=deskNode('build-id');
+  badge.dataset.sha=sha;
+  badge.textContent='v'+version+' · '+(sha==='unversioned'?'local':sha.slice(0,8)+(sha.includes('-modified')?'*':''));
+  badge.title=mode+' · '+sha+' · '+(sessionDate||'no session');
+  if(!panel)return;
+  element(panel,'h2','GOZI Terminal · '+mode);
+  const grid=element(panel,'dl');grid.className='build-grid';
+  const behind=market.getSymbols().filter(s=>market.getSnapshot(s)?.last_date<sessionDate).length;
+  for(const [label,value] of Object.entries({Version:version,Commit:sha,'Build UTC':meta?.dataset.at,
+    'IHSG session':sessionDate,Freshness:sessionDate?behind+' behind IHSG · snapshot, live status unverified':null,
+    Source:dailySource(),'Last refresh':screenerData?.metadata?.refreshed})){
+    const pair=element(grid,'div');element(pair,'dt',label);element(pair,'dd',value||'Unavailable');
+  }
+}

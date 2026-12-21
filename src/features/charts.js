@@ -325,12 +325,13 @@ function initScreenerDrawerResizer() {
     const startX = e.clientX;
     const startW = drawer.getBoundingClientRect().width;
     const onMove = (mv) => {
-      const nextW = Math.max(320, Math.min(window.innerWidth * 0.65, startW - (mv.clientX - startX)));
+      const nextW = Math.max(300, Math.min(window.innerWidth * 0.65, startW - (mv.clientX - startX)));
       drawer.style.width = `${nextW}px`;
       resizeWorkspace();
     };
     const onUp = () => {
-      preferences.write('width', drawer.offsetWidth);
+
+      preferences.write('width-'+activeScreenerTab,drawer.offsetWidth);
       resizer.classList.remove('dragging');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);

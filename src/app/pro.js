@@ -63,7 +63,7 @@ function toggleRailPanel(tab) {
   switchScreenerTab(tab);
 }
 const railItems = [
-  ['watch','Watchlist'], ['all','Symbols'], ['screener','Screener panel'],
+  ['watch','Watchlist'], ['all','Symbols Explorer'], ['screener','Compact Screener'],
   ['DES','Instrument overview'], ['FA','Financials preview'], ['NEWS','News preview'],
   ['objects','Object manager',toggleObjectTreeModal],
   ['script','Script',openScriptModal]

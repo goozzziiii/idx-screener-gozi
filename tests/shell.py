@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         before=page.evaluate('[currentTicker,activeChartTF,mainChart.timeScale().getVisibleLogicalRange()]')
         for route,selector in [('market/overview','article svg'),('market/rotation','.rotation-plot g'),
                                ('research','dl'),('financials','dl'),('news','.headlines'),
-                               ('economic-calendar','details'),('screener','#screener-drawer'),
+                               ('economic-calendar','details'),('screener','#shell-page #intelligence'),
                                ('backtest','#backtest-workspace'),('chart','#chart-section')]:
             print(width,route)
             if not page.is_visible('#global-nav'):

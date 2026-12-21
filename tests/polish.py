@@ -24,32 +24,35 @@ with sync_playwright() as pw:
         assert metrics['width']>=54 and metrics['plot']>0
         assert metrics['vol'] and metrics['end']<=width and metrics['overflow']<=1
         if width>768:
-            p.click('#tab-screener')
+            p.click('#workspace-rail [data-action=screener]')
         else:
             p.click('#global-toggle')
             p.click('a[href="#/screener"]')
-        for key in ['crt','hedge','smc','div','vol','confluence','trend']:
-            p.click('#sec-btn-'+key)
-            assert p.get_attribute('#sec-btn-'+key,'aria-pressed')=='true'
-        p.click('#advanced-toggle')
-        p.fill('#flt-min-price','999999999')
-        p.wait_for_function('renderedTickersList.length===0')
-        p.click('#clear-limits')
-        p.wait_for_selector('.ticker-link')
-        p.click('#advanced-toggle')
-        p.select_option('#flt-sort','TX_DESC')
-        p.locator('#table-header-row button').filter(has_text='Price').click()
-        assert p.evaluate("""renderedTickersList.every((sym,i,arr)=>!i ||
-          market.getSnapshot(arr[i-1]).close>=market.getSnapshot(sym).close)""")
-        first=p.locator('.ticker-link').first.inner_text()
-        p.fill('#flt-ticker',first)
-        p.wait_for_function('renderedTickersList.length===1')
-        p.fill('#flt-ticker','')
-        p.wait_for_function('renderedTickersList.length>1')
-        p.locator('#flt-ticker').blur()
-        p.mouse.move(0,0)
-        p.wait_for_timeout(300)
-        drawer=p.locator('#screener-drawer')
+        preset=p.locator('#intelligence [aria-label=Preset]')
+        for key in ['crt','hedge','smc','div','vol','trend']:
+            preset.select_option(key+'/ALL')
+            p.wait_for_selector('.criteria button')
+        preset.select_option('Momentum')
+        p.locator('#intelligence').get_by_text('Filter Builder',exact=True).first.click()
+        field=p.locator('[aria-label=Field]').first
+        field.select_option('confluence')
+        field.select_option('close')
+        p.locator('[aria-label="Value or low,high"]').first.fill('999999999')
+        p.get_by_text('Run scan',exact=True).click()
+        p.wait_for_function("document.querySelector('#intelligence [role=status]').textContent.startsWith('0 matches')")
+        preset.select_option('')
+        p.wait_for_selector('.scan-grid tbody tr')
+        p.locator('.scan-grid th button').filter(has_text='Price').first.click()
+        rows=p.locator('.scan-grid tbody tr')
+        symbols=rows.locator('button').all_inner_texts()
+        assert len(symbols)>1 and p.evaluate('arr=>arr.every((s,i)=>!i||market.getSnapshot(arr[i-1]).close>=market.getSnapshot(s).close)',symbols)
+        search=p.get_by_label('Ticker or sector')
+        search.fill(symbols[0])
+        assert rows.count()==1
+        search.fill('')
+        assert rows.count()>1
+        search.blur()
+        drawer=p.locator('#intelligence')
         drawer.screenshot(path=shots/f'screener-{width}.png')
         if width>768:
             p.screenshot(path=shots/'manual-menu.png')

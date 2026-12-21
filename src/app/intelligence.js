@@ -27,7 +27,7 @@ const ResearchDesk=(()=>{
     const points=values.map((n,i)=>[i*300/(values.length-1),82-76*(n-min)/(max-min||1)]).join(' ');
     block(parent,'mini-trend').innerHTML=`<svg viewBox="0 0 300 88"><polyline fill="none" stroke="var(--cyan)" stroke-width="2" points="${points}"/></svg>`;
   }
-  let request;
+  let request,instance;
   function launch(options){
     request=options;
     if(goziShell.route==='screener'){
@@ -36,37 +36,61 @@ const ResearchDesk=(()=>{
     }else goziShell.navigate('screener');
   }
   function mount(page){
+    if(instance&&!request)return instance.move(page);
+    instance?.root.remove();
+    let compact=page===sidebar;
     const root=block(page,'intel');root.id='intelligence';
-    const state={columns:['close','change_pct','tx_miliar','sector'],filter:{join:'AND',rules:[]},
+    const state={tf:'1d',columns:['close','change_pct','vol_ratio','tx_miliar','sector'],filter:{join:'AND',rules:[]},
       inspector:innerWidth>850,...preferences.read('intel15')};
     const save=()=>preferences.write('intel15',state);
     const custom=preferences.read('filters15')||[];
     let basket=request?.basket,selected=currentTicker,records=[],offset=0,sort='change_pct',order=-1,job=0;
+    if(request?.preset||basket){state.signal='';state.preset=request?.preset||'';}
     if(request?.preset)state.filter={join:'AND',rules:structuredClone(presets[request.preset])};
     if(request?.watch)state.watch=true;
     if(request?.symbols)state.symbols=true;
     if(basket)state.filter={join:'AND',rules:[]};
     request=null;
     const top=block(root,'intel-bar');
-    element(top,'strong','Advanced Screener');
+    const title=element(top,'strong');
     const buttons={},panels={};
     for(const [id,label] of Object.entries({symbols:'Symbols',watch:'Watchlist',builder:'Filter Builder',inspector:'Inspector'})){
-      buttons[id]=action(top,label,()=>{state[id]=!state[id];layout();save();});
+      buttons[id]=action(top,label,()=>{
+        const key=compact?'compact'+id:id;
+        state[key]=!state[key];layout();save();
+      });
     }
-    action(top,'Classic filters ↓',()=>deskNode('screener-drawer').scrollIntoView());
+    action(top,'Maximize ↗',()=>goziShell.navigate('screener')).id='maximize-scan';
+    action(top,'×',toggleScreenerDrawer).id='close-scan';
+    action(top,'Chart + scan',()=>{
+      goziShell.navigate('chart');
+      if(sidebar.classList.contains('hidden'))toggleScreenerDrawer();
+      switchScreenerTab('screener');
+    }).id='dock-scan';
     const layoutBox=block(root,'intel-layout');
     const left=block(layoutBox,'intel-side');
     for(const id of ['symbols','watch'])panels[id]=element(left,'article');
     const center=block(layoutBox,'intel-center');
-    panels.builder=element(center,'article');
+    panels.builder=element(left,'article');
     const tablePanel=element(center,'article');
     panels.inspector=element(layoutBox,'article');
+    function move(host){
+      compact=host===sidebar;
+      host.append(root);
+      for(const c of fields.querySelectorAll('input'))c.checked=columnsForMode().includes(c.dataset.column);
+      root.classList.toggle('compact-scan',compact);
+      title.textContent=compact?'Compact Screener':'Advanced Screener';
+      buttons.symbols.hidden=buttons.watch.hidden=compact;
+      buttons.inspector.textContent=compact?'Summary':'Inspector';
+      layout();render();
+    }
     function layout(){
       for(const id in panels){
-        panels[id].hidden=!state[id];buttons[id].setAttribute('aria-pressed',!!state[id]);
+        const on=compact?state['compact'+id]:state[id];
+        panels[id].hidden=!on;buttons[id].setAttribute('aria-pressed',!!on);
       }
-      left.hidden=!state.symbols&&!state.watch;
-      if(state.inspector)inspect(selected);
+      left.hidden=panels.symbols.hidden&&panels.watch.hidden&&panels.builder.hidden;
+      if(!panels.inspector.hidden)inspect(selected);
     }
     for(const [id,panel] of [['left',left],['preview',panels.inspector]]){
       panel.classList.add('intel-rail');
@@ -110,7 +134,7 @@ const ResearchDesk=(()=>{
       element(panel,'h2',s);
       const info=market.getSnapshot(s);
       element(panel,'small',[info?.company_name,info?.sector,info?.industry].filter(Boolean).join(' · '));
-      action(panel,'Open chart ↗',()=>open(s));
+      action(panel,'Open chart ↗',()=>{goziShell.navigate('chart');loadHTFChart(s,state.tf,0);});
       const view=block(panel,'preview');
       const data=await api.history(s);
       if(!view.isConnected)return;
@@ -124,7 +148,7 @@ const ResearchDesk=(()=>{
       try{
         const base=await api.enrich(s,'1d',['rsi','rvol','relativeIHSG','harmonic','shape','kde','fib']);
         const matched=records.find(r=>r.ticker===s);
-        const m={...base,...matched};
+        const m={...base,...matched?.daily};
         const active=base.harmonics?.find(e=>['FORMING','PRZ_REACHED','CONFIRMED'].includes(e.state));
         if(active&&!matched?.reason)Object.assign(m,active);
         if(matched)element(view,'small',matched.reason);
@@ -140,23 +164,47 @@ const ResearchDesk=(()=>{
         element(view,'p',n.title);element(view,'small','Archive · '+n.source+' · '+n.published_at);
       }
     }
-    const bar=block(tablePanel,'intel-bar');
-    const preset=select(bar,'Preset',{},'',key=>{
-      state.filter=key.startsWith('@')?structuredClone(custom[+key.slice(1)].filter):{join:'AND',rules:structuredClone(presets[key]||[])};
+    const bar=block(tablePanel,'intel-bar scan-tools');
+    const frame=select(bar,'Results timeframe',{'1d':'1D','1w':'1W','1m':'1M'},state.tf,v=>{
+      const old=state.tf;state.tf=v;
+      for(const r of api.leaves(state.filter))if(r.tf===old&&!rankKeys.has(r.key))r.tf=v;
       builder();run();
     });
-    function options(){
-      preset.replaceChildren(new Option('All equities',''));
-      for(const name in presets)preset.add(new Option(name,name));
-      custom.forEach((p,i)=>preset.add(new Option('★ '+p.name,'@'+i)));
+    const rankKeys=new Set(['marketRank','sectorRank','excess','sectorExcess']);
+    const classic={crt:'CRT',div:'Divergence',smc:'SMC / ICT',vol:'Volume',trend:'Patterns & MA',hedge:'Low beta'};
+    const signals=new Map();
+    for(const [key,name] of Object.entries(classic)){
+      for(const p of SECTION_CONFIG[key].pills)signals.set(key+'/'+p.id,name+' · '+p.label);
+    }
+    const find=input(bar,'Find preset','',()=>options(find.value));
+    const preset=select(bar,'Preset',{},'',key=>{
+      const saved=key.startsWith('@')?custom[+key.slice(1)]:null;
+      state.signal=saved?.signal||(signals.has(key)?key:'');
+      state.preset=key;
+      if(saved){frame.value=state.tf=saved.tf||'1d';state.filter=structuredClone(saved.filter);}
+      else state.filter={join:'AND',rules:(presets[key]||[]).map(r=>({...r,tf:rankKeys.has(r.key)?'1d':state.tf}))};
+      builder();run();
+    });
+    function options(query=''){
+      preset.replaceChildren(new Option('All setups',''));
+      const add=(id,label)=>{
+        if(label.toLowerCase().includes(query.toLowerCase()))preset.add(new Option(label,id,false,id===state.preset));
+      };
+      custom.forEach((p,i)=>add('@'+i,'★ '+p.name));
+      for(const name in presets)add(name,name);
+      for(const [key,label] of signals)add(key,label);
     }
     options();
+    const universe=select(bar,'Universe',{all:'All equities',watch:'Active watchlist'},'all',()=>run());
+    const membership=select(bar,'Sector or theme',{all:'Sectors & themes'},'all',()=>run());
+    const groups=MarketDesk.groups(null).filter(g=>['sector','theme','custom'].includes(g.mode));
+    groups.forEach((g,i)=>membership.add(new Option(g.mode+' · '+g.name,i)));
     action(bar,'Save preset',()=>{
       const name=prompt('Preset name')?.trim();
       if(!name)return;
       try{api.validate(state.filter);}catch(e){return showToast(e.message);}
       const prior=custom.findIndex(p=>p.name===name);
-      custom[prior<0?custom.length:prior]={name,filter:structuredClone(state.filter)};
+      custom[prior<0?custom.length:prior]={name,filter:structuredClone(state.filter),tf:state.tf,signal:state.signal};
       preferences.write('filters15',custom);options();
     });
     const horizon=select(bar,'Daily relative ranking window',{5:'1W',21:'1M',63:'3M',126:'6M',YTD:'YTD'},state.horizon||'21',v=>{state.horizon=v;run();});
@@ -166,15 +214,28 @@ const ResearchDesk=(()=>{
     const scan=action(bar,'Run scan',run);scan.className='primary';
     const cancel=action(bar,'Cancel',()=>{job++;status.textContent='Cancelled';cancel.hidden=true;});
     const columns=element(tablePanel,'details');
-    element(columns,'summary','Columns · GOZI-TA-1.4.1 + archived snapshot fields');
+    element(columns,'summary','Columns');
     const fields=block(columns,'field-picks');
+    state.compactColumns??=['close','change_pct','vol_ratio'];
+    const columnsForMode=()=>compact?state.compactColumns:state.columns;
     for(const [key,label] of Object.entries(api.fields)){
-      const l=element(fields,'label'),c=element(l,'input');c.type='checkbox';c.checked=state.columns.includes(key);
+      const l=element(fields,'label'),c=element(l,'input');c.type='checkbox';c.dataset.column=key;c.checked=columnsForMode().includes(key);
       l.append(' '+label);
-      c.onchange=()=>{state.columns=c.checked?[...state.columns,key]:state.columns.filter(k=>k!==key);run();};
+      c.onchange=()=>{
+        const current=columnsForMode();
+        state[compact?'compactColumns':'columns']=c.checked?[...current,key]:current.filter(k=>k!==key);
+        run();
+      };
     }
-    const chips=block(tablePanel,'intel-bar'),status=element(tablePanel,'p');
+    const chips=block(tablePanel,'intel-bar criteria'),status=element(tablePanel,'p');
     status.role='status';
+    bar.prepend(search,frame);
+    const settings=element(tablePanel,'details');
+    element(settings,'summary','Scope & settings');
+    settings.append(universe,membership,horizon,historical);
+    const tools=block(tablePanel,'intel-bar scan-options');
+    tools.append(columns,settings);
+    element(columns,'small',' GOZI-TA-1.4.1 · archived fields');
     let shown=[];
     const grid=block(tablePanel,'market-table scan-grid'),pager=block(tablePanel,'intel-bar');
     function builder(){
@@ -188,7 +249,7 @@ const ResearchDesk=(()=>{
         for(const [k,v] of Object.entries(api.fields).filter(([k,v])=>(k+' '+v).toLowerCase().includes(query.value.toLowerCase())).slice(0,10))
           action(choices,'+ '+v,()=>{state.filter.rules.push(make(k));builder();});
       }
-      function make(k){return rule(k,'',api.text.includes(k)?'is':'>=');}
+      function make(k){return rule(k,'',api.text.includes(k)?'is':'>=',rankKeys.has(k)?'1d':state.tf);}
       library();
       function group(parent,g,depth){
         const box=block(parent,'rule-group');
@@ -219,15 +280,17 @@ const ResearchDesk=(()=>{
         });
     }
     function render(){
-      const rows=entries(),keys=['ticker',...new Set([...state.columns,...shown]),'last_date'];
+      const rows=entries(),primary=['close','change_pct','vol_ratio'];
+      const keys=['ticker',...new Set([...primary.filter(k=>columnsForMode().includes(k)),...(compact?state.compactColumns||[]:state.columns),...(compact?[]:shown)])];
+      if(!compact)keys.push('last_date');
       grid.replaceChildren();pager.replaceChildren();
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
-      for(const key of keys)action(element(head,'th'),(api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
+      for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
         order=sort===key?-order:-1;sort=key;offset=0;render();
       });
       for(const r of rows.slice(offset,offset+25)){
         const tr=element(body,'tr');
-        tr.onclick=()=>{state.inspector=true;selected=r.ticker;layout();save();render();};
+        tr.onclick=()=>{state[compact?"compactinspector":"inspector"]=true;selected=r.ticker;layout();save();render();};
         if(selected===r.ticker)tr.className='selected';
         for(const k of keys){
           const td=element(tr,'td');
@@ -252,16 +315,29 @@ const ResearchDesk=(()=>{
       if(!state.columns.includes(sort)&&!rules.some(r=>r.key===sort)&&!['ticker','last_date'].includes(sort)){
         sort='ticker';order=1;
       }
-      const keys={'1d':new Set(state.columns)};
+      const tf=state.tf;
+      const required=[...new Set([...state.columns,...state.compactColumns])];
+      const keys={[tf]:new Set(required),'1d':new Set(tf==='1d'?required:required.filter(k=>rankKeys.has(k)))};
+      const signal=state.signal;
+      const members=membership.value==='all'?null:groups[+membership.value];
       chips.replaceChildren();
+      if(signal)action(chips,signals.get(signal)+' ×',()=>{state.signal='';state.preset='';options();run();});
+      if(members)action(chips,members.name+' ×',()=>{membership.value='all';run();});
+      if(universe.value==='watch')action(chips,'Watchlist ×',()=>{universe.value='all';run();});
       if(basket)action(chips,basket.name+' ×',()=>{basket=null;run();});
       for(const r of rules){
         (keys[r.tf]??=new Set()).add(r.key);
-        element(chips,'span',[r.tf,api.fields[r.key],r.op,r.value].join(' '));
+        action(chips,[r.tf,api.fields[r.key],r.op,r.value,'×'].join(' '),()=>{
+          function prune(g){
+            for(const child of g.rules)if(child.rules)prune(child);
+            g.rules=g.rules.filter(c=>c!==r&&(!c.rules||c.rules.length));
+          }
+          prune(group);state.filter=group;state.preset='';options();builder();run();
+        });
       }
-      shown=rules.filter(r=>r.tf==='1d').map(r=>r.key);
+      shown=rules.filter(r=>r.tf===tf).map(r=>r.key);
       save();records=[];render();cancel.hidden=false;
-      const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s)));
+      const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s))&&(!members||members.members.includes(s))&&(universe.value!=='watch'||pinnedTickers.includes(s)));
       let stale=0,missing=0,unknown=0;
       const live=()=>id===job&&root.isConnected;
       const fresh=Object.fromEntries(api.frames.map(tf=>[tf,api.snapshot('IHSG',tf)?.last_date]));
@@ -297,11 +373,12 @@ const ResearchDesk=(()=>{
           }
         }
         Object.assign(rows['1d'],ranking?.get(s));
+        if(signal&&!matchScreenerSection(rows[tf],...signal.split('/')))return;
         const match=api.match(group,rows);
         if(match===null)unknown++;
         if(match){
           const reason=rules.filter(r=>api.test(r,rows[r.tf])).map(r=>r.tf+' '+api.fields[r.key]+' '+fmt(rows[r.tf][r.key])).join(' · ');
-          output.push({...rows['1d'],ticker:s,reason});
+          output.push({...rows[tf],...ranking?.get(s),ticker:s,sector:rows['1d'].sector,reason,daily:rows['1d']});
         }
       }
       for(let i=0;i<symbols.length;i+=8){
@@ -312,10 +389,11 @@ const ResearchDesk=(()=>{
       }
       if(!live())return;
       cancel.hidden=true;records=output;offset=0;
-      status.textContent=output.length+' matches · '+(symbols.length-stale-missing-unknown)+' / '+symbols.length+' evaluated · '+stale+' stale excluded · '+missing+' missing · '+unknown+' unavailable / warm-up · '+fresh['1d'];
-      render();if(state.inspector)inspect(selected);
+      status.textContent=output.length+' matches · '+(symbols.length-stale-missing-unknown)+' / '+symbols.length+' evaluated · '+stale+' stale excluded · '+missing+' missing · '+unknown+' unavailable / warm-up · '+fresh[tf];
+      render();if(!panels.inspector.hidden)inspect(selected);
     }
-    symbols();builder();layout();run();
+    instance={root,move};
+    symbols();builder();move(page);run();
   }
   return {mount,launch,open,select,block,spark,fmt,presets};
 })();

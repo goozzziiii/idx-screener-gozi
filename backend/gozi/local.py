@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from backend.gozi.personal import outside_git
-from backend.gozi import versions, archive
+from backend.gozi import versions, archive, build_info
 from backend.gozi.production import load
 
 APP = Path(__file__).resolve().parents[2]
@@ -17,6 +17,7 @@ APP = Path(__file__).resolve().parents[2]
 def server(directory, port=8787, historical=False):
     root = outside_git(directory)
     lock = Lock()
+    build = build_info.metadata()
 
     def update():
         if historical:
@@ -75,6 +76,7 @@ def server(directory, port=8787, historical=False):
                 return self.send_error(404)
             content = path.read_bytes()
             if name == "index.html":
+                content = build_info.stamp(content.decode("utf-8"), build).encode()
                 content = content.replace(b"<head>", b'<head><meta name="gozi-local" content="' + status.encode() + b'">', 1)
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")

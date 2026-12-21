@@ -1,5 +1,5 @@
 async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
-  if (window.goziShell?.route==='screener') goziShell.navigate('chart');
+  if (['screener','symbols','watchlist'].includes(window.goziShell?.route)) goziShell.navigate('chart');
   const tkr = ticker.toUpperCase();
   if (typeof isReplayActive !== 'undefined' && isReplayActive && targetPane === 0 && typeof exitReplayMode === 'function') {
     exitReplayMode();

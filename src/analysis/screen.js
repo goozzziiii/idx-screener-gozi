@@ -6,7 +6,7 @@ const Intelligence=(()=>{
   const fields={
     marketRank:'Market percentile',sectorRank:'Sector percentile',excess:'vs IHSG (pp)',sectorExcess:'vs sector (pp)',
     rel_ihsg:'Relative change vs IHSG',close:'Price',change_pct:'Change %',volume:'Volume',tx_miliar:'Value · Rp bn',market_cap_t:'Cap · Rp tn',
-    beta:'Beta',sector:'Sector',industry:'Industry',crt:'CRT',fvg:'FVG',ifvg:'iFVG',sweep:'Sweep',
+    vol_ratio:'RVOL · snapshot',beta:'Beta',sector:'Sector',industry:'Industry',crt:'CRT',fvg:'FVG',ifvg:'iFVG',sweep:'Sweep',
     mss_choch:'MSS / CHoCH',ob_tap:'Order block',rsi_div:'RSI divergence',macd_div:'MACD divergence',
     pattern_name:'Legacy pattern',flow_score:'Flow',confluence:'Confluence',structure:'Structure',
     kde:'Nearest KDE',fib:'Nearest Fib cluster',compression:'Squeeze flag',

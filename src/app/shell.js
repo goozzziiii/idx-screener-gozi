@@ -13,8 +13,8 @@ function initShell() {
     MARKET:[['market/overview','Market Overview','DES'],['market/rotation','Sector Rotation','rotation'],
       ['market/correlations','Correlations','matrix'],['market/network','Market Network','network'],
       ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
-    RESEARCH:[['chart','Chart','chart'],['financials','Financials','FA'],['screener','Screener','screener'],['news','News','NEWS']],
-    STRATEGY:[['workbench','Workbench','script'],['backtest','Backtest','backtest'],['trading-journal','Trading Journal','all']],
+    RESEARCH:[['chart','Chart','chart'],['screener','Advanced Screener','screener'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch'],['financials','Financials','FA'],['news','News','NEWS']],
+    STRATEGY:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],['trading-journal','Trading Journal','all']],
     PORTFOLIO:[['portfolio','Portfolio','portfolio'],['risk','Risk Management','shield']],
     SYSTEM:[['settings','Settings','properties']]
   };
@@ -100,15 +100,18 @@ function initShell() {
     page.hidden=path==='chart'||path==='backtest';
     page.replaceChildren();page.scrollTop=0;
     if(path==='chart'){
+      if(activeScreenerTab==='screener')ResearchDesk.mount(sidebar);
       if(phone.matches && deskNode('chart-section').classList.contains('hidden')) mobileSwitchView('chart');
       resizeWorkspace();
       if(range) mainChart.timeScale().setVisibleLogicalRange(range);
     } else if(path==='backtest') openBacktestStudio(run,true);
     else if(path==='screener'){
-      const marker=document.createComment('drawer'), tab=activeScreenerTab;
       ResearchDesk.mount(page);
+      restoreDrawer=()=>ResearchDesk.mount(sidebar);
+    } else if(['symbols','watchlist'].includes(path)){
+      const marker=document.createComment('drawer'), tab=activeScreenerTab;
       sidebar.before(marker);page.append(sidebar);
-      switchScreenerTab('screener');
+      switchScreenerTab(path==='symbols'?'all':'watch');
       restoreDrawer=()=>{marker.replaceWith(sidebar);switchScreenerTab(tab);};
     } else if(['news','research','financials'].includes(path)){
       const select=element(page,'select');select.ariaLabel='Instrument';
@@ -124,6 +127,7 @@ function initShell() {
       };
       select.onchange();
     } else if(path==='settings'){
+      buildIdentity(element(page,'article'));
       action(page,'Toggle theme',toggleTheme);
       action(page,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);

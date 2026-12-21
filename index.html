@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="src/styles/desk.css">
 <link rel="stylesheet" href="src/styles/shell.css">
 <link rel="stylesheet" href="src/styles/intelligence.css">
+<link rel="stylesheet" href="src/styles/research.css">
 <link rel="stylesheet" href="src/styles/polish.css">
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
@@ -180,7 +181,7 @@
       <span class="hidden md:inline">&gt;MA50: <b id="brd-ma50" class="t-text-main">0%</b></span>
       <span class="hidden lg:inline border-l t-border pl-3" style="color:var(--bear)"><span class="font-bold">[BEAR CRT]</span> <b id="brd-bear-crt">0</b></span>
     </div>
-    <div class="freshness"><span>Snapshot</span><time id="last-updated">—</time></div>
+    <button id="build-id" onclick="goziShell.navigate('settings')" title="Build and data details">Build</button><div class="freshness"><span>Snapshot</span><time id="last-updated">—</time></div>
   </div>
 
   <!-- 3. MAIN WORKSPACE -->
@@ -490,15 +491,8 @@
     <!-- RIGHT: SCREENER & ALL STOCKS DRAWER -->
     <aside id="screener-drawer" class="w-full sm:w-[540px] t-bg-panel border-l t-border flex flex-col shrink-0 z-20 transition-all duration-150">
       <div class="h-9 border-b t-border px-2.5 flex items-center justify-between shrink-0">
-        <div class="flex items-center space-x-1">
-          <button onclick="switchScreenerTab('all')" id="tab-all" title="Symbols and pinned stocks" class="px-2.5 py-1 text-[11px] font-bold border-b-2 border-[#fb8b1e] t-accent-text">
-            Symbols (<span id="count-all">0</span>)
-          </button>
-          <button onclick="switchScreenerTab('screener')" id="tab-screener" class="px-2.5 py-1 text-[11px] font-semibold border-b-2 border-transparent t-text-muted">
-            Screener <span id="count-filtered"></span>
-          </button>
-        </div>
-
+        <div class="panel-heading"><strong id="panel-name">Symbols Explorer</strong>
+          <span id="count-all"></span><span id="count-filtered" hidden></span></div>
         <div class="flex items-center space-x-1">
           <div class="flex items-center space-x-0.5 t-bg-sub p-0.5 rounded-xs border t-border">
             <button onclick="setScreenerTF('1d')" id="scr-tf-1d" class="px-2 py-0.5 text-[11px] font-bold rounded-xs t-accent-bg">1D</button>

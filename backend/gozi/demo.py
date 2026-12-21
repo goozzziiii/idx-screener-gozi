@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from backend.gozi import daily, personal, production
+from backend.gozi import daily, personal, production, build_info
 
 
 def verify_site(site):
@@ -81,7 +81,7 @@ def build(site):
                 shutil.copyfile(name,site / name)
     shutil.copyfile("search-filter-ui.js",site / "search-filter-ui.js")
     html = Path("index.html").read_text().replace("<head>",'<head><meta name="gozi-demo" content="synthetic">')
-    (site / "index.html").write_text(html)
+    (site / "index.html").write_text(build_info.stamp(html, build_info.metadata()))
     verify_site(site)
 
 

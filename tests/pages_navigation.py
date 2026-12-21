@@ -24,6 +24,7 @@ with sync_playwright() as pw:
     p.click('#workspace-rail [data-action=screener]')
     if expected:
         assert p.locator('#build-id').get_attribute('data-sha')==expected
+        assert p.is_visible('#build-id')
         print('DEPLOYED',p.locator('#build-id').inner_text(),expected)
         p.wait_for_selector('.compact-scan .scan-grid tbody tr')
         assert not p.is_visible('#tab-all')
@@ -38,6 +39,9 @@ with sync_playwright() as pw:
     capture('advanced')
     if expected:
         assert p.locator('.criteria').get_by_text('RSI',exact=False).count()
+        p.locator('#intelligence').get_by_role('button',name='Filter Builder',exact=True).click()
+        p.wait_for_selector('[aria-label=Field]')
+        capture('builder')
         for path in ['symbols','watchlist','settings','chart']:
             p.click(f'#global-nav a[href="#/{path}"]')
             capture(path)
