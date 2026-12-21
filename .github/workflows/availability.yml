@@ -21,12 +21,12 @@ jobs:
               try:
                   with http.build_opener(Direct).open('https://'+host+path,timeout=12) as response:
                       html=response.read(1500000).decode(errors='replace')
-                      print(host,path,response.status)
+                      print("::notice::"+host, host,path,response.status)
                       if host.endswith('workers.dev'):
-                          print('build',re.findall(r'gozi-build" content="([\d.rc-]+)" data-sha="([a-f0-9]{40})"',html))
-                          print('personal marker', 'name="gozi-local"' in html)
+                          print("::notice::"+host, 'build',re.findall(r'gozi-build" content="([\d.rc-]+)" data-sha="([a-f0-9]{40})"',html))
+                          print("::notice::"+host, 'personal marker', 'name="gozi-local"' in html)
                       else:
-                          print(sorted(set(re.findall(r'/feed[s]?/[\w/-]+\.(?:xml|rss)',html)))[:20])
-                          print('usage markers',re.findall(r'public domain|may be reproduced|permission is not required|not copyrighted',html,re.I))
+                          print("::notice::"+host, sorted(set(re.findall(r'/feed[s]?/[\w/-]+\.(?:xml|rss)',html)))[:20])
+                          print("::notice::"+host, 'usage markers',re.findall(r'public domain|may be reproduced|permission is not required|not copyrighted',html,re.I))
               except Exception as exc:
-                  print(host,path,type(exc).__name__,getattr(exc,'code',None))
+                  print("::notice::"+host, host,path,type(exc).__name__,getattr(exc,'code',None))
