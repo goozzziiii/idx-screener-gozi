@@ -87,3 +87,7 @@ Double reversals require two similar extremes (2% default). Head and shoulders u
 Run tests/swings.cjs, studies.cjs, pro.cjs, shapes.cjs, harmonics.cjs and benchmark.cjs in Node. Run tests/parity.py with pandas and Node for population deviation, Z-score, WMA, regression, ROC and bandwidth at 1e−9 absolute tolerance. Use tests/advanced.py on a generated demo via GOZI_DEMO_URL. tests/private_browser.py accepts GOZI_PYTHON for a separate backend interpreter. Screenshots use simulated prices.
 
 Synthetic 320-bar medians over 21 runs on this workspace were 14.26 ms for 34 studies, 0.99 ms for harmonic evaluation and 0.30 ms for chart shapes including pivots. Chromium smoke at 1440/1920/390 measured 979/747/665 ms to initial data, 209/155/99 ms to switch, 22.88/32.05/24.73 ms per replay step. These single-run figures are not guarantees. Existing multi-chart lifecycle test held 28 canvases and 756 listeners over repeated changes. Additional panes consume vertical space. Only the main chart has full studies. Replay currently rebuilds bounded history. Sector RS, KDE, independent Fibonacci clusters, 5-0, triple reversals, automated wave counts, Gann and expanded position tools remain open. Full reference parity for all legacy and new indicators, adjusted returns and slippage are unresolved.
+
+## K2 measurement limits
+
+Screener ranks ATR14 as a percentage of close on available snapshots. The 52-week panel requires the full window against observed IHSG sessions. Calendar results use aligned observations. Neither ranking nor calendar summaries are entry rules.

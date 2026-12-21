@@ -1,12 +1,12 @@
 # GOZI Terminal · Roadmap
 
+K2 menambahkan tampilan Screener, perbandingan instrumen, alat bantu chart, jurnal Personal dan transfer pengaturan. [Cakupan dan pekerjaan tersisa](NEXT_SPRINT.md). Portfolio dan Risk Management masih direncanakan.
+
 ## v1.6 · Quantitative Intelligence
 
 A · Research navigation. B–C · Personal session panels, event cache, historical studies and exported rules. D1 · Realized single-instrument performance report. D2 · Chronological validation and resampling. E · Return correlations and pair inspector. F · Common-panel network. G · Local studies and synthetic backtests. H · Equal-weight validation. I · Rotation transitions. J · Owner-managed supplementary data staging. No automated feed activation.
 
-Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 
-Checkpoint aktif **v1.5 Graphite Intelligence · analisis historis**. [Checkpoint dan hasil tes](PROJECT_STATUS.md).
 
 | Versi | Fokus | Status |
 |---|---|---|
@@ -26,7 +26,7 @@ Checkpoint aktif **v1.5 Graphite Intelligence · analisis historis**. [Checkpoin
 | 1.3.2 | Fundamental dan Corporate Actions | Profil arsip dan kontrak aksi, feed tertunda |
 | 1.4.1 | Personal dan Advanced Technical Analysis | [Validasi offline](docs/technical-analysis.md) |
 | 1.5 | Graphite Intelligence | [Implementasi dan validasi](docs/graphite-intelligence.md) |
-| 1.6 | Market Correlations dan Market Network | Riset direncanakan |
+| 1.6 | Quantitative Intelligence | [K2 dan batas validasi](NEXT_SPRINT.md) |
 
 ## Agenda lanjutan
 
@@ -34,7 +34,7 @@ Checkpoint aktif **v1.5 Graphite Intelligence · analisis historis**. [Checkpoin
 
 **v1.5** · Screener, filter bertingkat, ranking, sentimen dan rotasi tersedia. Cakupan klasifikasi resmi, tanggal efektif, feed dividen dan data live tetap terbatas.
 
-**v1.6 · Riset mendatang.** Validasi di luar sampel untuk sentimen dan bobot, frekuensi bersyarat, ukuran sampel, interval kepercayaan, stabilitas, walk-forward, serta pengujian edge dan biaya transaksi. Riset korelasi, jaringan dan clustering. Tetapkan universe historis, kalender bersama, penanganan corporate action, hari tanpa perdagangan dan batas minimum observasi. Bandingkan korelasi return serta return relatif terhadap IHSG pada beberapa jendela. Uji stabilitas klaster dan sensitivitas ambang link di luar sampel. Tampilkan tanggal, cakupan dan ketidakpastian. Hubungan statistik tidak menunjukkan sebab akibat. Modul aktif hanya setelah hasil dan kontrak data tervalidasi.
+**v1.6 · Agenda validasi lanjutan.** Validasi di luar sampel untuk sentimen dan bobot, frekuensi bersyarat, ukuran sampel, interval kepercayaan, stabilitas, walk-forward, serta pengujian edge dan biaya transaksi. Riset korelasi, jaringan dan clustering. Tetapkan universe historis, kalender bersama, penanganan corporate action, hari tanpa perdagangan dan batas minimum observasi. Bandingkan korelasi return serta return relatif terhadap IHSG pada beberapa jendela. Uji stabilitas klaster dan sensitivitas ambang link di luar sampel. Tampilkan tanggal, cakupan dan ketidakpastian. Hubungan statistik tidak menunjukkan sebab akibat. Modul aktif hanya setelah hasil dan kontrak data tervalidasi.
 
 ## Rekomendasi berikutnya
 

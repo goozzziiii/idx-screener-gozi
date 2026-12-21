@@ -1,5 +1,9 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## K2 · 03a3c68d
+
+[Acceptance and continuation](NEXT_SPRINT.md) covers D1 recovery through K2. [Deployment](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50806792907) succeeded. [Live Chromium](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50807239852) verified the visible build element and exact revision, DEMO scope, chart, scan, matrix, network, research, performance, validation, overview and rotation. Personal journal entry was unavailable publicly as intended. [Runner screenshots](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50807239852/artifacts/17441155479) have limited retention. Subsequent documentation commits do not republish the site.
+
 ## B–D1 · Recovery from ac4af77e
 
 B1 0376e359 and B2 78c9a3c5 established private session panels and cached event reconstruction. C1 c1ebcf72, C2 7880ad5d and C3 ac4af77e added [offline studies, harmonic cohorts and builder replay](docs/quantitative-research.md). These are local tools, with conditional data coverage dependent on owner-supplied dated records. No public research cache.

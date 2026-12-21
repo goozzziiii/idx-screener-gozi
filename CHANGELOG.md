@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-k2 · Lightweight research and productivity
+
+Advanced Screener gains alternative views and normalized volatility ranks. Workbench adds comparison and seasonality. Overview checks full 52-week windows. Chart tools add sizing, targets, fees, weighted cost, recent symbols and Personal notes and alerts. Personal Trading Journal Lite records closed longs. Settings transfers selected preferences. [Tests and limits](NEXT_SPRINT.md).
+
 ## v1.6.0-j · Data readiness
 
 Added private supplementary CSV staging, integrity and session coverage checks, and an owner-calendar-aware exchange clock.

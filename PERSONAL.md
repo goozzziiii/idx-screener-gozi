@@ -1,5 +1,11 @@
 # GOZI Personal v1.4.1
 
+## K2 · Keep a separate local backup
+
+Use GOZI.cmd with the existing external private folder and the same browser profile and loopback URL. Export Trading Journal CSV and symbol notes separately before clearing browser storage or changing origin. Notes, journal and alerts live in browser storage, outside SQLite. Anyone with profile access may read them. Keep all exports outside Git. Settings backup includes watchlists and layouts and excludes the journal, notes and alerts. Restoring settings replaces the supported preferences. Importing journal rows appends them.
+
+Chart → Tools checks available closes only. Keep the app open and check observation dates. Calculators assume the fees you enter and cannot place orders. Market Overview needs verified local calendar records for a countdown. A launch does not establish provider access or scheduler success.
+
 Untuk v1.6 gunakan salinan kode terbaru di folder terpisah. Pertahankan direktori data privat di luar checkout. Tutup server lama, lalu jalankan GOZI.cmd dari folder baru dengan direktori data yang sama. Buka Settings dan pastikan mode Personal, commit, sesi IHSG dan jumlah emiten tertinggal sesuai. Pembaruan Pages tidak memperbarui laptop. Tanda * menunjukkan perubahan lokal pada kode. Tanpa metadata Git atau arsip berstempel, commit ditampilkan sebagai unversioned.
 
 Untuk v1.5 gunakan launcher yang sama. Pilih Screener untuk pemindaian, Market Overview untuk Calculate breadth & sentiment, atau Sector Rotation untuk Calculate rotation. Data lokal dimuat saat diperlukan. Simpan CSV di luar repo. [Panduan analisis](docs/graphite-intelligence.md).

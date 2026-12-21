@@ -53,3 +53,7 @@ PRIVATE_ROOT/research.sqlite3 is separate from immutable market snapshots. The r
 ## Supplementary observations
 
 The private supplement.sqlite3 key is category, symbol, field, effective, available_at. Value, unit and source are required. Conflicting same-key rows roll back the batch. Exact reimports are idempotent. Research and original snapshots remain separate. Only aggregate coverage and available session intervals are exposed on same-origin loopback. Supplement records remain staged pending individual semantic and licensing checks.
+
+## Settings transfer
+
+gozi.settings/1 accepts schema, density2, desktopNav, layouts2, indicatorSets2 and watchlists2. See src/app/settings-transfer.js for exact nested validation. Journal CSV is a separate local format. No OHLCV schema change.

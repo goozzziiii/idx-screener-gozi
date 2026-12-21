@@ -85,3 +85,7 @@ Run the Node suites, then `node tests/intelligence.js SNAPSHOT/data` for an offl
 These permanent images reproduce the builds locally. Separate live evidence is available in the deployment test artifacts for 30 days.
 
 [Legacy rail](screenshots/v1.6/before.png) · [Compact](screenshots/v1.6/compact.png) · [Advanced](screenshots/v1.6/advanced.png) · [Builder and inspector](screenshots/v1.6/builder.png) · [Symbols](screenshots/v1.6/symbols.png) · [Watchlist](screenshots/v1.6/watchlist.png) · [Settings](screenshots/v1.6/settings.png) · [Chart](screenshots/v1.6/chart.png)
+
+## K2 navigation
+
+Use Presentation in Advanced Screener to change views. Choose comparison and seasonality in Workbench. Open Tools in Chart for sizing and recent symbols. Personal adds notes, alerts and Trading Journal Lite. Settings exports selected preferences. See [coverage](../NEXT_SPRINT.md).

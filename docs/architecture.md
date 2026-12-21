@@ -150,3 +150,7 @@ The scheduled workflow keeps its existing two weekday triggers and manual dispat
 - Both Pages jobs call backend/gozi/demo.py. The builder uses generated OHLCV, allowlists six JSON files and copies tracked static app assets and notices. It never copies repository data or a snapshot directory. The demo and personal client disable raw GitHub fallback. Historical public repository data remains accessible independently of Pages.
 - src/analysis separates studies, directional swings, harmonic projection/state and chart shapes from src/features rendering. Registry, tabs, indicator templates and favorites retain existing storage keys. Independent charts subscribe to main logical ranges and crosshair movements. Removing them releases chart, observer and subscriptions. The main chart owns detailed analysis, comparison panes retain their earlier behavior.
 - See [technical notes](technical-analysis.md), [source register](../OPEN_SOURCE_MAP.md) and [screenshots](screenshots/v1.4/). Legacy Python patterns are a separate snapshot mode. New JS detectors consume chart prefixes only. Future screeners must version their results and validate parity before mixing the two.
+
+## K2 boundaries
+
+scan-views renders the current result without rerunning studies. calendar and trade-math are pure calculation modules. journal shares closed-trade calculations with performance. Personal browser records stay origin-local. Public verification checks the stamped synthetic build after deployment.

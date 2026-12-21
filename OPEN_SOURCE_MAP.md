@@ -15,3 +15,7 @@ The previous handoff lived in the supplied OPEN_SOURCE_MAP.md attachment. This r
 | [niall-oc/pyharmonics](https://github.com/niall-oc/pyharmonics/tree/633512175763d60af1fcb0d3383849bc4890a340) | LICENSE. src/pyharmonics/constants.py retrieved but excluded | Restrictive NOC. No code or constants adapted. |
 
 Licenses above do not grant market-data rights. No external indicator scripts, paid feeds or statistical research services are enabled. pandas and NumPy supply independent numerical checks. TA-Lib, Pine, external trading platforms and backtesting.py were not used as parity references.
+
+## v1.6 D–K2
+
+In-repository JavaScript analytics, DOM, canvas and SVG reuse the existing application. No new third-party runtime components or copied provider datasets. NumPy and pandas provide independent checks. Playwright drives Chromium regression tests.
