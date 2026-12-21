@@ -59,3 +59,18 @@ body[data-nav=expanded]{--nav-width:238px}
  .compact-scan .scan-grid :is(td,th){font-size:12px;padding:8px}
 }
 @media(max-width:767px){#global-nav{max-width:85vw}#build-id{font-size:9px}}
+
+#bt-report{margin:auto;width:min(940px,96vw);max-height:90dvh;overflow:auto;background:var(--bg-panel);color:var(--text-main);border:var(--hairline);border-radius:12px;padding:0 18px 18px;font:12px/1.55 var(--ui-font);font-variant-numeric:tabular-nums}
+#bt-report::backdrop{background:#060a11a6}
+#bt-report header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:12px 0;background:var(--bg-panel);z-index:1;font-size:15px}
+#bt-report button{padding:4px 10px;border-radius:6px;color:var(--accent);background:var(--accent-soft)}
+#bt-report h3{margin-top:16px;margin-bottom:6px;font-weight:bold}
+#bt-report :is(dt,p,small){color:var(--text-muted)}
+#bt-report svg{width:100%;height:90px;background:var(--bg-sub)}
+#bt-report dl{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:4px}
+#bt-report dl>div{background:var(--bg-sub);padding:8px}
+#bt-report dd{font-weight:650;font-size:14px}
+#bt-report section{overflow:auto}
+#bt-report table{width:100%;text-align:right}
+#bt-report :is(td,th){padding:6px}
+#bt-report .bucket{background:linear-gradient(90deg,var(--accent-soft) var(--share),transparent var(--share));padding:4px 8px;margin-bottom:3px}

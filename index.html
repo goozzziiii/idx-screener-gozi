@@ -751,7 +751,7 @@
       <!-- Trade History Table -->
       <div class="h-44 t-bg-panel flex flex-col shrink-0">
         <div class="px-3 py-1.5 border-b t-border flex items-center justify-between text-[10px] font-bold t-text-muted shrink-0">
-          <span>RIWAYAT TRANSAKSI SIMULASI (KLIK BARIS UNTUK FOKUS DI CHART)</span>
+          <button id="bt-performance" disabled class="t-accent-text">Performance ↗</button><span>TRADE HISTORY</span>
           <button onclick="exportBacktestCSV()" class="px-2 py-0.5 rounded-xs t-bg-sub border t-border t-accent-text hover:opacity-90">Export CSV</button>
         </div>
         <div class="grid grid-cols-12 px-3 py-1 text-[9.5px] font-bold t-text-muted border-b t-border t-bg-sub shrink-0">
@@ -1018,6 +1018,8 @@
 <script src="src/features/interactions.js"></script>
 <script src="src/features/drawings.js"></script>
 <script src="src/features/replay.js"></script>
+<script src="src/analysis/performance.js"></script>
+<script src="src/app/performance.js"></script>
 <script src="src/features/backtest.js"></script>
 <script src="src/features/screener.js"></script>
 <dialog id="research" aria-label="Riset saham">

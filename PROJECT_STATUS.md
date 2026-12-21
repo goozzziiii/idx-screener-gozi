@@ -1,5 +1,11 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## B–D1 · Recovery from ac4af77e
+
+B1 0376e359 and B2 78c9a3c5 established private session panels and cached event reconstruction. C1 c1ebcf72, C2 7880ad5d and C3 ac4af77e added [offline studies, harmonic cohorts and builder replay](docs/quantitative-research.md). These are local tools, with conditional data coverage dependent on owner-supplied dated records. No public research cache.
+
+D1 recovered from the staged application and tests plus two synthetic screenshots and the browser test. Remote backup backup/v1.6-d1-ac4af77e. [Single-instrument report](docs/backtest-methodology.md) reuses the completed ledger. D2 and E–J remain pending.
+
 ## A · Research navigation
 
 [Live before](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50720722691/artifacts/17403978669) · [Live after](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50721983608/artifacts/17405041083) · Chromium verified the published build SHA and navigation. The runner captured the images. Artifact download here returned HTTP 403, so visual inspection used the corresponding local synthetic builds.

@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## v1.6.0-d1 · Performance
+
+Recovered the Backtest report, checked realized returns against the original curve, added strict benchmark alignment and independent numerical fixtures. Previous v1.6 B–C milestones provide personal offline research and rule exports.
+
 ## v1.6.0-a · Research navigation
 
 - Open Compact Screener directly from the chart rail. Maximize and dock retain one running scan, including its basket, search and selected row.

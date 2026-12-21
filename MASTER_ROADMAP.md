@@ -2,7 +2,7 @@
 
 ## v1.6 · Quantitative Intelligence
 
-A · Research navigation and deployment identity landed in 73f4ccc1. Next, validate session-aligned returns and point-in-time event storage before event studies, backtest analytics, correlations, network clustering, Workbench, sentiment validation, rotation and enrichment. These are separate acceptance gates.
+A · Research navigation. B–C · Personal session panels, event cache, historical studies and exported rules. D1 · Realized single-instrument performance report. Next gates are D2 robustness, correlations, network clustering, Workbench, sentiment validation, rotation and enrichment.
 
 Navigasi global 1.2.6 mencakup workspace Market, Research, Screener dan Backtest. Dividend Calendar menampilkan status cakupan. Correlations, Market Network, Workbench, Trading Journal, Portfolio serta Risk Management masih direncanakan.
 

@@ -140,7 +140,11 @@ window.addEventListener('resize', () => {
   if (!document.getElementById('backtest-workspace').classList.contains('hidden')) resizeBacktestCharts();
 });
 
+let backtestRequest=0;
 async function runBacktestEngine() {
+  const request=++backtestRequest;
+  const report=document.getElementById('bt-performance');
+  report.disabled=true;report.onclick=null;
   const errBox = document.getElementById('bt-script-error');
   errBox.classList.add('hidden');
   const ticker = (document.getElementById('bt-ticker').value || 'BBCA').trim().toUpperCase();
@@ -149,6 +153,7 @@ async function runBacktestEngine() {
 
   const options=backtestInputs('bt-');
   const json = await fetchJsonWithFallback(`data/charts/${ticker}.json`);
+  if(request!==backtestRequest)return;
   if (!json?.[tf]?.candles?.length) {
     showToast(`Data historis ${ticker} (${tf.toUpperCase()}) tidak ditemukan.`);
     return;
@@ -158,6 +163,16 @@ async function runBacktestEngine() {
     const result=evaluateStrategy(json[tf],code,options);
     lastBacktestTrades=result.trades;
     renderBacktestResults(result);
+    report.disabled=false;
+    report.onclick=async()=>{
+      report.disabled=true;
+      const index=await fetchJsonWithFallback('data/charts/IHSG.json').catch(()=>null);
+      if(request!==backtestRequest)return;
+      report.disabled=false;
+      if(document.getElementById('backtest-workspace').classList.contains('hidden'))return;
+      try{performanceReport({result,options,ticker,tf},index?.[tf]?.candles||[]);}
+      catch(error){showToast(error.message);}
+    };
   } catch(error) {
     errBox.textContent=error.message;
     errBox.classList.remove('hidden');
