@@ -1,0 +1,32 @@
+name: Public service diagnostics
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check public build markers and official RSS directories only
+        shell: python
+        run: |
+          import re, urllib.request as http
+          class Direct(http.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          for host,path in [('goziterminal.gozii.workers.dev','/'),
+                            ('www.federalreserve.gov','/feeds/feeds.htm'),
+                            ('www.federalreserve.gov','/disclaimer.htm'),
+                            ('www.bls.gov','/feed/'),
+                            ('www.bls.gov','/bls/linksite.htm')]:
+              try:
+                  with http.build_opener(Direct).open('https://'+host+path,timeout=12) as response:
+                      html=response.read(1500000).decode(errors='replace')
+                      print(host,path,response.status)
+                      if host.endswith('workers.dev'):
+                          print('build',re.findall(r'gozi-build" content="([\d.rc-]+)" data-sha="([a-f0-9]{40})"',html))
+                          print('personal marker', 'name="gozi-local"' in html)
+                      else:
+                          print(sorted(set(re.findall(r'/feed[s]?/[\w/-]+\.(?:xml|rss)',html)))[:20])
+                          print('usage markers',re.findall(r'public domain|may be reproduced|permission is not required|not copyrighted',html,re.I))
+              except Exception as exc:
+                  print(host,path,type(exc).__name__,getattr(exc,'code',None))
