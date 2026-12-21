@@ -75,10 +75,8 @@ with sync_playwright() as pw:
         p.evaluate("document.querySelector('#bt-report').scrollTop=99999")
         capture('validation')
         p.keyboard.press('Escape')
-        visit('trading-journal')
-        assert 'Personal only' in p.inner_text('#personal-journal')
-        assert 'Planned' not in p.locator('#global-nav a[href="#/trading-journal"]').text_content()
-        capture('journal-access')
+        for hidden in ['trading-journal','portfolio','risk']:
+            assert not p.locator(f'#global-nav a[href="#/{hidden}"]').count()
         assert not p.get_by_text('Record trade',exact=True).count()
         visit('market/overview')
         p.click('#sentiment button')

@@ -151,3 +151,68 @@ body[data-nav=expanded]{--nav-width:238px}
 #sentiment .part-bar:empty{height:6px}
 #sentiment .breadth-line{padding:12px;background:var(--bg-sub);border-radius:8px}
 @media(max-width:760px){#sentiment .sentiment-data{grid-template-columns:minmax(0,1fr)}}
+
+/* Graphite release surfaces. Keep chart canvases outside transition rules. */
+:root{--desk-gap:10px;--desk-row:32px;--desk-motion:140ms;--desk-border:1px solid var(--border-main)}
+#shell-page,#shell-head,#backtest-workspace,.gozi-editor{font-family:var(--ui-font);font-variant-numeric:tabular-nums lining-nums}
+#shell-head{border-bottom:var(--desk-border);background:var(--bg-panel);min-height:42px}
+#shell-head h1,#shell-page h2,.gozi-editor header{letter-spacing:-.025em}
+#shell-page h2{font-size:clamp(17px,1.35vw,21px);line-height:1.3}
+#shell-page h3{font-size:13px;margin:10px 0 7px}
+#shell-page article{padding:14px;border-radius:var(--radius)}
+#shell-page .market-table :is(td,th){padding:7px 10px;font-size:12px;line-height:1.4}
+#shell-page .market-table th{background:var(--bg-sub);position:sticky;top:0;z-index:1}
+#shell-page .market-table td:not(:first-child){text-align:right}
+#shell-page .market-table tr:hover td{background-color:var(--bg-hover)}
+#shell-page .ratio-table{grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr));gap:var(--desk-gap)}
+#shell-page .ratio-table div{padding:12px;background:var(--bg-sub);border:var(--desk-border);border-radius:var(--radius)}
+#shell-page .ratio-table dd{margin:6px 0 0;font-size:18px;font-weight:620}
+#shell-page .headlines a{padding:10px 0 4px;margin:6px 0 0;border-top:var(--desk-border)}
+#shell-page :is(select,input:not([type=checkbox]),button):not(#screener-drawer *, .tiles *, .scan-grid *, .metric-tiles *){min-height:var(--desk-row);border:var(--desk-border);max-width:100%}
+#shell-page :is(select,input,button):disabled{opacity:.6;cursor:not-allowed}
+#shell-page .intel-bar{row-gap:5px}
+#shell-page :is(.rotation-plot,.relations svg) text{font:600 13px var(--ui-font);paint-order:stroke;stroke:var(--bg-panel);stroke-width:3px;pointer-events:none}
+#shell-page .relations svg text{font-size:20px}
+#shell-page .rotation-plot g:is(:hover,:focus-visible){opacity:1!important;cursor:pointer}
+#shell-page .rotation-plot g:focus-visible circle,.relations circle:focus-visible{stroke:var(--accent);stroke-width:4px}
+#shell-page :is(.rotation-plot,.relations svg){max-width:100%;height:auto}
+#shell-page .relations details>p{border-bottom:var(--desk-border);padding:4px;font-size:12px}
+#shell-page summary{font-weight:550;cursor:pointer}
+#shell-page .session-line{gap:10px 18px;padding:10px 0}
+#shell-page .breadth{gap:var(--desk-gap)}
+#shell-page .breadth>div{padding:12px}
+#shell-page [role=status]{color:var(--text-muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+
+#startup-error{position:fixed;inset:0;z-index:99999;display:grid;align-content:center;justify-items:center;gap:16px;background:var(--bg-main);color:var(--text-main);padding:20px}
+#startup-error button{background:var(--accent);color:#141820;padding:8px 16px;border-radius:var(--radius)}
+.gozi-editor :is(input,select,button){min-height:28px;border-radius:var(--radius)}
+:is(#shell-page,#global-nav,#chart-section,.gozi-editor,#backtest-workspace) :is(button,select,input,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#intelligence.compact-scan .intel-rail:not([hidden]){flex:none;max-height:min(44vh,390px)}
+#intelligence.compact-scan .intel-center{flex-shrink:0}
+@media(min-width:1100px){
+ #shell-page{padding:16px 20px}
+ #shell-page>:is(section,article){max-width:1720px}
+ #shell-page .lab{gap:12px}
+}
+@media(max-width:720px){
+ #shell-page{padding:9px}
+ #shell-page article{padding:10px}
+ #shell-page .ratio-table{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell-page .ratio-table dd{font-size:15px}
+ #shell-page .market-table :is(td,th){padding:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(#global-nav,#shell-page,.gozi-editor,#backtest-workspace,.compact-scan) :is(button,summary,a,input,select){transition:color var(--desk-motion),background-color var(--desk-motion),border-color var(--desk-motion)}
+ #global-nav,.gozi-editor[open],#shell-page details[open]>summary,#toast{animation:graphite-enter var(--desk-motion) ease-out}
+ @keyframes graphite-enter{from{opacity:.62}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:0s!important;scroll-behavior:auto!important}
+}
+#shell-page .lab label{gap:3px;margin-bottom:5px}
+#shell-page .lab label :is(input,select):not(#screener-drawer *){margin:0}
+#shell-page .lab>article{scroll-margin-top:12px}
+@media(min-width:941px){
+ #shell-page .lab>article:nth-child(2){position:sticky;top:0}
+ #shell-page .lab>article:nth-child(2):has(.market-table:nth-of-type(2)){position:static}
+}

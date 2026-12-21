@@ -1,6 +1,22 @@
 // ==========================================
 // 7. LOAD DATA & RECOMPUTE ALL INDICATORS
 // ==========================================
+// Compatibility layer for legacy snapshots. Never infer a currency conversion.
+function normalizeSnapshotFields(data){
+  for(const tf of ['1d','1w','1m']){
+    for(const row of Object.values(data[tf]?.all_data||{})){
+      if(!row)continue;
+      // Old snapshots substituted 1 for a missing denominator. Rounded zero
+      // trading value alone is insufficient evidence for a neutral ratio.
+      if(row.vol_ratio===1&&row.tx_miliar===0&&row.avg_tx_miliar===0)row.vol_ratio=null;
+      if(Number.isFinite(row.pbv)&&Math.abs(row.pbv)>=1000){
+        row.pbvReview=row.pbv;
+        row.pbv=null;
+      }
+    }
+  }
+  return data;
+}
 function dailySource() {
   const meta = screenerData?.metadata;
   if(meta?.source==='idx_archive')return 'Historical IDX · Yahoo Finance';

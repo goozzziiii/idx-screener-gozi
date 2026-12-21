@@ -237,7 +237,7 @@ const MarketDesk=(()=>{
         const archived=data?.[g.mode]?.find?.(r=>r.sector===g.name);
         return {...g,tail:frame.value==='1d'?archived?.tail?.slice(-Number(trail.value))||[]:[],archived:true};
       });
-      progress.textContent=universe.length+' baskets · '+new Set(universe.flatMap(g=>g.members)).size+' unique members · Archived trails where available. Calculate for selected window and interval.';
+      progress.textContent=universe.length+' baskets · '+new Set(universe.flatMap(g=>g.members)).size+' unique members · Archived trails · window and continuity unverified. Calculate for selected window and interval.';
       draw();
     }
     const calc=action(root,'Calculate rotation',async()=>{
@@ -250,8 +250,9 @@ const MarketDesk=(()=>{
         if(token!==version||!input)return;
         const {index,series}=input;
         results=universe.map(g=>({...g,history:input,tail:MarketMath.rotation(index,series,g.members,+windowSize.value,+trail.value)}));
-        progress.textContent='Equal-weight · '+index.at(-1).time+' · ≥50% coverage · RS = 100 × basket growth / IHSG growth · momentum = 100 × RS / RS four bars ago';
+        progress.textContent='IHSG · '+tf+' · '+windowSize.value+' bars · equal-weight · '+index.at(-1).time+' · ≥50% coverage · RS = 100 × basket growth / IHSG growth · momentum = 100 × RS / RS four bars ago';
         for(const r of results)if(r.tail.at(-1)?.date!==index.at(-1).time)r.tail=[];
+        progress.textContent+=' · '+results.filter(g=>g.tail.length).length+' / '+results.length+' eligible baskets';
         draw();
       }catch(e){progress.textContent=e.message;}
     });
@@ -275,7 +276,7 @@ const MarketDesk=(()=>{
       const points=rows.flatMap(g=>g.tail);
       const extent=k=>Math.max(.01,...points.map(p=>Math.abs(p[k]-100)));
       const dx=extent('x'),dy=extent('y');
-      if(!points.length)element(chart,'p',rows.length?'Calculate rotation to populate trails. Missing histories stay unranked.':'No matching classifications. Create a personal basket with available symbols.');
+      if(!points.length)element(chart,'p',rows.length?rows[0].history?'Insufficient shared observations for these baskets.':'Calculate rotation to populate trails. Missing histories stay unranked.':'No matching classifications. Create a personal basket with available symbols.');
       function focus(g){
         detail.replaceChildren();
         if(!g)return;
@@ -304,6 +305,7 @@ const MarketDesk=(()=>{
         for(const group of plot.querySelectorAll('g'))group.style.opacity=group.dataset.name===g.name?1:.42;
       }
       pick.onchange=()=>focus(results[+pick.value]);
+      const occupied=[];
       rows.forEach((g,i)=>{
         const tile=action(tiles,g.name,()=>focus(g)),p=g.tail.at(-1);
         tint(tile,p?p.y-100:null);
@@ -312,10 +314,24 @@ const MarketDesk=(()=>{
         const [x,y]=pts.at(-1),fill=colors[g.zone];
         const group=svg(plot,'g',{'data-name':g.name});
         group.onclick=()=>focus(g);
+        group.setAttribute('role','button');group.setAttribute('tabindex','0');
+        group.setAttribute('aria-label',g.name+' · '+g.zone);
+        group.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();focus(g);}};
         svg(group,'title',{},g.name+' · '+p.date);
-        svg(group,'polyline',{points:pts.join(' '),fill:'none',stroke:fill,'stroke-width':1.6});
+        for(let j=1;j<pts.length;j++){
+          if(g.history){
+            const calendar=g.history.index;
+            const t=calendar.findIndex(b=>b.time===g.tail[j].date);
+            if(calendar[t-1]?.time!==g.tail[j-1].date)continue;
+          }
+          svg(group,'polyline',{points:pts.slice(j-1,j+1).join(' '),fill:'none',stroke:fill,
+            opacity:.24+.76*j/(pts.length-1),'stroke-width':2});
+        }
         svg(group,'circle',{cx:x,cy:y,r:5,fill});
-        if(labels.value==='on'&&i<16)svg(group,'text',{x:x+7,y:y-6,fill:'currentColor'},g.name.slice(0,15));
+        if(labels.value==='on'&&i<16&&!occupied.some(a=>Math.abs(a.x-x)<110&&Math.abs(a.y-y)<17)){
+          occupied.push({x,y});
+          svg(group,'text',{x:x+(x>590?-8:8),y:y-7,'text-anchor':x>590?'end':'start',fill:'currentColor'},g.name.slice(0,15));
+        }
       });
       focus(rows.find(r=>r===results[+pick.value])||rows[0]);
       element(matrix,'h3','Momentum ranking · '+rows.length+' baskets');

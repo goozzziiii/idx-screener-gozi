@@ -28,7 +28,7 @@ function researchWorkbench(page){
     div_rsi:'RSI divergence',div_macd:'MACD divergence',kde:'KDE touch',fibonacci:'Fib cluster touch',
     compression:'Compression',macd:'MACD',sma:'Above SMA',stochRSI:'Stoch RSI',relativeStrength:'Relative strength'};
   presets.forEach((p,i)=>events['p'+i]='Rules · '+p.name);
-  const kind=picker(setup,'Event or saved rules',events,'momentum');
+  const kind=picker(setup,'Event or saved rules',events,'momentum',toggle);
   const horizon=picker(setup,'Forward sessions',Object.fromEntries([1,3,5,10,20,60].map(h=>[h,h])),'20');
   const regime=picker(setup,'IHSG · prior 20 sessions',{any:'All regimes',up:'Rising',down:'Falling'},'any');
   action(setup,'Open Rule Builder',()=>goziShell.navigate('screener'));
@@ -62,7 +62,7 @@ function researchWorkbench(page){
   element(notes,'p','Last ten runs on this device. Recheck dataset identity before comparing. Current baskets carry survivorship bias. Returns exclude execution costs in event studies.');
   element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':'Public Demo · synthetic prices only. Historical event studies require GOZI Personal.');
   function toggle(){
-    trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar';
+    trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar'||(mode.value==='study'&&kind.value.startsWith('p'));
     results.replaceChildren();element(results,'h2','Results');
     element(results,'p','Run a configuration to inspect coverage and outcomes.');
   }
@@ -97,17 +97,21 @@ function researchWorkbench(page){
         if(list.length!==1||!all.includes(list[0]))throw Error('Choose one available equity');
         const ticker=list[0],frame=tf.value,code=SCRIPT_PRESETS[template.value];
         const options={initCapital:1e8,riskPct:risk.valueAsNumber/100,feeBuy:buy.valueAsNumber/100,feeSell:sell.valueAsNumber/100,bps:slip.valueAsNumber,mode:'next'};
+        if([risk,buy,sell,slip].some(el=>!Number.isFinite(el.valueAsNumber)))throw Error('Enter risk, both fees and slippage');
         if(!(options.riskPct>0&&options.riskPct<=1))throw Error('Choose 0 < risk ≤ 100%');
         const [bars,ref]=await Promise.all([Intelligence.history(ticker),Intelligence.history('IHSG')]);
-        const inside=b=>b.time>=from.value&&b.time<=through.value;
+        if(!bars?.['1d']?.candles?.length||!ref?.['1d']?.candles?.length)throw Error('Symbol or IHSG history unavailable');
+        const cutoff=[through.value,bars['1d'].candles.at(-1).time,end].sort()[0];
+        const inside=b=>b.time>=from.value&&b.time<=cutoff;
+        if(!bars[frame]?.candles?.length||!ref[frame]?.candles?.length)throw Error('No matching timeframe or IHSG history');
         const series={candles:bars[frame].candles.filter(inside),volume:bars[frame].volume.filter(inside)};
         if(series.candles.length<2)throw Error('Insufficient observations');
         const result=evaluateStrategy(series,code,options);
         const reference=ref[frame].candles.filter(inside);
         const report=PerformanceStudy.stats(result,options.initCapital,frame,reference);
-        const title=ticker+' · '+template.value+' · '+frame+' · '+through.value;
+        const title=ticker+' · '+template.value+' · '+frame+' · '+series.candles.at(-1).time;
         element(results,'h2',title);
-        element(results,'p',series.candles.length+' bars · '+result.strategyVersion+' · '+result.indicatorVersion);
+        element(results,'p',series.candles.length+' bars from '+series.candles[0].time+' · IHSG '+reference.length+' bars · annualization '+({'1d':252,'1w':52,'1m':12})[frame]+' periods · '+dailySource()+' · '+result.strategyVersion+' · '+result.indicatorVersion);
         table(['Trades','Return','Drawdown','IHSG'],[[result.trades.length,...['total','worst','benchmark'].map(k=>pct(report.metrics[k]))]]);
         action(results,'Performance & validation',()=>performanceReport({options,result,ticker,tf:frame,series,code},reference));
         exportResult({values,report,options,trades:result.trades,engine:result.strategyVersion,session:end});
@@ -117,7 +121,7 @@ function researchWorkbench(page){
         const symbols=scope.value==='all'?'all':scope.value==='list'?list:scope.value==='watch'?[...pinnedTickers]:groups[+scope.value.slice(1)].members;
         const rules=kind.value.startsWith('p')?presets[+kind.value.slice(1)]?.filter:undefined;
         const request={event:rules?'builder':kind.value,rules,symbols,start:from.value,end:through.value,
-          horizon:+horizon.value,frame:tf.value,regime:regime.value};
+          horizon:+horizon.value,frame:rules?'1d':tf.value,regime:regime.value};
         if((tf.value!=='1d'||!['momentum','relativeVolume'].includes(request.event))&&(symbols==='all'||symbols.length>5))
           throw Error('Choose up to five symbols for this study');
         const response=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json','X-Gozi-Study':'1'},body:JSON.stringify(request)});
@@ -125,6 +129,7 @@ function researchWorkbench(page){
         const report=await response.json(),row=report.horizons[request.horizon];
         const title=kind.selectedOptions[0].text+' · '+report.frame+' · '+report.through+' · '+report.symbols+' assets';
         element(results,'h2',title);
+        element(results,'p','Signal frame · '+(rules?'per saved rule':report.frame)+' · forward horizons in daily IHSG sessions · n counts eligible events');
         element(results,'p',report.analysis+' · '+report.basis+' · '+report.dataset);
         table(['Sessions','n','Mean','Median','Positive','Excess'],Object.entries(report.horizons).map(([d,r])=>[d,r.n,...[r.mean,r.median,r.positive,r.excess].map(pct)]));
         element(results,'h3',request.horizon+' sessions · '+row.inference);
@@ -136,6 +141,7 @@ function researchWorkbench(page){
         exportResult({request,report});save(title,values,request);
       }
       status.textContent='Saved locally';
+      if(results.isConnected)results.scrollIntoView({block:'start'});
     }catch(error){status.textContent=error.message;}
     finally{button.disabled=false;controls.forEach(el=>el.disabled=false);}
   }

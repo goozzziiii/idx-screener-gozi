@@ -14,8 +14,8 @@ function initShell() {
       ['market/correlations','Correlations','matrix'],['market/network','Market Network','network'],
       ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
     RESEARCH:[['chart','Chart','chart'],['screener','Advanced Screener','screener'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch'],['financials','Financials','FA'],['news','News','NEWS']],
-    STRATEGY:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],['trading-journal','Trading Journal','all']],
-    PORTFOLIO:[['portfolio','Portfolio','portfolio'],['risk','Risk Management','shield']],
+    STRATEGY:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest']],
+    // Preserve bookmarked routes without advertising them in navigation or search.
     SYSTEM:[['settings','Settings','properties']]
   };
   const body=document.body, chart=deskNode('terminal-workspace'), bt=deskNode('backtest-workspace');
@@ -48,17 +48,17 @@ function initShell() {
     button.setAttribute('aria-controls',nav.id);
     button.onclick=()=>mode(body.dataset.nav==='hidden'?'expanded':'hidden');
   }
-  const links=new Map();
+  const links=new Map(),scrollPositions=new Map();
+  const archived=new Map([['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
   function link(path,title,icon){
-    const personal=path==='trading-journal'&&!localResearchMode();
-    const planned=!personal&&path!=='dividends' && (analyticsRoute(path)?.available===false||path==='risk');
+    const planned=path!=='dividends' && (analyticsRoute(path)?.available===false||path==='risk');
     const a=element(nav,'a');
     a.href='#/'+path;
-    a.title=a.ariaLabel=title+(personal?' · Personal only':planned?' · Planned':'');
+    a.title=a.ariaLabel=title+(planned?' · Planned':'');
     if(icon) decorateAction(a,icon,a.title);
     else a.className='nav-group';
     element(a,'span',title);
-    if(planned||personal)element(a,'small',personal?'Personal':'Planned');
+    if(planned)element(a,'small','Planned');
     links.set(path,a);
   }
   for(const [group,items] of Object.entries(groups)){
@@ -81,8 +81,9 @@ function initShell() {
   }
   function render(run=false){
     const requested=location.hash.replace(/^#\/?/,'');
-    const path=links.has(requested)?requested:'chart';
+    const path=links.has(requested)||archived.has(requested)?requested:'chart';
     if(route===path) return;
+    if(route&&!page.hidden)scrollPositions.set(route,page.scrollTop);
     if(route==='chart') {
       range=mainChart.timeScale().getVisibleLogicalRange();
       menu.hidden=true;
@@ -94,12 +95,14 @@ function initShell() {
       if(key===path) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     }
-    heading.textContent=links.get(path).querySelector('span').textContent;
+    heading.textContent=archived.get(path)||links.get(path).querySelector('span').textContent;
     chart.classList.toggle('hidden',path!=='chart');
     bt.classList.toggle('hidden',path!=='backtest');
     head.hidden=path==='chart';
     page.hidden=path==='chart'||path==='backtest';
     page.replaceChildren();page.scrollTop=0;
+    const restore=()=>{if(route===path&&scrollPositions.has(path))page.scrollTop=scrollPositions.get(path);};
+    if(!page.hidden)requestAnimationFrame(restore);
     if(path==='chart'){
       if(activeScreenerTab==='screener')ResearchDesk.mount(sidebar);
       if(phone.matches && deskNode('chart-section').classList.contains('hidden')) mobileSwitchView('chart');
@@ -149,7 +152,7 @@ function initShell() {
       const view=element(page,'article');view.id='planned-view';
       analyticsHost(view,analyticsRenderers).show(analyticsRoute(path)||{title:heading.textContent,available:false});
       action(view,'Return to chart',()=>navigate('chart'));
-    } else renderMarketView(element(page,'section'),path);
+    } else renderMarketView(element(page,'section'),path).then(restore);
   }
   window.goziShell={navigate,mode,get route(){return route;}};
   restoreMode();

@@ -104,8 +104,9 @@ function syncQuote() {
     document.getElementById(id).style.color = pct>=0?'var(--bull)':'var(--bear)';
   }
   const mismatch = row && row.close!==last.close;
-  const info = (replay?'Replay · ':mismatch?'Chart · ':'')+last.time;
   const daily=market.getSnapshot(pane.ticker);
+  const partial=!replay&&pane.tf!=='1d'&&daily?.last_date&&last.time>daily.last_date;
+  const info = (replay?'Replay · ':mismatch?'Chart · ':'')+(partial?daily.last_date+' · provisional':last.time);
   const warning=!replay && daily && market.coverage?.excluded.includes(pane.ticker);
   label('quote-date', info+(warning?' · OHLC !':''));
   label('quote-details', pane.ticker+' · '+pane.tf.toUpperCase()+' · '+info+' · Tick '+getIDXTickSize(last.close));
@@ -148,15 +149,17 @@ function buildIdentity(panel){
   const mode=document.querySelector('meta[name=gozi-local]')?'Personal':
     document.querySelector('meta[name=gozi-demo]')?'Public Demo':'Development';
   const sessionDate=market.getSnapshot('IHSG')?.last_date;
+  const host=location.hostname;
+  const deployment=host.endsWith('.github.io')?'GitHub Pages':host.endsWith('.workers.dev')?'Workers':host==='127.0.0.1'?'Loopback':host||'File';
   const badge=deskNode('build-id');
   badge.dataset.sha=sha;
   badge.textContent='v'+version+' · '+(sha==='unversioned'?'local':sha.slice(0,8)+(sha.includes('-modified')?'*':''));
-  badge.title=mode+' · '+sha+' · '+(sessionDate||'no session');
+  badge.title=mode+' · '+deployment+' · '+sha+' · '+(sessionDate||'no session');
   if(!panel)return;
   element(panel,'h2','GOZI Terminal · '+mode);
   const grid=element(panel,'dl');grid.className='build-grid';
   const behind=market.getSymbols().filter(s=>market.getSnapshot(s)?.last_date<sessionDate).length;
-  for(const [label,value] of Object.entries({Version:version,Commit:sha,'Build UTC':meta?.dataset.at,
+  for(const [label,value] of Object.entries({Environment:deployment,Host:host,Version:version,Commit:sha,'Build UTC':meta?.dataset.at,
     'IHSG session':sessionDate,Freshness:sessionDate?behind+' behind IHSG · snapshot, live status unverified':null,
     Source:dailySource(),'Last refresh':screenerData?.metadata?.refreshed})){
     const pair=element(grid,'div');element(pair,'dt',label);element(pair,'dd',value||'Unavailable');

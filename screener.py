@@ -386,7 +386,7 @@ def process_timeframe(df_raw, clean_ticker, tf_name, last_daily_date, min_bars=1
 
     vol_now = float(today["Volume"]) if pd.notna(today["Volume"]) else 0.0
     vol_ma20 = float(today["VOL_MA20"]) if pd.notna(today["VOL_MA20"]) else 0.0
-    vol_ratio = round(vol_now / vol_ma20, 2) if vol_ma20 > 0 else 1.0
+    vol_ratio = round(vol_now / vol_ma20, 2) if vol_ma20 > 0 and pd.notna(today["Volume"]) else None
 
     rel_ihsg = round(change_pct - ihsg_chg, 2)
     outperforming_ihsg = bool(change_pct > ihsg_chg)
@@ -551,7 +551,7 @@ def build_multi_tf_screener(results, directory=OUTPUT_DIR):
                 "price": item.get("close", 0),
                 "change_pct": item.get("change_pct", 0.0),
                 "tx_value_m": item.get("tx_miliar", 0.0),
-                "vol_ratio": item.get("vol_ratio", 1.0),
+                "vol_ratio": item.get("vol_ratio"),
                 "tf": dst_tf,
             }
 

@@ -7,7 +7,7 @@ const ResearchDesk=(()=>{
   const presets={
     Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
     'Confirmed breakouts':[rule('stage','CONFIRMED','is')],
-    Harmonics:[rule('score',60)],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
+    Harmonics:[rule('score',60)],'Confirmed harmonics':[rule('score',60),rule('state','CONFIRMED','is')],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
     Reversals:[rule('kind','Reversal','is')],Compression:[rule('compression',1,'=')],
     'Relative strength':[rule('rel_ihsg',0,'>')],'Sector leadership':[rule('sectorRank',80)],'Low beta':[rule('beta',1,'<')]
   };
@@ -58,7 +58,9 @@ const ResearchDesk=(()=>{
     for(const [id,label] of Object.entries({symbols:'Symbols',watch:'Watchlist',builder:'Filter Builder',inspector:'Inspector'})){
       buttons[id]=action(top,label,()=>{
         const key=compact?'compact'+id:id;
-        state[key]=!state[key];layout();save();
+        state[key]=!state[key];
+        if(compact&&state[key])state[id==='builder'?'compactinspector':'compactbuilder']=false;
+        layout();save();
       });
     }
     action(top,'Maximize ↗',()=>goziShell.navigate('screener')).id='maximize-scan';
@@ -86,11 +88,12 @@ const ResearchDesk=(()=>{
       layout();render();
     }
     function layout(){
+      if(compact&&state.compactinspector)state.compactbuilder=false;
       for(const id in panels){
-        const on=compact?state['compact'+id]:state[id];
+        const on=compact?['builder','inspector'].includes(id)&&state['compact'+id]:state[id];
         panels[id].hidden=!on;buttons[id].setAttribute('aria-pressed',!!on);
       }
-      left.hidden=panels.symbols.hidden&&panels.watch.hidden&&panels.builder.hidden;
+      left.hidden=compact?!state.compactbuilder:panels.symbols.hidden&&panels.watch.hidden&&panels.builder.hidden;
       if(!panels.inspector.hidden)inspect(selected);
     }
     for(const [id,panel] of [['left',left],['preview',panels.inspector]]){
@@ -155,13 +158,13 @@ const ResearchDesk=(()=>{
         if(matched)element(view,'small',matched.reason);
         const dl=element(view,'dl');
         for(const key of ['rsi','rvol','relativeIHSG','structure','harmonic','direction','state','score','confirmed','low','high','distance','tp1','tp2','tp3','shape','stage','kde','fib','per','pbv']){
-          element(dl,'dt',api.fields[key]||key.toUpperCase());element(dl,'dd',fmt(m[key]??info[key]));
+          element(dl,'dt',api.fields[key]||key.toUpperCase());element(dl,'dd',key==='pbv'&&info.pbvReview?'— · verify source':fmt(m[key]??info[key]));
         }
       }catch{element(view,'p','Analysis unavailable for this series');}
       const membership=MarketDesk.groups(await market.getMacro()).filter(g=>['theme','rrg_theme','custom'].includes(g.mode)&&g.members.includes(s));
       if(membership.length)element(view,'p','Baskets · '+membership.map(g=>g.name).join(' · '));
       const news=await market.getNews();
-      for(const n of (news?.articles||[]).filter(n=>n.tickers?.includes(s)).slice(0,3)){
+      for(const n of (news?.articles||[]).filter(n=>Array.isArray(n.tickers)&&n.tickers.includes(s)).slice(0,3)){
         element(view,'p',n.title);element(view,'small','Archive · '+n.source+' · '+n.published_at);
       }
     }
@@ -356,7 +359,7 @@ const ResearchDesk=(()=>{
         });
       }
       const scores=rules.filter(r=>r.key==='score');
-      scopeNote.textContent=scores.length?'Any matching harmonic in 250 bars, including invalidated and expired events unless filtered by state. Showing the latest match. Conformity measures geometry only.':'';
+      scopeNote.textContent=scores.length?'Any matching harmonic in 250 bars, including invalidated and expired events unless filtered by state. Showing the latest match. Geometric conformity only. Filter by state for lifecycle research, never an entry signal.':'';
       shown=rules.filter(r=>r.tf===tf).map(r=>r.key);
       if(scores.some(r=>r.tf===tf))shown.push('harmonic','state');
       save();records=[];render();cancel.hidden=false;

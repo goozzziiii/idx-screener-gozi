@@ -102,6 +102,9 @@ async function renderMarketView(root,path) {
       ...e,status:e.status==='upcoming' && Date.parse(e.scheduled_at)<Date.now()?'missing':e.status
     })) : [];
     if(!events.length) return element(root,'p','Verified release schedule unavailable. No forecast or release values supplied.');
+    const dates=events.map(e=>e.scheduled_at).filter(Boolean).sort();
+    if(dates.length)element(info,'p',dates.length+' recorded events · '+dates[0]+' – '+dates.at(-1));
+    if(!events.some(e=>Date.parse(e.scheduled_at)>Date.now()))element(root,'p','Archive only · no verified future release times.');
     const filter=key=>choices(key,{all:'All '+key,...Object.fromEntries(events.map(e=>[e[key],e[key]]))},draw);
     const currency=filter('currency'),impact=filter('status'),panel=element(root,'article');
     function draw(){

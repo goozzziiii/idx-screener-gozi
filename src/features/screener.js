@@ -472,7 +472,7 @@ function renderStockList() {
     } else if (activeSection === 'smc') {
       [s.sweep, s.ifvg, s.fvg, s.mss_choch, s.ob_tap, s.cisd].filter(Boolean).forEach(m => badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-blue-500/20 text-blue-300 font-bold text-[9px]">${m}</span>`));
     } else if (activeSection === 'vol') {
-      badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-purple-500/20 text-purple-300 font-bold text-[9px]">RVOL ${s.vol_ratio}x · Tx ${s.tx_value_m}M</span>`);
+      badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-purple-500/20 text-purple-300 font-bold text-[9px]">RVOL ${Number.isFinite(s.vol_ratio)?s.vol_ratio+"×":"—"} · Tx ${s.tx_value_m}M</span>`);
       if (s.dip_absorption) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-[#4af6c3]/20 text-[#4af6c3] text-[9px]">ABSORP</span>`);
     } else if (activeSection === 'trend') {
       if (s.pattern_name) badges.push(`<span class="px-1.5 py-0.2 rounded-xs bg-cyan-500/20 text-cyan-300 font-bold text-[9px]">${s.pattern_name}</span>`);

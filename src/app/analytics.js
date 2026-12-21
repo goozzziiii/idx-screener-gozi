@@ -77,7 +77,7 @@ function networkView(root,model,onSelect) {
   }
   for(const link of model.links) {
     const a=nodes.get(link.source),b=nodes.get(link.target);
-    if(a && b) mark('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'var(--text-muted)'},link.label);
+    if(a && b) mark('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:link.r<0?'var(--bear)':'var(--text-muted)','stroke-width':1+2*Math.abs(link.r||0),'stroke-dasharray':link.r<0?'6 4':'none'},link.label);
   }
   for(const node of nodes.values()) {
     const dot=mark('circle',{cx:node.x,cy:node.y,r:8,fill:node.color||'var(--accent)'},node.label);

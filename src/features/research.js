@@ -29,21 +29,23 @@
           for(const [key,[name,definition]] of Object.entries(metrics)) {
             const pair=append('div','',grid);
             const label=append('dt',name,pair);label.title=definition;label.tabIndex=0;
-            append('dd',financialNumber(row[key]),pair);
+            const unit=key.endsWith('_pct')?'%':['per','pbv','der'].includes(key)?'×':'';
+            append('dd',Number.isFinite(row[key])?financialNumber(row[key])+unit:'—',pair);
           }
         }
+        if(row.pbvReview!=null)append('p','PBV · perlu verifikasi. Nilai mentah '+financialNumber(row.pbvReview)+'×. Mata uang harga dan nilai buku belum terkonfirmasi. Dikecualikan dari filter.');
         const provenance=append('small','Loading profile source…');
         market.getProfile(row.ticker).then(profile=>{
           if(!provenance.isConnected) return;
           provenance.textContent=profile?
-            dailySource()+' · Profile snapshot '+(profile.updated_at||'unknown')+
+            'Profile snapshot '+(profile.updated_at||'unknown')+' · PER basis '+(profile.per_basis||'unavailable')+
             ' · Reporting period and publication date unavailable. Ratios are not historical filings.':
             'Profile metadata unavailable. Missing values are shown as —.';
         });
         return;
       }
       for(const [title,values] of [
-        ['Pasar',{close:'Penutupan (Rp)',change_pct:'Perubahan %',rel_ihsg:'Relatif IHSG (pp)',tx_value_m:'Transaksi (Rp M)'}],
+        ['Pasar',{close:'Penutupan (Rp)',change_pct:'Perubahan %',rel_ihsg:'Relatif IHSG (pp)',tx_value_m:'Proksi transaksi (Rp miliar)'}],
         ['Kinerja harga',{low_52w:'Terendah 52W',high_52w:'Tertinggi 52W',pct_from_52w_high:'Dari puncak %',beta:'Beta'}],
         ['Teknikal',{rsi14:'RSI 14',macd:'MACD',crt_status:'CRT',vol_ratio:'RVOL'}],
         ['Fundamental',{market_cap_t:'Kapitalisasi (Rp T)',per:'PER',pbv:'PBV',roe_pct:'ROE %'}]
@@ -71,9 +73,9 @@
       if(!Array.isArray(feed?.articles)) {status.textContent='No archived headlines available for this dataset.';return;}
       append('small','RSS archive · File timestamp '+(feed.last_updated||'unknown')+' · Legacy article timezones unverified');
       const articles=feed.articles;
-      const tagged=articles.filter(a=>a.tickers?.includes(row.ticker));
-      const items=tagged.length?tagged:articles;
-      status.textContent=tagged.length?'Berita '+row.ticker:items.length?'Berita pasar umum · tanpa kecocokan emiten':'Belum ada berita';
+      const tagged=articles.filter(a=>Array.isArray(a.tickers)&&a.tickers.includes(row.ticker));
+      const items=tagged.length?tagged:articles.filter(a=>!a.tickers?.length);
+      status.textContent=tagged.length?'Berita '+row.ticker:items.length?'Berita pasar umum · tanpa kecocokan emiten':'Tidak ada berita emiten atau pasar umum';
       if(!items.length) return;
       const search=preview?null:append('input','');
       const results=append('div','');results.className='headlines';

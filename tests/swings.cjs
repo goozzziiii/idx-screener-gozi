@@ -43,3 +43,8 @@ assert.equal(execute([prices[0],[94,120,90,110]],500).length,0);
 assert.equal(execute([prices[0],prices[1],[115,119,90,100]])[0].status,'TP GAP');
 assert.equal(execute(prices,1)[0].entry,102*1.0001);
 assert.equal(execute(prices,0,.001)[0].netPnL,(-12-.192)*gap.lots*100);
+// Zero denominators and warm-up periods must not masquerade as neutral next-open RVOL.
+const zero=Array.from({length:22},(_,time)=>({time,open:100,high:102,low:99,close:100}));
+ctx.evaluateStrategy({candles:zero,volume:zero.map(({time})=>({time,value:time===20?200:0}))},
+  'function onBar({rvol,i}){ if(rvol[i]!==null)throw Error("undefined RVOL"); }',
+  {initCapital:1e6,riskPct:.01,feeBuy:0,feeSell:0,mode:'next'});

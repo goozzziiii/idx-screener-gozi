@@ -21,6 +21,10 @@ function renderNetwork(out,{items,lookback,method,dates}){
     const links=mode.value==='mst'?model.mst:model.edges.filter(e=>e.r>=+cut.value);
     const categories=items.map((a,i)=>color.value==='cluster'?'Cluster '+(model.membership[i]+1):
       a.mode==='stock'?groups.find(g=>g.mode===color.value&&g.members.includes(a.name))?.name||'Unclassified':a.name);
+    element(plot,'p',mode.value==='mst'
+      ?'MST · minimum total distance · n − 1 edges. Weak links can connect groups. Dashed red indicates negative correlation.'
+      :'Threshold · all pairs with r ≥ '+cut.value+'. Isolated assets are possible.');
+    if(!links.length)element(plot,'p','No links meet this threshold.');
     const legend=[...new Set(categories)];
     const nodes=model.root.members.map((id,i)=>{
       const t=2*Math.PI*i/items.length;

@@ -17,7 +17,7 @@ async function bootstrapTerminal() {
   }
   const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
   if (data) {
-    screenerData = data;
+    screenerData = normalizeSnapshotFields(data);
     const stamp=document.getElementById('last-updated');
     stamp.textContent=market.getSnapshot('IHSG')?.last_date||'—';
     stamp.title=dailySource()+' · File timestamp '+(data.last_updated||'unknown');
@@ -39,6 +39,13 @@ async function bootstrapTerminal() {
     });
     renderStockList();
   }
+  if(!data){
+    const failure=element(document.body,'section');failure.id='startup-error';failure.role='alert';
+    element(failure,'h2','Snapshot unavailable');
+    element(failure,'p','Check the dataset and server connection. Your saved settings are unchanged.');
+    action(failure,'Retry',()=>location.reload());
+    return false;
+  }
   buildIdentity();
   evaluateAlerts();
   initializeWorkspace();
@@ -49,7 +56,7 @@ async function bootstrapTerminal() {
     mobileSwitchView('chart', true);
   }
 }
-bootstrapTerminal().then(initShell);
+bootstrapTerminal().then(ok=>{if(ok!==false)initShell();});
 
 const personalMode = document.querySelector('meta[name="gozi-local"]');
 if (personalMode) {

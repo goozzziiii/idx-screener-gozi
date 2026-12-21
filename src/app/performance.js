@@ -2,7 +2,7 @@
 function performanceReport(run, reference){
   const {result,options,ticker,tf}=run;
   const data=PerformanceStudy.stats(result,options.initCapital,tf,reference);
-  const fmt=(v,pct=false)=>Number.isFinite(v)?(v*(pct?100:1)).toLocaleString('en-US',{maximumFractionDigits:2})+(pct?'%':''):'—';
+  const fmt=(v,pct=false)=>Number.isFinite(v)?(v*(pct?100:1)).toLocaleString('id-ID',{maximumFractionDigits:2})+(pct?'%':''):'—';
   const panel=element(document.body,'dialog');
   panel.id='bt-report';panel.setAttribute('aria-label','Performance report');
   panel.onclose=()=>panel.remove();
@@ -10,6 +10,8 @@ function performanceReport(run, reference){
   element(title,'strong',ticker+' · '+tf.toUpperCase()+' / Performance');
   action(title,'Close',()=>panel.close());
   element(panel,'small',result.execution+' · '+fmt(options.feeBuy,true)+' buy / '+fmt(options.feeSell,true)+' sell · '+result.slippageBps+' bps · realized equity only · '+(result.openPosition?'position still open':'no open position'));
+  element(panel,'p',(result.execution==='next'?'Next open · stop first on collision · skip zero volume':'Legacy · signal entry · minimum one lot · zero fee input uses defaults')+
+    ' · risk '+fmt(options.riskPct,true)+' before costs · lot 100 · 98% affordability cap · '+result.candles.length+' bars · '+({'1d':252,'1w':52,'1m':12})[tf]+' periods/year');
   function trace(label, lines){
     element(panel,'h3',label);
     const graph=element(panel,'div');

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 
-VERSION = "1.6.0-uat1"
+VERSION = "1.6.0-rc2"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -27,6 +27,6 @@ def metadata():
 
 def stamp(html, tag):
     key = re.search(r'data-sha="([^"]+)"', tag).group(1)
-    # Do not change static paths outside application code and stylesheets.
-    return re.sub(r'((?:src|href)="src/[^"?]+\.(?:css|js))"', rf'\1?v={key}"',
+    # Keep all local scripts and styles on the same release key.
+    return re.sub(r'((?:src|href)="(?:(?:src|vendor)/[^"?]+|search-filter-ui)\.(?:css|js))"', rf'\1?v={key}"',
                   html.replace("<head>", "<head>" + tag, 1))

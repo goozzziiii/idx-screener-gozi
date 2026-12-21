@@ -151,10 +151,17 @@ async function runBacktestEngine() {
   const tf = document.getElementById('bt-tf').value || '1d';
   const code = document.getElementById('bt-script-code').value;
 
-  const options=backtestInputs('bt-');
+  report.textContent='Running…';
+  let options;
+  try{options=backtestInputs('bt-');}
+  catch(error){
+    report.textContent='Previous results';
+    errBox.textContent=error.message;errBox.classList.remove('hidden');return;
+  }
   const json = await fetchJsonWithFallback(`data/charts/${ticker}.json`);
   if(request!==backtestRequest)return;
   if (!json?.[tf]?.candles?.length) {
+    report.textContent='History unavailable';
     showToast(`Data historis ${ticker} (${tf.toUpperCase()}) tidak ditemukan.`);
     return;
   }
@@ -163,7 +170,7 @@ async function runBacktestEngine() {
     const result=evaluateStrategy(json[tf],code,options);
     lastBacktestTrades=result.trades;
     renderBacktestResults(result);
-    report.disabled=false;
+    report.disabled=false;report.textContent="Performance ↗";
     report.onclick=async()=>{
       report.disabled=true;
       const index=await fetchJsonWithFallback('data/charts/IHSG.json').catch(()=>null);
@@ -174,18 +181,21 @@ async function runBacktestEngine() {
       catch(error){showToast(error.message);}
     };
   } catch(error) {
+    report.textContent='Previous results';
     errBox.textContent=error.message;
     errBox.classList.remove('hidden');
   }
 }
 
 function backtestInputs(prefix) {
-  const initCapital = Math.max(1000000, parseFloat(document.getElementById(prefix+'capital').value) || 100000000);
-  const riskPct = Math.max(0.1, parseFloat(document.getElementById(prefix+'risk-pct').value) || 1.0) / 100;
+  const initCapital = document.getElementById(prefix+'capital').valueAsNumber;
+  const riskPct = document.getElementById(prefix+'risk-pct').valueAsNumber / 100;
+  if(!(initCapital>=1000000&&riskPct>=.001&&riskPct<=.1))throw Error('Capital ≥ Rp 1,000,000 · risk 0.1–10%');
   const fee = (id, fallback) => {
     const v=parseFloat(document.getElementById(prefix+id).value);
     if(executionPolicy.mode==='legacy'&&v===0)return fallback/100;
-    return Math.max(0,Number.isFinite(v)?v:fallback)/100;
+    if(!(v>=0&&v<100))throw Error('Enter both trading fees between 0 and 100% (exclusive upper limit)');
+    return v/100;
   };
   const feeBuy=fee('fee-buy',.15);
   const feeSell=fee('fee-sell',.25);
@@ -194,6 +204,7 @@ function backtestInputs(prefix) {
 
 function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='legacy',bps=0}) {
   const next=mode==='next';
+  if(!Number.isFinite(initCapital)||initCapital<=0||!Number.isFinite(riskPct)||riskPct<=0||riskPct>1)throw Error('Invalid capital or risk');
   if(!['legacy','next'].includes(mode)||![feeBuy,feeSell].every(v=>Number.isFinite(v)&&v>=0&&v<1))
     throw Error('Invalid execution options');
   if(!Number.isFinite(bps)||bps<0||bps>1000)throw Error('Invalid slippage');
@@ -221,11 +232,11 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='le
   const st = calcStochRSI(candles, 10, 10, 5, 5);
   const rvol = candles.map((c, idx) => {
     const v = volMap.get(c.time) || 0;
-    if (idx < 20) return 1;
+    if (idx < 20) return next?null:1;
     let sum = 0;
     for (let j = 1; j <= 20; j++) sum += (volMap.get(candles[idx - j].time) || 0);
     const avg = sum / 20;
-    return avg > 0 ? v / avg : 1;
+    return avg > 0 ? v / avg : next?null:1;
   });
 
   const highest = (arr, len, idx) => {
@@ -380,6 +391,8 @@ function renderBacktestResults({candles,markers,equityCurve,trades,maxDD,winRate
   btCandleSeries.setData(candles);
   btCandleSeries.setMarkers(markers);
   btEquitySeries.setData(equityCurve);
+  btCandleSeries.priceScale().applyOptions({autoScale:true});
+  btEquitySeries.priceScale().applyOptions({autoScale:true});
   btPriceChart.timeScale().fitContent();
   btEquityChart.timeScale().fitContent();
 
