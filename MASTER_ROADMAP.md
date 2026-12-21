@@ -1,6 +1,10 @@
 # GOZI Terminal · Roadmap
 
-[Graphite RC2](docs/graphite-release.md) is the current v1.6 candidate. Owner acceptance and independent Workers verification remain open. The active shell excludes Journal, Portfolio and Risk Management.
+## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
+
+[Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Next gate is owner UAT and independent audit. Live market and news permissions, Workers access and native Windows validation remain open. No stable promotion.
+
+[Graphite RC2](docs/graphite-release.md) preceded RC3. Owner acceptance and independent Workers verification remain open. The active shell excludes Journal, Portfolio and Risk Management.
 
 [UAT 9f408b32](docs/uat-v1.6.md) mencakup stabilisasi Journal, Network, Screener, Overview dan Rotation. Kalender resmi, akses penyedia dan pengujian Windows masih menunggu verifikasi.
 

@@ -1,5 +1,11 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
+
+[Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Next gate is owner UAT and independent audit. Live market and news permissions, Workers access and native Windows validation remain open. No stable promotion.
+
+[Pages build](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50873476895) deployed application c03fdbfc on 2026-12-21 at 18:51:32 UTC. [Live navigation](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50873822744) verified the expected SHA and synthetic scope. [Temporary browser artifact](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50873822744/artifacts/17469581868) and [permanent synthetic comparisons](docs/screenshots/v1.6/rc3/). Subsequent evidence-only commits do not redeploy.
+
 ## Graphite release candidate · v1.6.0-rc2 · 19fa380e
 
 [Acceptance and rollback](docs/graphite-release.md) · [Before and after](docs/screenshots/v1.6/rc2/) · [Pages deployment](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867476431) · [Live Chromium](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867822360) · [Time-limited capture artifact](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/50867822360/artifacts/17466748683)

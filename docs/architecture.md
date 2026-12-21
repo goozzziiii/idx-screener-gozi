@@ -1,5 +1,9 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
+
+[Daily Market Brief, setup baskets, News Reader, Personal cache and validation](market-intelligence-rc3.md). DailyBrief and NewsDesk adapt existing snapshots. The loopback-only regime endpoint runs the shared breadth module against the selected snapshot. Private news metadata lives outside market versions and never enters the Pages builder.
+
 ## Research shell · 73f4ccc1
 
 The old chart rail dispatched to the legacy filter table while the global route mounted ResearchDesk above that same drawer. The production path reproduced this mismatch. There was no evidence of a stale cache. The shell now moves a single ResearchDesk root between the chart and route host. Dedicated symbols and list routes borrow the existing table and restore the chart panel on exit. Saved column sets are per mode. Legacy signal presets call the existing snapshot predicates.

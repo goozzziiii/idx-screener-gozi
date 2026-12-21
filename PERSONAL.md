@@ -1,5 +1,12 @@
 # GOZI Personal v1.6
 
+## RC3 · Pemeriksaan satu kali
+
+1. Ekstrak aplikasi di folder baru. Tutup server lama dan jalankan GOZI.cmd dengan penyimpanan lama di luar Git. Pastikan Settings menampilkan Personal dan v1.6.0-rc3. Pasang Node.js untuk ringkasan regime otomatis. Tanpa Node gunakan Calculate breadth & sentiment. Gunakan CSV berizin bila izin Yahoo belum tersedia.
+2. Jangan mengaktifkan sumber sebelum memeriksa izin akses otomatis, penyimpanan metadata, endpoint, batas permintaan dan kalender. Harga menggunakan personal-config.json sesuai panduan EOD. Berita opsional menggunakan news-config.json dalam %LOCALAPPDATA%\GOZI\IDX. Contoh nonaktif adalah `{"days":90,"authorized":{"Kontan Investasi":false}}`. Nama harus persis sesuai [registri](backend/gozi/news.py). Hanya nilai true untuk sumber yang sudah diverifikasi pemilik. Tidak ada URL atau kredensial dalam konfigurasi ini.
+3. Setelah prasyarat terpenuhi, jalankan `./Install-GOZI.ps1` sekali dari PowerShell di folder aplikasi. Tinjau atau nonaktifkan task lama sebelum mengganti pendaftaran. Default EOD Senin–Jumat pukul 18.47 dan 23.19 WIB. Bila file konfigurasi berita ada, task Personal News memeriksa per jam termasuk akhir pekan. Pengguna harus login. Periksa Last Run Result dan Settings. Task terpasang tidak membuktikan ingest. Check local news menghormati batas satu jam. Buka kembali News atau gunakan Refresh Data untuk mengambil snapshot harga yang baru.
+4. Biarkan headlines.sqlite3, konfigurasi dan ekspor di luar Git. Arsip tanpa zona waktu tidak dihitung sebagai berita hari ini. Periksa [status dan batasan](docs/market-intelligence-rc3.md) sebelum menggunakan hasil.
+
 ## RC2 · Local access and existing records
 
 Start GOZI.cmd, check the build in Settings and use the 127.0.0.1 address printed by the local launcher. Use the same browser profile and port. Journal, Portfolio and Risk Management are hidden from navigation and search. Existing local records are retained. Public Pages cannot open your journal. If the app reports unreadable storage, preserve the browser profile and check permissions and free space before recovery. Do not clear site data.
@@ -27,7 +34,7 @@ Launcher membuat environment di `%LOCALAPPDATA%\GOZI\env`. Database dan berkas c
 
 Tidak ada task terpasang secara otomatis. Tanpa konfigurasi, adapter nonaktif. Jangan aktifkan sampai izin akses otomatis, kesesuaian basis harga dan kalender IDX dikonfirmasi. Gunakan personal-config.json di folder IDX saja. Provider yahoo memerlukan automation_authorized serta archive_basis_confirmed bernilai true, verified_sessions berupa daftar lengkap tanggal sesi YYYY-MM-DD yang disahkan pemilik, dan holidays untuk pengecualian. symbols opsional membatasi cakupan. IHSG selalu diperiksa. Nilai awal buffer_minutes 30 setelah 16.30 WIB, pace_seconds 2 dan review_sessions 5. Kalender perlu dipelihara manual.
 
-Setelah semua syarat terpenuhi dan launcher pernah dijalankan, perintah PowerShell dari folder aplikasi adalah `./Install-GOZI.ps1 -AtWIB '17:15'`. Periksa GOZI Personal EOD di Task Scheduler. Akun harus login dan mesin perlu menyala atau tersedia kembali untuk susulan. Pasang ulang bila folder aplikasi berpindah. Gunakan `GOZI.cmd update` untuk pemeriksaan manual. Server juga memeriksa saat startup dan Refresh Data. Periksa status.json dan review.json di folder privat untuk hasil aktual. Berhasil menjalankan task tidak menjamin data baru. Perbedaan harga historis perlu ditinjau. Kegagalan IHSG menghalangi penerbitan, kegagalan saham dapat menghasilkan pembaruan parsial.
+Setelah semua syarat terpenuhi dan launcher pernah dijalankan, perintah PowerShell dari folder aplikasi adalah `./Install-GOZI.ps1`. Periksa GOZI Personal EOD di Task Scheduler. Akun harus login dan mesin perlu menyala atau tersedia kembali untuk susulan. Pasang ulang bila folder aplikasi berpindah. Gunakan `GOZI.cmd update` untuk pemeriksaan manual. Server juga memeriksa saat startup dan Refresh Data. Periksa status.json dan review.json di folder privat untuk hasil aktual. Berhasil menjalankan task tidak menjamin data baru. Perbedaan harga historis perlu ditinjau. Kegagalan IHSG menghalangi penerbitan, kegagalan saham dapat menghasilkan pembaruan parsial.
 
 Uji otomatis memakai Linux dan fixture. Uji Windows native masih diperlukan untuk instalasi bersih, pembukaan ulang, mode historical, hak akses folder dan pemicu task. Tidak ada bukti update live.
 
@@ -90,7 +97,7 @@ Repo dan Pages lama tetap publik. Menghentikan Pages saja tidak menutup akses ra
 
 Setiap versi baru memiliki market.sqlite3 dan salinan history.json. Impor berikutnya memigrasikan store lama. Tombol Refresh Data mengambil versi terbaru dan memuat ulang halaman. Simpan edit sebelum refresh. Versi lengkap menghabiskan ruang disk.
 
-Yahoo tetap mati. Jangan mengaktifkan tanpa izin eksplisit untuk akses otomatis dan penggunaan data. Hanya setelah izin diverifikasi, gunakan store terpisah berizin 700 di luar Git dengan personal-config.json. Tetapkan provider ke yahoo, symbols ke daftar kode saham tanpa sufiks, verified_sessions ke array lengkap tanggal sesi IDX terverifikasi termasuk minimal 40 sesi awal, dan automation_authorized ke true. IHSG otomatis disertakan. Perbarui kalender sendiri termasuk pengecualian hari libur. Setelah 16.30 WIB jalankan python -m backend.gozi.update PATH_STORE dari root proyek melalui penjadwal lokal pada 17.00 WIB Asia/Jakarta. Server juga memeriksa saat startup. Kesalahan satu simbol mempertahankan seluruh versi. Permintaan serial berjarak satu detik, satu retry untuk timeout/koneksi. Tidak ada penjadwal yang diinstal atau API yang diaktifkan.
+Yahoo tetap mati. Jangan mengaktifkan tanpa izin eksplisit untuk akses otomatis dan penggunaan data. Hanya setelah izin diverifikasi, gunakan store terpisah berizin 700 di luar Git dengan personal-config.json. Tetapkan provider ke yahoo, symbols ke daftar kode saham tanpa sufiks, verified_sessions ke array lengkap tanggal sesi IDX terverifikasi termasuk minimal 40 sesi awal, dan automation_authorized ke true. IHSG otomatis disertakan. Perbarui kalender sendiri termasuk pengecualian hari libur. Setelah 16.30 WIB jalankan python -m backend.gozi.update PATH_STORE dari root proyek melalui penjadwal lokal pada 18.47 dan 23.19 WIB Asia/Jakarta. Server juga memeriksa saat startup. Kesalahan satu simbol mempertahankan seluruh versi. Permintaan serial berjarak satu detik, satu retry untuk timeout/koneksi. Tidak ada penjadwal yang diinstal atau API yang diaktifkan.
 
 ### Catatan operasi v1.4
 
@@ -101,7 +108,8 @@ Yahoo tetap mati. Jangan mengaktifkan tanpa izin eksplisit untuk akses otomatis 
 
 ```cron
 CRON_TZ=Asia/Jakarta
-0 17 * * 1-5 cd /path/to/idx-screener-gozi && "$HOME/.gozi-venv/bin/python" -m backend.gozi.update "$HOME/gozi-private/yahoo-store"
+47 18 * * 1-5 cd /path/to/idx-screener-gozi && "$HOME/.gozi-venv/bin/python" -m backend.gozi.update "$HOME/gozi-private/yahoo-store"
+19 23 * * 1-5 cd /path/to/idx-screener-gozi && "$HOME/.gozi-venv/bin/python" -m backend.gozi.update "$HOME/gozi-private/yahoo-store"
 ```
 
 ## Riset v1.6

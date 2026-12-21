@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
+
+[Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Two weekday Personal EOD triggers and optional hourly news checks. No live provider activated.
+
 ## v1.6.0-rc2 · 19fa380e
 
 Graphite refinement, mutually exclusive compact panels, navigation cleanup, source validation, frame provenance, price autoscale, RVOL guards and first-load retry. [Release checks](docs/graphite-release.md).
