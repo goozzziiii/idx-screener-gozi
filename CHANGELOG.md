@@ -1,5 +1,9 @@
 # GOZI Terminal
 
+## Graphite RC4 · v1.6.0-rc4 · c5b0ca72
+
+[Capability matrix, evidence and release gates](docs/rc4-release.md). Added intent search, Chart Compare, bounded synthetic Event Study and bullish CRT strategy. Fixed Compact selection, automatic label placement, daily summary hierarchy and issuer scope. No new live source enabled.
+
 ## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
 
 [Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Two weekday Personal EOD triggers and optional hourly news checks. No live provider activated.

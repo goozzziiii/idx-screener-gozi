@@ -1,5 +1,9 @@
 # v1.6 · Acceptance record and next checks
 
+## Graphite RC4 · v1.6.0-rc4 · c5b0ca72
+
+[Capability matrix, evidence and release gates](docs/rc4-release.md). Independent audit and blocker fixes only, followed by v1.6 freeze. Verify Worker ownership, bindings, access and build. Resolve provider and legacy publication rights. Witness an authorized incremental session, cache invalidation and hourly news intake. Validate the Windows tasks on the target laptop. Retain the synthetic Pages allowlist and preserve historical checkpoints.
+
 ## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
 
 [Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Next gate is owner UAT and independent audit. Live market and news permissions, Workers access and native Windows validation remain open. No stable promotion.

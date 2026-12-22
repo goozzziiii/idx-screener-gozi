@@ -1,5 +1,9 @@
 # GOZI Terminal · Roadmap
 
+## Graphite RC4 · v1.6.0-rc4 · c5b0ca72
+
+[Capability matrix, evidence and release gates](docs/rc4-release.md). Release candidate for independent audit. Verify deployment and permitted ingestion before freeze. Preserve the existing v1.6 scope.
+
 ## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
 
 [Daily Market Brief, setup baskets, News Reader, Personal cache and validation](docs/market-intelligence-rc3.md). Next gate is owner UAT and independent audit. Live market and news permissions, Workers access and native Windows validation remain open. No stable promotion.

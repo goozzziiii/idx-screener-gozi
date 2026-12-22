@@ -1,8 +1,8 @@
 # GOZI TERMINAL | IDX Market & Technical Workspace
 
-**[v1.6.0-rc3 · Market Intelligence](docs/market-intelligence-rc3.md)** · [Screener dan analisis pasar](docs/graphite-intelligence.md) · [Instalasi Windows dan Linux](PERSONAL.md) · [Cakupan dan pengujian](PROJECT_STATUS.md) · [Perubahan](CHANGELOG.md) · [Arsitektur](docs/architecture.md)
+**[v1.6.0-rc4 · Public research](docs/rc4-release.md)** · [Screener dan analisis pasar](docs/graphite-intelligence.md) · [Instalasi Windows dan Linux](PERSONAL.md) · [Cakupan dan pengujian](PROJECT_STATUS.md) · [Perubahan](CHANGELOG.md) · [Arsitektur](docs/architecture.md)
 
-Gunakan GOZI.cmd untuk arsip lokal. GitHub Pages hanya menampilkan data sintetis. Feed otomatis belum aktif.
+Gunakan GOZI.cmd untuk arsip lokal. GitHub Pages hanya menampilkan data sintetis. Feed otomatis belum aktif. Buka Features atau tekan Ctrl K, lalu cari “Compare stocks with IHSG”, “CRT historical statistics” atau “CRT win rate”.
 
 Web terminal analisis teknikal dan *screener* saham Bursa Efek Indonesia (IDX) bergaya Bloomberg & TradingView. Dilengkapi dengan impor data pribadi dan dukungan *multi-timeframe* (`1D`, `1W`, `1M`), indikator teknikal dinamis, deteksi **Candle Range Theory (CRT)**, serta *drawing tools* interaktif.
 

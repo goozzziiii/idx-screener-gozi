@@ -1,11 +1,11 @@
 # GOZI Personal v1.6
 
-## RC3 · Pemeriksaan satu kali
+## RC4 · Pemeriksaan satu kali
 
-1. Ekstrak aplikasi di folder baru. Tutup server lama dan jalankan GOZI.cmd dengan penyimpanan lama di luar Git. Pastikan Settings menampilkan Personal dan v1.6.0-rc3. Pasang Node.js untuk ringkasan regime otomatis. Tanpa Node gunakan Calculate breadth & sentiment. Gunakan CSV berizin bila izin Yahoo belum tersedia.
+1. Ekstrak aplikasi di folder baru. Tutup server lama dan jalankan GOZI.cmd dengan penyimpanan lama di luar Git. Pastikan Settings menampilkan Personal dan v1.6.0-rc4. Pasang Node.js untuk ringkasan regime otomatis. Tanpa Node gunakan Calculate breadth & sentiment. Gunakan CSV berizin bila izin Yahoo belum tersedia.
 2. Jangan mengaktifkan sumber sebelum memeriksa izin akses otomatis, penyimpanan metadata, endpoint, batas permintaan dan kalender. Harga menggunakan personal-config.json sesuai panduan EOD. Berita opsional menggunakan news-config.json dalam %LOCALAPPDATA%\GOZI\IDX. Contoh nonaktif adalah `{"days":90,"authorized":{"Kontan Investasi":false}}`. Nama harus persis sesuai [registri](backend/gozi/news.py). Hanya nilai true untuk sumber yang sudah diverifikasi pemilik. Tidak ada URL atau kredensial dalam konfigurasi ini.
 3. Setelah prasyarat terpenuhi, jalankan `./Install-GOZI.ps1` sekali dari PowerShell di folder aplikasi. Tinjau atau nonaktifkan task lama sebelum mengganti pendaftaran. Default EOD Senin–Jumat pukul 18.47 dan 23.19 WIB. Bila file konfigurasi berita ada, task Personal News memeriksa per jam termasuk akhir pekan. Pengguna harus login. Periksa Last Run Result dan Settings. Task terpasang tidak membuktikan ingest. Check local news menghormati batas satu jam. Buka kembali News atau gunakan Refresh Data untuk mengambil snapshot harga yang baru.
-4. Biarkan headlines.sqlite3, konfigurasi dan ekspor di luar Git. Arsip tanpa zona waktu tidak dihitung sebagai berita hari ini. Periksa [status dan batasan](docs/market-intelligence-rc3.md) sebelum menggunakan hasil.
+4. Biarkan headlines.sqlite3, konfigurasi dan ekspor di luar Git. Arsip tanpa zona waktu tidak dihitung sebagai berita hari ini. Periksa [status dan batasan](docs/rc4-release.md) sebelum menggunakan hasil.
 
 ## RC2 · Local access and existing records
 

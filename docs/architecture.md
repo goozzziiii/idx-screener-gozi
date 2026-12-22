@@ -1,5 +1,9 @@
 # Arsitektur GOZI Terminal 1.2.7
 
+## Graphite RC4 · v1.6.0-rc4 · c5b0ca72
+
+[Capability matrix, evidence and release gates](rc4-release.md). The shared command palette delegates to src/app/directory.js. The active pane supplies chart and screener selection. Chart Compare subscribes to the visible range and releases its observer, time-scale subscription and plot on close or navigation. backend/gozi/public_study.py computes only the synthetic build sample through existing events and study functions. src/app/static-study.js reads that versioned bundle on demand. Dynamic rule evaluation remains behind the bounded loopback endpoint. Application assets retain the build SHA. Research results additionally carry the dataset ID and analysis version.
+
 ## Graphite RC3 · v1.6.0-rc3 · c03fdbfc
 
 [Daily Market Brief, setup baskets, News Reader, Personal cache and validation](market-intelligence-rc3.md). DailyBrief and NewsDesk adapt existing snapshots. The loopback-only regime endpoint runs the shared breadth module against the selected snapshot. Private news metadata lives outside market versions and never enters the Pages builder.
