@@ -5,7 +5,7 @@ import re
 from . import quant, study
 
 KINDS = {"momentum", "relativeVolume", "harmonic", "structure", "chartPattern", "breakout",
-         "fibonacci", "kde", "crt", "div_rsi", "div_macd", "fvg", "sweep", "builder", *study.PRESETS}
+         "fibonacci", "kde", "crt", "bullCRT", "fvgVolume", "div_rsi", "div_macd", "fvg", "sweep", "builder", *study.PRESETS}
 
 
 def research(root, config):

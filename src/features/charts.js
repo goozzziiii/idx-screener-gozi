@@ -41,6 +41,8 @@ function setActivePane(idx) {
     document.getElementById(`chart-slot-${i}`)?.classList.toggle('pane-active', i === idx);
   });
   const st = paneStates[idx];
+  ResearchDesk.sync(st.ticker);
+  document.getElementById('compare-pane')?.refresh?.();
   comparisonAction.hidden=!idx;
   if(idx) comparisonAction.textContent=st.ticker+' · Open in a tab for drawing and full indicators';
   document.getElementById('left-drawing-bar').inert=idx!==0;

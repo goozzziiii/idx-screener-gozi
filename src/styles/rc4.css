@@ -1,0 +1,32 @@
+#compare-pane{flex:none;max-height:42vh;overflow:auto;padding:6px 10px;color:var(--text-muted);background:var(--bg-panel);border-top:var(--hairline);font:12px/1.5 var(--ui-font)}
+#compare-pane :is(button,select,input),.feature-open{border-radius:5px;background:var(--bg-sub);color:var(--text-main);padding:5px 9px;min-height:28px}
+#compare-pane input{width:106px}
+#compare-pane [aria-pressed=false]{text-decoration:line-through}
+#compare-pane .intel-bar{gap:4px;display:flex;align-items:center;flex-wrap:wrap;margin:0 0 4px}
+.compare-plot{height:clamp(96px,16vh,205px)}
+#shell-head .feature-open{margin-left:auto;font-size:12px}
+#global-nav .feature-open{width:100%;margin-top:12px}
+[data-nav=icons] #global-nav .feature-open{font-size:0;transform:none}
+[data-nav=icons] #global-nav .feature-open:after{content:'?';font-size:14px}
+#research nav{flex-wrap:wrap}
+#research .feature-list{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+#research .feature-list button{display:grid;gap:5px;align-content:start;text-align:left;white-space:normal;background:var(--bg-sub);padding:12px;border-radius:6px}
+#research .feature-list button:hover,#research .feature-list button:focus-visible{background:var(--accent-soft);color:var(--accent)}
+#research .feature-list small{color:var(--text-muted);line-height:1.45}
+#shell-page .brief-list [data-candidate]{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px}
+#shell-page .brief-list [data-candidate]>a{grid-column:1/-1;color:var(--accent)}
+#shell-page .brief-list [data-candidate]>button:first-child{color:var(--accent);font-weight:700}
+#shell-page .brief-lead{font-size:16px;line-height:1.5;font-weight:550;margin:8px 0}
+#shell-page .brief-regime{padding:9px 12px;background:var(--bg-sub);border-left:3px solid var(--accent);margin:10px 0}
+#shell-page .news-context{font-weight:600;color:var(--accent);margin:8px 0}
+#shell-page .lab summary{cursor:pointer;padding:8px 0;color:var(--accent)}
+@media(max-width:767px){
+  #chart-shortcuts{overflow-x:auto;scrollbar-width:thin}
+  #chart-shortcuts #date-ranges{min-width:66px}
+  #mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom);height:calc(46px + env(safe-area-inset-bottom))}
+  #shell-head h1{font-size:13px}
+  #global-nav a,#shell-head button,#research .feature-list button{min-height:40px}
+  #shell-page .brief-list [data-candidate]{grid-template-columns:repeat(3,auto);justify-content:start}
+  #shell-page .brief-list [data-candidate]>span{grid-area:1/1/2/-1}
+  #compare-pane :is(button,input,select){min-height:36px}
+}

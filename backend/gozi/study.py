@@ -137,6 +137,16 @@ PRESETS = {
 }
 
 
+def event_days(rows, kind):
+    confirmed = [r for r in rows if r["state"] == "CONFIRMED"]
+    if kind == "bullCRT":
+        return [r["observed"] for r in confirmed if r["type"] == "crt" and r["detail"]["dir"] == 1]
+    if kind == "fvgVolume":
+        spikes = {r["observed"] for r in confirmed if r["type"] == "relativeVolume"}
+        return [r["observed"] for r in confirmed if r["type"] == "fvg" and r["observed"] in spikes]
+    return [r["observed"] for r in confirmed if r["type"] == kind]
+
+
 def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=None,
         context_version=None, rules=None, start=None, regime="any", detail=None):
     if filters and not (contexts and context_version):
@@ -195,7 +205,7 @@ def run(root, cutoff, kind, frame="1d", symbols=None, *, contexts=None, filters=
         with closing(events.database(root)) as db:
             for symbol, history in universe.items():
                 rows = events.cached(db, dataset, history, index, frame)
-                collect(symbol, [r["observed"] for r in rows if r["type"]==kind and r["state"]=="CONFIRMED"])
+                collect(symbol, event_days(rows, kind))
     return dict(start=start, regime=regime, detail=detail,
                 observations=samples[detail][:200] if detail else [], analysis=VERSION, dataset=dataset, engine=events.ENGINE, basis=index.basis,
                 rules=rules, filters=filters, context_version=context_version, conditioning=dict(conditioning),

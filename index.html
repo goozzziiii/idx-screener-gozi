@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="src/styles/intelligence.css">
 <link rel="stylesheet" href="src/styles/research.css">
 <link rel="stylesheet" href="src/styles/polish.css">
+<link rel="stylesheet" href="src/styles/rc4.css">
 </head>
 <body class="h-[100dvh] w-screen flex flex-col text-xs overflow-hidden">
 
@@ -40,7 +41,7 @@
     </nav>
     <button id="command-open" title="Command palette · Ctrl / ⌘ K" aria-label="Command palette">
       <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 5 5 5-5 5m7-1h7"/></svg>
-      <span>Commands</span><kbd>Ctrl K</kbd>
+      <span>Search features</span><kbd>Ctrl K</kbd>
     </button>
       <!-- Multi-Layout Selector (Max 4 Panes + Sync in Layout) -->
       <div class="relative">
@@ -474,8 +475,10 @@
 
         </div>
       </div>
+      <section hidden id="compare-pane" aria-label="Price comparison"></section>
       <section id="quick-test" aria-label="Quick Strategy Tester" hidden></section>
       <div id="chart-shortcuts">
+        <button id="compare-toggle" onclick="compareChart()" aria-expanded="false" aria-controls="compare-pane">Compare</button>
         <button id="tester-toggle" aria-controls="quick-test">Tester</button>
         <button id="inspect-toggle" aria-controls="instrument" title="Instrument inspector">Info</button>
         <button id="chart-tools-button" onclick="chartTools()" title="Calculators, recent symbols and personal tools">Tools</button>
@@ -629,6 +632,7 @@
       <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
       <span>Screener</span>
     </button>
+    <button onclick="showFeatures()" class="flex-1 h-full t-text-muted">More</button>
     <button id="rail-toggle" class="flex-1 h-full t-text-muted" aria-controls="workspace-rail" aria-expanded="false">Tools</button>
   </nav>
 </div>
@@ -693,6 +697,7 @@
         <div class="flex items-center space-x-1">
           <select id="bt-script-preset" onchange="loadScriptPresetToEditor(this.value)" class="px-1.5 py-0.5 rounded-xs text-[10px]">
             <option value="ma_stoch">Preset: EMA 9/14 + StochRSI</option>
+            <option value="bull_crt">Bullish CRT · 2R</option>
             <option value="breakout_rvol">Preset: Swing Breakout + RVOL</option>
             <option value="rsi_rebound">Preset: RSI Oversold Rebound</option>
             <option value="custom">Custom Saved Script</option>
@@ -977,6 +982,7 @@
     <div class="px-4 py-2 border-b t-border flex items-center justify-between gap-2 shrink-0 text-[11px]">
       <select id="quick-script-preset" onchange="syncQuickScriptPreset(this.value)" class="px-2 py-1 rounded-xs">
         <option value="ma_stoch">Preset: EMA 9/14 + StochRSI</option>
+            <option value="bull_crt">Bullish CRT · 2R</option>
         <option value="breakout_rvol">Preset: Swing Breakout + RVOL</option>
         <option value="rsi_rebound">Preset: RSI Oversold Rebound</option>
         <option value="custom">Custom Saved Script</option>
@@ -1027,13 +1033,15 @@
 <script src="src/features/screener.js"></script>
 <dialog id="research" aria-label="Riset saham">
   <form id="command-form">
-    <input autofocus autocomplete="off" id="command-input" aria-label="Perintah" placeholder="BBCA · CHART TLKM · HELP">
+    <input autofocus autocomplete="off" id="command-input" aria-label="Perintah" placeholder="Search features, ticker or command">
     <button>Jalankan</button><button type="button" aria-label="Tutup" id="dismiss">✕</button>
   </form>
   <nav aria-label="Riset"></nav>
   <section aria-live="polite"></section>
       <a class="text-[10px] t-text-muted" href="https://www.tradingview.com/">TradingView Lightweight Charts™ Copyright (с) 2023 TradingView, Inc.</a>
 </dialog>
+<script src="src/app/directory.js"></script>
+<script src="src/app/compare.js"></script>
 <script src="src/app/news.js"></script>
 <script src="src/features/research.js"></script>
 <script src="src/app/workspace.js"></script>
@@ -1063,6 +1071,7 @@
 <script src="src/analysis/clusters.js"></script>
 <script src="src/app/network.js"></script>
 <script src="src/app/relationships.js"></script>
+<script src="src/app/static-study.js"></script>
 <script src="src/app/workbench.js"></script>
 <script src="src/analysis/regimes.js"></script>
 <script src="src/app/regimes.js"></script>

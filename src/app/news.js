@@ -63,8 +63,9 @@ const NewsDesk=(()=>{
       });
     }
     const bar=block(root,'intel-bar');
-    const own=all.some(a=>a.symbols.includes(row.ticker));
-    const scope=select(bar,'News scope',{ticker:row.ticker,market:'Market · untagged',all:'All coverage',official:'Official research',sector:'Same sector',id:'Indonesia',global:'Global markets',top:'Top stories'},own?'ticker':'market',reset);
+    const own=()=>all.some(a=>a.symbols.includes(row.ticker));
+    const context=element(root,'p');context.className='news-context';
+    const scope=select(bar,'News scope',{ticker:'Direct · '+row.ticker,market:'Market · untagged',archive:'Archive · undated / past',all:'All coverage',official:'Official research',sector:'Same sector',id:'Indonesia',global:'Global markets',top:'Top stories'},own()?'ticker':'market',reset);
     const mode=select(bar,'Reading mode',{brief:'Brief',reader:'Reader'},'brief',reset);
     const search=element(bar,'input');search.placeholder='Search headlines';search.ariaLabel=search.placeholder;search.oninput=reset;
     function filter(label,values){
@@ -77,12 +78,17 @@ const NewsDesk=(()=>{
     function reset(){page=0;draw();}
     function draw(){
       const q=search.value.trim().toLowerCase();
+      context.textContent=scope.value==='ticker'?'Direct issuer tags · '+row.ticker:
+        scope.value==='sector'?'Indirect coverage · '+(row.sector||'sector unavailable'):
+        (!own()?'No direct matches for '+row.ticker+' in loaded headlines. ':'')+'General coverage · not issuer-specific';
+      const today=new Date(Date.now()+25200000).toISOString().slice(0,10);
       const filtered=all.filter(a=>({
         ticker:a.symbols.includes(row.ticker),market:!a.tickers?.length&&!a.symbols.length,all:true,
-        official:a.official===true,sector:a.sectors.includes(row.sector),id:a.region==='ID'||/Indonesia|IHSG|rupiah/i.test(a.title),
+        archive:!a.day||a.day<today,official:a.official===true,sector:!a.symbols.includes(row.ticker)&&a.sectors.includes(row.sector),id:a.region==='ID'||/Indonesia|IHSG|rupiah/i.test(a.title),
         global:a.region==='Global',top:a.category!=='Other'
       }[scope.value])&&(!source.value||a.source===source.value)&&(!category.value||category.value===a.category)&&
         (!day.value||a.day===day.value)&&[a.title,a.source,...a.symbols,...a.sectors].join(' ').toLowerCase().includes(q));
+      if(scope.value==='market')filtered.sort((a,b)=>Number(b.category!=='Other')-Number(a.category!=='Other'));
       const groups=new Map();
       for(const a of filtered){
         if(!groups.has(a.key))groups.set(a.key,[]);
@@ -90,7 +96,7 @@ const NewsDesk=(()=>{
       }
       const recent=filtered.filter(a=>a.day===new Date(Date.now()+25200000).toISOString().slice(0,10));
       info.textContent='Daily News Brief · '+recent.length+' today WIB · '+filtered.length+' links / '+groups.size+
-        ' headline groups · latest first · '+(scope.value==='top'?'catalyst keywords only · ':'')+
+        ' headline groups · '+(scope.value==='market'?'financial topics first · ':'latest first · ')+(scope.value==='top'?'catalyst keywords only · ':'')+
         'Headlines only. Untimed legacy items excluded from daily counts. Repeats do not confirm events.';
       themes.replaceChildren();
       const todays=new Set(recent);

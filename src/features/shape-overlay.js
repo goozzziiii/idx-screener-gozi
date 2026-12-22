@@ -18,7 +18,7 @@ function shapeOverlay(){
       const coords=path.map(a=>[x(a.index),y(a.price)].join(',')).join(' ');
       svg+='<polyline points="'+coords+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-dasharray="'+(p.state==='FORMING'?'4 3':'none')+'"/>';
     }
-    svg+='<text x="'+x(end.index)+'" y="'+(y(end.price)-14*end.type)+'" text-anchor="end" fill="'+color+'" font-size="11" stroke="var(--bg-panel)" stroke-width="3" paint-order="stroke">'+p.name+' · '+p.state+' · '+p.score+'</text>';
+    svg+='<text data-pattern="auto" x="'+x(end.index)+'" y="'+(y(end.price)-14*end.type)+'" text-anchor="end" fill="'+color+'" font-size="11" stroke="var(--bg-panel)" stroke-width="3" paint-order="stroke">'+p.name+' · '+p.state+' · '+p.score+'</text>';
     left=p.points[0].index;
     if(++count>=c.limit)break;
   }

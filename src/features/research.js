@@ -118,7 +118,7 @@
   register('DES', 'Overview', true, row => summary(row, false));
   register('FA', 'Rasio', true, row => summary(row, true));
   register('NEWS', 'Berita', true, news);
-  register('CHART', 'Chart', true, () => dialog.close());
+  register('CHART', 'Chart', true, () => {dialog.close();goziShell.navigate('chart');});
   register('SCAN', 'Screener', false, () => {
     dialog.close();
     if(goziShell.route!=='chart')return goziShell.navigate('screener');
@@ -152,9 +152,27 @@
     for (const cmd of commands.values()) add('p', cmd.id + (cmd.requiresSymbol ? ' BBCA' : '') + ' — ' + cmd.label);
   });
 
+  function directory(query=''){
+    ++revision;
+    output.replaceChildren();
+    add('h2','Feature directory');
+    const list=directoryResults(output,query,()=>dialog.close());
+    output.scrollTop=0;
+    return list;
+  }
+  const browse=add('button','Features',nav);
+  browse.onclick=()=>{input.value='';directory();input.focus();};
+  input.oninput=()=>{
+    const q=input.value.trim().toUpperCase();
+    if((q.split(/\s+/).length>2||!commands.has(q.split(/\s+/)[0]))&&!market.getSnapshot(q))directory(q);
+  };
+  window.showFeatures=()=>{dialog.showModal();input.value='';directory();input.focus();};
   async function run(line) {
     const id = ++revision;
     const parts = line.trim().toUpperCase().split(/\s+/);
+    if(line.trim()&&(parts.length>2||!commands.has(parts[0]))&&!market.getSnapshot(parts[0].replace(/^IDX:/,'').replace(/\.JK$/,''))){
+      directory(line).querySelector('button')?.click();return;
+    }
     const command = commands.get(parts[0]) || commands.get('DES');
     if (commands.has(parts[0])) parts.shift();
     output.replaceChildren();

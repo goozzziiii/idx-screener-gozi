@@ -1,6 +1,7 @@
 function researchWorkbench(page){
   const {select,block}=ResearchDesk;
   const personal=screenerData.metadata?.scope==='personal'&&location.hostname==='127.0.0.1';
+  const demo=screenerData.metadata?.scope==='demo'&&!!screenerData.metadata.research;
   const root=block(page,'intel lab');
   const config=element(root,'article'),results=element(root,'article'),notes=element(root,'article');
   const presets=(preferences.read('filters15')||[]).filter(p=>!p.signal&&p.filter?.rules?.length);
@@ -14,7 +15,8 @@ function researchWorkbench(page){
     const el=element(field(parent,title),'input');el.type=type;el.value=value;return el;
   }
   element(config,'h2','Research setup');
-  const mode=picker(config,'Study type',personal?{study:'Event study',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Synthetic backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
+  const mode=picker(config,'Study type',personal||demo?{study:personal?'Event study':'Event study · precomputed',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Synthetic backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
+  action(config,'Compare on chart',()=>{goziShell.navigate('chart');if(!deskNode('compare-pane').closePanel)compareChart();});
   const symbol=input(config,'Symbols · comma separated',all.includes(currentTicker)?currentTicker:all[0]);
   const tf=picker(config,'Timeframe',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},'1d');
   const end=market.getSnapshot('IHSG')?.last_date;
@@ -23,18 +25,22 @@ function researchWorkbench(page){
   const setup=element(config,'section'),trade=element(config,'section');
   const scope=picker(setup,'Universe',{list:'Selected symbols',all:'Archive equities',watch:'Watchlist',
     ...Object.fromEntries(groups.map((g,i)=>['g'+i,g.mode+' · '+g.name]))},'list');
-  const events={momentum:'RSI crossing 50',relativeVolume:'RVOL ≥ 2',harmonic:'Confirmed harmonic',
+  const events={bullCRT:'Bullish CRT',fvgVolume:'FVG + RVOL ≥ 2',momentum:'RSI crossing 50',relativeVolume:'RVOL ≥ 2',harmonic:'Confirmed harmonic',
     chartPattern:'Confirmed pattern',breakout:'Breakout',structure:'Structure',crt:'CRT',fvg:'FVG',sweep:'Sweep',
     div_rsi:'RSI divergence',div_macd:'MACD divergence',kde:'KDE touch',fibonacci:'Fib cluster touch',
     compression:'Compression',macd:'MACD',sma:'Above SMA',stochRSI:'Stoch RSI',relativeStrength:'Relative strength'};
-  presets.forEach((p,i)=>events['p'+i]='Rules · '+p.name);
-  const kind=picker(setup,'Event or saved rules',events,'momentum',toggle);
+  if(!personal)for(const k of ['compression','macd','sma','stochRSI','relativeStrength'])delete events[k];
+  if(personal)presets.forEach((p,i)=>events['p'+i]='Rules · '+p.name);
+  const kind=picker(setup,'Event or saved rules',events,personal?'momentum':'bullCRT',toggle);
   const horizon=picker(setup,'Forward sessions',Object.fromEntries([1,3,5,10,20,60].map(h=>[h,h])),'20');
   const regime=picker(setup,'IHSG · prior 20 sessions',{any:'All regimes',up:'Rising',down:'Falling'},'any');
   action(setup,'Open Rule Builder',()=>goziShell.navigate('screener'));
-  element(setup,'small','Save a study-only preset in Advanced Screener. Rules use their own frames. Daily RSI and RVOL support the full archive. Other studies accept up to five symbols.');
-  const template=picker(trade,'Strategy',{ma_stoch:'EMA + Stoch RSI',breakout_rvol:'Breakout RVOL',rsi_rebound:'RSI rebound'},'ma_stoch');
+  element(setup,'small',!personal?'Fixed synthetic sample · DEMO, TEST or both. Daily, weekly or monthly signals. Custom studies require Personal.':'Save a study-only preset in Advanced Screener. Rules use their own frames. Daily RSI and RVOL support the full archive. Other studies accept up to five symbols.');
+  const template=picker(trade,'Strategy',{bull_crt:'Bullish CRT · 2R',ma_stoch:'EMA + Stoch RSI',breakout_rvol:'Breakout RVOL',rsi_rebound:'RSI rebound'},'ma_stoch');
   const risk=input(trade,'Risk %',1,'number'),buy=input(trade,'Buy fee %',.15,'number'),sell=input(trade,'Sell fee %',.25,'number'),slip=input(trade,'Slippage bp',0,'number');
+  const costs=element(trade,'details');
+  element(costs,'summary','Risk, fees & slippage');
+  for(const el of [risk,buy,sell,slip])costs.append(el.parentElement);
   element(trade,'small','One symbol · next open · Rp 100M. Chronological validation is available in Performance.');
   const button=action(config,'Run research',run);button.className='primary';
   const status=element(config,'p');status.role='status';
@@ -60,15 +66,25 @@ function researchWorkbench(page){
       ...(preferences.read('research16')||[])].slice(0,10));library();
   }
   element(notes,'p','Last ten runs on this device. Recheck dataset identity before comparing. Current baskets carry survivorship bias. Returns exclude execution costs in event studies.');
-  element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':'Public Demo · synthetic prices only. Historical event studies require GOZI Personal.');
+  element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':'Synthetic demo · precomputed event studies, browser backtests. No real market observations.');
   function toggle(){
     trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar'||(mode.value==='study'&&kind.value.startsWith('p'));
-    results.replaceChildren();element(results,'h2','Results');
+    if(trade.hidden)costs.remove();else trade.prepend(costs);
+    if(demo){
+      const fixed=mode.value==='study';
+      if(fixed){from.value=screenerData.metadata.researchStart;through.value=end;regime.value='any';}
+      from.readOnly=through.readOnly=fixed;regime.parentElement.hidden=true;
+    }
+    results.replaceChildren();element(results,'h2',mode.value==='study'?'What followed the signal?':mode.value==='trade'?'What did the strategy earn?':'Compare historical returns');
+    element(results,'p',mode.value==='study'?'Event close → future close. Positive-return rate measures direction, without fees or simulated trades.':'Price returns only. Check assumptions before comparing runs.');
+    if(mode.value==='study'&&['bullCRT','crt'].includes(kind.value))element(results,'p','CRT uses a sweep with the body inside the prior range. Bullish requires a lower sweep only. Weekly and monthly events become observable at the first close of the next period.');
+    if(mode.value==='trade'&&template.value==='bull_crt')element(results,'p','Bullish CRT close → next open. Stop at sweep low, target two signal risks above close. Stop first on ambiguous bars. Hold to exit or sample end.');
+
     element(results,'p','Run a configuration to inspect coverage and outcomes.');
   }
   function exportResult(report){
-    if(!personal)return;
-    action(results,'Export local JSON',()=>{
+    if(!personal&&!demo)return;
+    action(results,personal?'Export local JSON':'Export synthetic JSON',()=>{
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));
       a.download='gozi-research.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     });
@@ -113,24 +129,34 @@ function researchWorkbench(page){
         element(results,'h2',title);
         element(results,'p',series.candles.length+' bars from '+series.candles[0].time+' · IHSG '+reference.length+' bars · annualization '+({'1d':252,'1w':52,'1m':12})[frame]+' periods · '+dailySource()+' · '+result.strategyVersion+' · '+result.indicatorVersion);
         table(['Trades','Return','Drawdown','IHSG'],[[result.trades.length,...['total','worst','benchmark'].map(k=>pct(report.metrics[k]))]]);
+        element(results,'p','Strategy win rate '+pct(report.metrics.winRate)+' · net of costs · expectancy Rp '+ResearchDesk.fmt(report.metrics.expectancy)+' · profit factor '+ResearchDesk.fmt(report.metrics.profitFactor));
+        if(template.value==='bull_crt')element(results,'small','Confirmed bullish sweep · next open · stop at signal low · target 2R from signal close · stop first · final close if still open.');
         action(results,'Performance & validation',()=>performanceReport({options,result,ticker,tf:frame,series,code},reference));
         exportResult({values,report,options,trades:result.trades,engine:result.strategyVersion,session:end});
         save(title,values,{});
       }else{
-        if(!personal||!kind.value)throw Error('Select a valid Personal study');
+        if(!(personal||demo)||!kind.value)throw Error('Select a valid Personal study');
         const symbols=scope.value==='all'?'all':scope.value==='list'?list:scope.value==='watch'?[...pinnedTickers]:groups[+scope.value.slice(1)].members;
         const rules=kind.value.startsWith('p')?presets[+kind.value.slice(1)]?.filter:undefined;
         const request={event:rules?'builder':kind.value,rules,symbols,start:from.value,end:through.value,
           horizon:+horizon.value,frame:rules?'1d':tf.value,regime:regime.value};
-        if((tf.value!=='1d'||!['momentum','relativeVolume'].includes(request.event))&&(symbols==='all'||symbols.length>5))
+        if((tf.value!=='1d'||!['momentum','relativeVolume'].includes(request.event))&&personal&&(symbols==='all'||symbols.length>5))
           throw Error('Choose up to five symbols for this study');
+        let report;
+        if(demo)report=await staticStudy(request);
+        else{
         const response=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json','X-Gozi-Study':'1'},body:JSON.stringify(request)});
         if(!response.ok)throw Error(response.status===409?'Another local task is active':'Check dates, historical fields, symbols and Node installation');
-        const report=await response.json(),row=report.horizons[request.horizon];
+        report=await response.json();
+        }
+        const row=report.horizons[request.horizon];
+        element(results,'p',row.n?row.n+' eligible events · '+pct(row.positive)+' positive forward returns before fees. This is not a trading win rate.':'No eligible events. No return estimate.');
+        if(!row.ci95)element(results,'small','95% interval withheld · need ≥30 observations, ≥10 symbols and ≥10 time blocks plus valid bootstrap draws.');
         const title=kind.selectedOptions[0].text+' · '+report.frame+' · '+report.through+' · '+report.symbols+' assets';
         element(results,'h2',title);
         element(results,'p','Signal frame · '+(rules?'per saved rule':report.frame)+' · forward horizons in daily IHSG sessions · n counts eligible events');
-        element(results,'p',report.analysis+' · '+report.basis+' · '+report.dataset);
+        const identity=element(results,'p',report.analysis+' · '+report.basis+' · '+report.dataset.slice(0,12));
+        identity.title=report.dataset;
         table(['Sessions','n','Mean','Median','Positive','Excess'],Object.entries(report.horizons).map(([d,r])=>[d,r.n,...[r.mean,r.median,r.positive,r.excess].map(pct)]));
         element(results,'h3',request.horizon+' sessions · '+row.inference);
         element(results,'p','Missing '+(row.missing||0)+' · censored '+(row.censored||0)+' · overlap '+(row.overlap||0)+' · regime exclusions '+(report.conditioning.regime_excluded||0));
@@ -145,5 +171,7 @@ function researchWorkbench(page){
     }catch(error){status.textContent=error.message;}
     finally{button.disabled=false;controls.forEach(el=>el.disabled=false);}
   }
+  template.onchange=toggle;
+  element(notes,'p','Overlapping windows excluded per symbol. Multiple tests increase false discoveries. Membership and corporate-action history may be incomplete. No predictive guarantee.');
   toggle();library();
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 
-VERSION = "1.6.0-rc3"
+VERSION = "1.6.0-rc4"
 ROOT = Path(__file__).resolve().parents[2]
 
 

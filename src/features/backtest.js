@@ -2,6 +2,26 @@
 // 11. DEDICATED BACKTEST STUDIO + CUSTOM SCRIPT ENGINE
 // ==========================================
 const SCRIPT_PRESETS = {
+  bull_crt: `// Bullish CRT · match indicators.analyze_crt on each closed prefix.
+function onBar(ctx) {
+  const bars=ctx.candles;
+  if(bars.length<5)return null;
+  let dir=0,top,bottom;
+  for(let j=Math.max(1,bars.length-61);j<bars.length;j++){
+    const a=bars[j-1],b=bars[j];
+    if(b.high>top||b.low<bottom)dir=0;
+    const buffer=Math.max(1,a.low*.001);
+    if(a.high<=a.low||Math.max(b.open,b.close)>a.high||Math.min(b.open,b.close)<a.low)continue;
+    const next=b.low<=a.low-buffer&&b.high<=a.high?1:b.high>=a.high+buffer&&b.low>=a.low?-1:0;
+    if(!next||dir&&dir!==next)continue;
+    dir=next;top=a.high;bottom=a.low;
+    if(j===bars.length-1&&dir===1){
+      const entry=ctx.snapTick(b.close),sl=ctx.snapTick(b.low);
+      if(sl>0&&entry>sl)return {action:'BUY',entry,sl,tp:ctx.snapTick(entry+2*(entry-sl))};
+    }
+  }
+  return null;
+}`,
   ma_stoch: `// Strategi: EMA 9 > EMA 14 + StochRSI Bullish Crossover di bawah 35
 function onBar(ctx) {
   const i = ctx.i;

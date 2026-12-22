@@ -37,6 +37,10 @@ function dataHealth(page){
   const asof=market.getSnapshot('IHSG')?.last_date;
   const aligned=rows.filter(r=>asof&&r.last_date===asof).length;
   element(body,'p',dailySource()+' · IHSG '+(asof||'—')+' · aligned '+aligned+'/'+rows.length+' · stale or missing '+(rows.length-aligned));
+  const metaInfo=screenerData.metadata||{};
+  const environment=localResearchMode()?'Personal · loopback':metaInfo.scope==='demo'?'Synthetic demonstration':'Archive · delivery unverified';
+  element(body,'p',environment+' · '+location.hostname+' · '+(metaInfo.research?'Precomputed studies '+metaInfo.research.slice(0,12):'Dataset identity recorded per historical study'));
+  if(!localResearchMode())element(body,'small','No live observations verified. Manual provider refresh unavailable here.');
   const pipeline=element(body,'section');
   if(localResearchMode()){
     pipeline.textContent='Checking pipeline…';

@@ -118,6 +118,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
     volumeSeries.setData(data.volume.map(v => ({ time: v.time, value: v.value, color: v.isUp ? appearance.bodyUp + '55' : appearance.bodyDown + '55' })));
     flowProxySeries.setData(Array.isArray(data.flow_proxy) ? data.flow_proxy : []);
 
+    if(!activePaneIdx)ResearchDesk.sync(tkr);
     recomputeIndicators();
     zoomChart(tf === '1m' ? 48 : (tf === '1w' ? 75 : 85), switching ? activeTab().range : null);
     await Promise.all(linked);
@@ -126,6 +127,7 @@ async function loadHTFChart(ticker, tf, targetPane = activePaneIdx) {
 }
 
 function recomputeIndicators() {
+  document.getElementById('compare-pane')?.refresh?.();
   if (!currentChartData?.candles) return;
   const candles = currentChartData.candles;
 
@@ -184,7 +186,7 @@ function recomputeIndicators() {
   if (isIndShown('crt') && currentChartData.crt) {
     if (currentChartData.crt.markers?.length) {
       candleSeries.setMarkers(currentChartData.crt.markers.map(m => ({
-        ...m, color: m.text.includes('POTENTIAL') ? appearance.crtPot : (m.position === 'belowBar' ? appearance.crtConf : '#ff433d')
+        ...m, text:"", color: m.text.includes('POTENTIAL') ? appearance.crtPot : (m.position === 'belowBar' ? appearance.crtConf : '#ff433d')
       })));
     }
     const s = currentChartData.crt.latest_setup;

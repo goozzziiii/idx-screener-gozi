@@ -174,7 +174,9 @@ const MarketDesk=(()=>{
     root.insertBefore(summary,grid);
     const section=block(root,'research-stack');grid.before(section);
     const report=DailyBrief.mount(section,rows.filter(r=>market.coverage?.eligible?.includes(r.ticker)),stocks().length);
-    sentiment(section,report);
+    root.prepend(section);
+    const depth=block(root,'research-stack');grid.before(depth);
+    sentiment(depth,report);
     heatmap(root,rows);
     extremesPanel(root);
     if(destination){document.getElementById(destination)?.scrollIntoView();destination=null;}

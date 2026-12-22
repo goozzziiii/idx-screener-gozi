@@ -45,7 +45,17 @@ const DailyBrief=(()=>{
     const age=(Date.now()+7*3600000-Date.parse(date+'T00:00:00Z'))/86400000;
     const stale=!(age>=0&&age<4);
     element(head,'small',(date||'—')+' · '+(stale?'Historical / stale':'Snapshot · last session not verified')+' · '+n+'/'+size);
-    element(box,'p','IHSG '+(valid(index?.change_pct)?fmt(index.change_pct)+'%':'—')+' · '+up+' naik, '+down+' turun, '+flat+' tetap.');
+    const change=index?.change_pct;
+    const direction=!valid(change)?'belum tersedia':change===0?'tidak berubah':(change>0?'menguat ':'melemah ')+fmt(Math.abs(change))+'%';
+    const participation=!enough?'Cakupan terbatas untuk membaca partisipasi pasar.':
+      up===down?'Jumlah saham yang naik dan turun berimbang.':
+      up>down?'Lebih banyak saham menguat daripada melemah.':'Lebih banyak saham melemah daripada menguat.';
+    element(box,'p','IHSG '+direction+'. '+participation).className='brief-lead';
+    const regime=element(box,'p',enough?'Regime · menghitung dari sesi IHSG…':'Regime · cakupan tidak cukup');
+    regime.className='brief-regime';
+    const metrics=element(box,'details');
+    element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
+    element(metrics,'small','Minimal 20 saham dan separuh universe. Regime memakai 5 komponen sentimen berbobot sama. Lihat IDX Sentiment untuk rincian.');
     if(enough){
       const lines=[];
       if(up/n>=.7)lines.push('Kenaikan meluas ≥70%');
@@ -53,14 +63,14 @@ const DailyBrief=(()=>{
       if(valid(index.change_pct)&&index.change_pct>0&&down>up)lines.push('IHSG naik tetapi lebih banyak saham melemah');
       if(valid(index.change_pct)&&index.change_pct<0&&up>down)lines.push('IHSG turun meski lebih banyak saham menguat');
       for(const [field,cut,label] of [['vol_ratio',2,'RVOL ≥2×'],['rsi14',70,'RSI ≥70'],['rel_ihsg',0,'RS ≥0']]){
-        const pool=rows.filter(r=>valid(r[field]));
+        const pool=rows.filter(r=>r.last_date===date&&valid(r[field]));
         if(pool.length>=Math.max(20,size/2))lines.push(label+' pada '+pool.filter(r=>r[field]>=cut).length+'/'+pool.length);
       }
-      if(lines.length)element(box,'p',lines.join(' · '));
-      if(groups.length>=2)element(box,'small','Rata-rata setara ≥5 saham · terkuat / terlemah · '+
+      if(lines.length)element(metrics,'p',lines.join(' · '));
+      if(lines.some(l=>l.includes('tetapi')||l.includes('meski')))element(box,'p',lines.find(l=>l.includes('tetapi')||l.includes('meski')));
+      if(groups.length>=2)element(box,'p','Sektor terkuat / terlemah · rata-rata setara ≥5 saham · '+
         [groups[0],groups.at(-1)].map(g=>g.name+' '+fmt(g.mean)+'% (n='+g.n+')').join(' / '));
-    }else element(box,'small','Coverage insufficient for market interpretation · minimum 20 and half the universe.');
-    const regime=element(box,'p','Regime · calculate breadth & sentiment below');
+    }
     const bar=block(box,'intel-bar');
     element(bar,'strong','Market Opportunities');
     const picker=select(bar,'Setup',Object.fromEntries(Object.keys(rules).map(k=>[k,k])),Object.keys(rules)[0],draw);
@@ -114,9 +124,14 @@ const DailyBrief=(()=>{
       }
     }
     draw();
-    if(localResearchMode())privateStatus('/regime').then(pair=>{
-      if(box.isConnected)report(pair.at(-1),pair.at(-2));
-    }).catch(()=>{});
+    if(enough){
+      const fallback=()=>{regime.textContent='Regime · data belum cukup atau runtime tidak tersedia. Buka IDX Sentiment.';};
+      if(localResearchMode())privateStatus('/regime').then(pair=>{
+        if(!box.isConnected)return;
+        fallback();report(pair.at(-1),pair.at(-2));
+      }).catch(fallback);
+      else fallback();
+    }
     return report;
     function report(row,previous){
       if(!row||row.time!==date||!valid(row.score))return;
@@ -128,7 +143,8 @@ const DailyBrief=(()=>{
           return ['Momentum 20D','Net breadth','','','Volatilitas 20D'][i]+' '+
             fmt(100*sign*previous.raw[i])+'% → '+fmt(100*sign*row.raw[i])+'%';
         });
-        regime.textContent+=' · '+changes.join(' · ');
+        const detail=metrics.querySelector('.trend-change')||element(metrics,'p');
+        detail.className='trend-change';detail.textContent=changes.join(' · ');
       }
     }
   }

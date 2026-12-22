@@ -14,7 +14,7 @@ from backend.gozi import daily, personal, production, build_info
 def verify_site(site):
     """Fail closed before Pages upload, including unexpected files outside data/."""
     symbols = {"DEMO", "TEST", "IHSG"}
-    expected = {"data/coverage.json", "data/screener_idx.json", "data/screener_multi_tf.json",
+    expected = {"data/research.json", "data/coverage.json", "data/screener_idx.json", "data/screener_multi_tf.json",
                 *(f"data/charts/{symbol}.json" for symbol in symbols)}
     static = {"index.html", "search-filter-ui.js", "vendor/Charts-LICENSE.txt",
               "vendor/Tailwind-LICENSE.txt", "vendor/NOTICE.txt"}
@@ -38,6 +38,10 @@ def verify_site(site):
     if (screen["metadata"]["scope"] != "demo" or screen["metadata"]["source"] != "Synthetic"
             or set(screen["1d"]["all_data"]) != symbols):
         raise ValueError("unexpected Pages universe")
+    bundle = production.load(site / "data/research.json")
+    if (bundle["scope"] != "demo" or bundle["dataset"] != screen["metadata"]["research"]
+            or bundle["through"] != screen["metadata"]["as_of"]):
+        raise ValueError("research data mismatch")
     for symbol in symbols:
         chart = production.load(site / f"data/charts/{symbol}.json")
         if chart["source"] != "Synthetic" or chart["ticker"] != symbol:
@@ -60,13 +64,20 @@ def build(site):
                 j, step = divmod(offset, 10)
                 close = anchors[j] + (anchors[min(10,j+1)]-anchors[j])*step/10
             start = rows[-1]["close"] if rows else close
-            rows.append(dict(time=day, open=start, high=max(start, close)+.3,
-                             low=min(start, close)-.3,close=close,volume=10000+7919*i%17000))
+            # Include deterministic sweep/rejection examples in the synthetic training history.
+            wick = k < 2 and 30 < i < 320 and i % 26 == 0
+            rows.append(dict(time=day, open=round(start,2),
+                             high=round(max(start,close)+(4 if wick else .3),2),
+                             low=round(min(start,close)-(7 if wick else 9 if k < 2 and 31 < i < 321 and i % 26 == 1 else .3),2),
+                             close=round(close,2), volume=10000*(10000+7919*i%17000)))
         groups[symbol] = rows
     with TemporaryDirectory() as tmp:
         data = personal.build_snapshot(Path(tmp), groups, "Synthetic", {days[-1]}, days[-1], now, ())
         screen = production.load(data / "screener_idx.json")
-        screen["metadata"]["scope"] = "demo"
+        from .public_study import assemble
+        bundle = assemble(Path(tmp), days[-1])
+        screen["metadata"].update(scope="demo",research=bundle["dataset"],researchStart=bundle["start"])
+        production.write(site / "data/research.json", bundle)
         production.write(data / "screener_idx.json", screen)
         for name in ("screener_idx.json", "screener_multi_tf.json", "coverage.json",
                      *(f"charts/{symbol}.json" for symbol in groups)):

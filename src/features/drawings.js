@@ -101,6 +101,7 @@ function renderAutoAndDivergenceOverlays() {
     if (divs.macd) drawDivPair(divs.macd, isPaneVisible('macd') ? macdChart : null, macdHistSeries, macdSvg, 8);
   }
   autoSvg.innerHTML=activeLayers().reverse().map(key=>layers[key]||'').join('');
+  arrangeSignalLabels(autoSvg);
   hudWrap.innerHTML = hudItems.join('');
 }
   
@@ -270,5 +271,48 @@ function renderDrawings() {
       text.textContent=obj.label;
       group.append(text);
     }
+  }
+}
+
+// Resolve only automatic labels. Preserve marker arrows, anchors and hit targets.
+function arrangeSignalLabels(svg){
+  const placed=[],width=svg.clientWidth-8,height=svg.clientHeight;
+  if(width<=0||!height)return;
+  const occupied=(x,y,w)=>placed.some(r=>x<r.x+r.w+5&&x+w+5>r.x&&Math.abs(y-r.y)<16);
+  for(const t of svg.querySelectorAll('text[data-level],text:not([data-pattern])')){
+    const w=t.textContent.length*7;
+    const offset=({'end':1,'middle':.5})[t.getAttribute('text-anchor')]||0;
+    placed.push({x:+t.getAttribute('x')-offset*w,y:+t.getAttribute('y'),w});
+  }
+  function fit(t,x,y){
+    const w=t.textContent.length*7;
+    if(w>width||x<0||x>width||y<0||y>height)return false;
+    x=Math.max(1,Math.min(width-w,x-w/2));
+    for(const step of [0,-18,18,-36,36]){
+      const top=y+step;
+      if(top<13||top>height-6||occupied(x,top,w))continue;
+      placed.push({x,y:top,w});
+      t.setAttribute('x',x);t.setAttribute('y',top);t.setAttribute('text-anchor','start');
+      return true;
+    }
+    return false;
+  }
+  for(const t of svg.querySelectorAll('text[data-pattern]')){
+    if(!fit(t,+t.getAttribute('x'),+t.getAttribute('y')))t.setAttribute('visibility','hidden');
+  }
+  if(!isIndShown('crt'))return;
+  for(const m of (currentChartData.crt?.markers||[]).slice(-60).reverse()){
+    const x=mainChart.timeScale().timeToCoordinate(m.time);
+    if(x==null||x<0||x>width)continue;
+    const bar=currentChartData.candles[timeToLogicalIdx(m.time)];
+    if(!bar)continue;
+    const below=m.position==='belowBar',y=candleSeries.priceToCoordinate(below?bar.low:bar.high);
+    const t=document.createElementNS(svg.namespaceURI,'text');
+    t.textContent=m.text;
+    if(y==null||!fit(t,x,y+(below?29:-22)))continue;
+    t.dataset.crt=m.time;
+    t.setAttribute('fill',m.text.includes('POTENTIAL')?appearance.crtPot:below?appearance.crtConf:'#ff433d');
+    t.setAttribute('font-size','11');t.setAttribute('stroke','var(--bg-panel)');
+    t.setAttribute('paint-order','stroke');t.setAttribute('stroke-width','3');svg.append(t);
   }
 }

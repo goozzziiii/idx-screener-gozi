@@ -5,7 +5,7 @@ const ResearchDesk=(()=>{
   const stamp=r=>!r?'Unavailable':r.periodLabel===r.asOf?'As of '+r.asOf:r.periodLabel+(r.partial?' · provisional':'')+' · as of '+r.asOf;
   const ranks=new Map();
   const presets={
-    Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
+    Oversold:[rule('rsi',30,'<')],Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
     'Confirmed breakouts':[rule('stage','CONFIRMED','is')],
     Harmonics:[rule('score',60)],'Confirmed harmonics':[rule('score',60),rule('state','CONFIRMED','is')],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
     Reversals:[rule('kind','Reversal','is')],Compression:[rule('compression',1,'=')],
@@ -83,6 +83,7 @@ const ResearchDesk=(()=>{
     panels.inspector=element(layoutBox,'article');
     function move(host){
       compact=host===sidebar;
+      if(compact)selected=paneStates[activePaneIdx].ticker;
       host.append(root);
       for(const c of fields.querySelectorAll('input'))c.checked=columnsForMode().includes(c.dataset.column);
       root.classList.toggle('compact-scan',compact);
@@ -147,7 +148,7 @@ const ResearchDesk=(()=>{
       const data=await api.history(s);
       if(!view.isConnected)return;
       if(!data)return element(view,'p','History unavailable');
-      spark(view,data['1d'].candles.slice(-100).map(b=>b.close));
+      if(!compact)spark(view,data['1d'].candles.slice(-100).map(b=>b.close));
       for(const tf of api.frames){
         const r=api.snapshot(s,tf);
         if(!r)continue;
@@ -307,19 +308,29 @@ const ResearchDesk=(()=>{
           return (x==null||y==null?Number(x==null)-Number(y==null):order*(typeof x==='number'?x-y:String(x).localeCompare(String(y))))||a.ticker.localeCompare(b.ticker);
         });
     }
+    function choose(symbol){
+      if(compact){
+        state.compactinspector=true;state.compactbuilder=false;
+        const pane=activePaneIdx;
+        loadHTFChart(symbol,paneStates[pane].tf,pane);
+      }else{
+        state.inspector=true;selected=symbol;
+      }
+      layout();save();render();
+    }
     function render(){
       const rows=entries(),primary=['close','change_pct','vol_ratio'];
       const keys=['ticker',...new Set([...primary.filter(k=>columnsForMode().includes(k)),...(compact?state.compactColumns||[]:state.columns),...(compact?[]:shown)])];
       if(!compact)keys.push('asOf',...(state.tf==='1d'?[]:['periodLabel','partial']));
       grid.replaceChildren();pager.replaceChildren();
-      if(display(grid,rows,compact,s=>{selected=s;state.inspector=true;layout();save();}))return;
+      if(display(grid,rows,compact,choose))return;
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
       for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %',periodLabel:'Period',partial:'Provisional'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
         order=sort===key?-order:-1;sort=key;offset=0;render();
       });
       for(const r of rows.slice(offset,offset+25)){
         const tr=element(body,'tr');
-        tr.onclick=()=>{state[compact?"compactinspector":"inspector"]=true;selected=r.ticker;layout();save();render();};
+        tr.onclick=()=>choose(r.ticker);
         if(selected===r.ticker)tr.className='selected';
         for(const k of keys){
           const td=element(tr,'td');
@@ -432,9 +443,14 @@ const ResearchDesk=(()=>{
         (tf!=='1m'&&keys['1m']&&api.snapshot('IHSG','1m')?' · monthly '+stamp(api.snapshot('IHSG','1m')):'');
       render();if(!panels.inspector.hidden)inspect(selected);
     }
-    instance={root,move};
+    instance={root,move,sync(symbol){
+      if(!compact||!symbol||selected===symbol)return;
+      selected=symbol;
+      if(!panels.inspector.hidden)inspect(symbol);
+      render();
+    }};
     symbols();builder();move(page);run();
   }
-  return {mount,launch,open,select,block,spark,fmt,presets};
+  return {mount,launch,sync:s=>instance?.sync(s),open,select,block,spark,fmt,presets};
 })();
 registerScreenCommands(ResearchDesk.presets);

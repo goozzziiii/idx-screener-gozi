@@ -11,10 +11,12 @@ function initShell() {
   });
   const groups={
     MARKET:[['market/overview','Market Overview','DES'],['market/rotation','Sector Rotation','rotation'],
-      ['market/correlations','Correlations','matrix'],['market/network','Market Network','network'],
       ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
-    RESEARCH:[['chart','Chart','chart'],['screener','Advanced Screener','screener'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch'],['financials','Financials','FA'],['news','News','NEWS']],
-    STRATEGY:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest']],
+    CHART:[['chart','Chart','chart'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch']],
+    DISCOVER:[['screener','Advanced Screener','screener'],['financials','Financials','FA']],
+    RESEARCH:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],
+      ['market/correlations','Correlations','matrix'],['market/network','Market Network','network']],
+    NEWS:[['news','News','NEWS']],
     // Preserve bookmarked routes without advertising them in navigation or search.
     SYSTEM:[['settings','Settings','properties']]
   };
@@ -48,6 +50,7 @@ function initShell() {
     button.setAttribute('aria-controls',nav.id);
     button.onclick=()=>mode(body.dataset.nav==='hidden'?'expanded':'hidden');
   }
+  const search=action(head,'Features',()=>showFeatures());search.className='feature-open';
   const links=new Map(),scrollPositions=new Map();
   const archived=new Map([['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
   function link(path,title,icon){
@@ -69,6 +72,8 @@ function initShell() {
     else element(nav,'div',group).className='nav-group';
     for(const item of items) link(...item);
   }
+  const directory=action(nav,'Find features',()=>{if(phone.matches)mode('hidden');showFeatures();});
+  directory.className='feature-open';directory.ariaLabel='Find features';
   nav.addEventListener('click',e=>{
     if(phone.matches && e.target.closest('a')) mode('hidden');
   });
@@ -85,6 +90,7 @@ function initShell() {
     if(route===path) return;
     if(route&&!page.hidden)scrollPositions.set(route,page.scrollTop);
     if(route==='chart') {
+      deskNode('compare-pane').closePanel?.();
       range=mainChart.timeScale().getVisibleLogicalRange();
       menu.hidden=true;
       mobileRail(false);
@@ -118,15 +124,22 @@ function initShell() {
       switchScreenerTab(path==='symbols'?'all':'watch');
       restoreDrawer=()=>{marker.replaceWith(sidebar);switchScreenerTab(tab);};
     } else if(['news','research','financials'].includes(path)){
+      if(path==='research'){
+        const center=element(page,'article');element(center,'h2','Research Center');
+        const bar=ResearchDesk.block(center,'intel-bar');
+        for(const [group,name,help,,launch] of featureDirectory())if(group==='Research'||name==='Compare symbols'){
+          action(bar,name,launch).title=help;
+        }
+      }
       const select=element(page,'select');select.ariaLabel='Instrument';
       for(const symbol of market.getSymbols().sort()) select.add(new Option(symbol,symbol));
-      select.value=currentTicker;
+      select.value=paneStates[activePaneIdx].ticker;
       const content=element(page,'article');
       select.onchange=()=>{
         content.replaceChildren();
         const row=market.getSnapshot(select.value);
         if(!row) return element(content,'p','Instrument unavailable');
-        element(content,'h2',row.ticker+' · '+(row.company_name||''));
+        if(path!=='news')element(content,'h2',row.ticker+' · '+(row.company_name||''));
         renderResearchPage(element(content,'section'),row,path);
       };
       select.onchange();
