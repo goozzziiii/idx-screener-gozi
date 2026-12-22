@@ -1,5 +1,9 @@
 # GOZI v1.6 · Quantitative Intelligence in progress
 
+## RC4 finalization · 02f58ec5 and f57261ac
+
+[Workspace review, operational evidence and activation prerequisites](docs/rc4-finalization.md). Pages synthetic verification passed. Market ingestion skipped, live news and Workers unverified. Release candidate only.
+
 ## Graphite Pro UI checkpoint · 4f8d0c81
 
 [Rendered comparisons, checks and outstanding blueprint items](docs/graphite-pro-rc4.md). Release candidate pending owner visual acceptance.
