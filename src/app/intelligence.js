@@ -310,9 +310,9 @@ const ResearchDesk=(()=>{
     }
     function choose(symbol){
       if(compact){
-        state.compactinspector=true;state.compactbuilder=false;
+
         const pane=activePaneIdx;
-        loadHTFChart(symbol,paneStates[pane].tf,pane);
+        return loadHTFChart(symbol,paneStates[pane].tf,pane);
       }else{
         state.inspector=true;selected=symbol;
       }
@@ -447,7 +447,9 @@ const ResearchDesk=(()=>{
       if(!compact||!symbol||selected===symbol)return;
       selected=symbol;
       if(!panels.inspector.hidden)inspect(symbol);
-      render();
+      for(const row of grid.querySelectorAll('tbody tr')){
+        row.classList.toggle('selected',row.querySelector('button')?.textContent===symbol);
+      }
     }};
     symbols();builder();move(page);run();
   }

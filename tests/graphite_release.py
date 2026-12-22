@@ -34,7 +34,11 @@ with sync_playwright() as pw:
                 assert button.get_attribute('aria-pressed')=='true'
                 assert scan.locator('.intel-rail:visible').count()==1
             scan.locator('.scan-grid tbody tr').first.click()
-            assert scan.get_by_role('button',name='Summary',exact=True).get_attribute('aria-pressed')=='true'
+            assert button.get_attribute('aria-pressed')=='true'
+            summary=scan.get_by_role('button',name='Summary',exact=True)
+            assert summary.get_attribute('aria-pressed')=='false'
+            summary.click()
+            assert summary.get_attribute('aria-pressed')=='true'
             assert scan.locator('.intel-rail:visible').count()==1
             shot('compact-summary')
         if width==1920:p.evaluate('toggleTheme()')

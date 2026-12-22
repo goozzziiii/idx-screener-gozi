@@ -71,10 +71,12 @@ const DailyBrief=(()=>{
       if(groups.length>=2)element(box,'p','Sektor terkuat / terlemah · rata-rata setara ≥5 saham · '+
         [groups[0],groups.at(-1)].map(g=>g.name+' '+fmt(g.mean)+'% (n='+g.n+')').join(' / '));
     }
-    const bar=block(box,'intel-bar');
+    box.className='pro-brief';
+    const setups=block(box,'pro-setups');
+    const bar=block(setups,'intel-bar');
     element(bar,'strong','Market Opportunities');
     const picker=select(bar,'Setup',Object.fromEntries(Object.keys(rules).map(k=>[k,k])),Object.keys(rules)[0],draw);
-    const list=block(box,'brief-list');
+    const list=block(setups,'brief-list');
     let job=0;
     async function draw(){
       const id=++job,key=picker.value,[field,,reason,sign=1]=rules[key];

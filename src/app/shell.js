@@ -50,6 +50,8 @@ function initShell() {
     button.setAttribute('aria-controls',nav.id);
     button.onclick=()=>mode(body.dataset.nav==='hidden'?'expanded':'hidden');
   }
+  const provenance=element(head,'small');provenance.className='pro-source';
+  provenance.textContent=[dailySource(),market.getSnapshot('IHSG')?.last_date].filter(Boolean).join('  ·  ');
   const search=action(head,'Features',()=>showFeatures());search.className='feature-open';
   const links=new Map(),scrollPositions=new Map();
   const archived=new Map([['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
@@ -126,9 +128,11 @@ function initShell() {
     } else if(['news','research','financials'].includes(path)){
       if(path==='research'){
         const center=element(page,'article');element(center,'h2','Research Center');
-        const bar=ResearchDesk.block(center,'intel-bar');
+        const bar=ResearchDesk.block(center,'research-links');
         for(const [group,name,help,,launch] of featureDirectory())if(group==='Research'||name==='Compare symbols'){
-          action(bar,name,launch).title=help;
+          const entry=action(bar,'',launch);
+          element(entry,'strong',name);
+          element(entry,'small',help);
         }
       }
       const select=element(page,'select');select.ariaLabel='Instrument';
