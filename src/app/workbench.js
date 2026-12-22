@@ -17,8 +17,8 @@ function researchWorkbench(page){
   element(config,'h2','Research setup');
   const mode=picker(config,'Study type',personal||demo?{study:personal?'Event study':'Event study · precomputed',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Synthetic backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
   action(config,'Compare on chart',()=>{goziShell.navigate('chart');if(!deskNode('compare-pane').closePanel)compareChart();});
-  const symbol=input(config,'Symbols · comma separated',all.includes(currentTicker)?currentTicker:all[0]);
-  const tf=picker(config,'Timeframe',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},'1d');
+  const symbol=input(config,'Symbols · comma separated',all.includes(paneStates[activePaneIdx].ticker)?paneStates[activePaneIdx].ticker:all[0]);
+  const tf=picker(config,'Timeframe',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},paneStates[activePaneIdx].tf);
   const end=market.getSnapshot('IHSG')?.last_date;
   const from=input(config,'From','2000-01-01','date'),through=input(config,'Through',end,'date');
   picker(config,'Benchmark',{IHSG:'IHSG'},'IHSG');
@@ -75,7 +75,7 @@ function researchWorkbench(page){
       if(fixed){from.value=screenerData.metadata.researchStart;through.value=end;regime.value='any';}
       from.readOnly=through.readOnly=fixed;regime.parentElement.hidden=true;
     }
-    results.replaceChildren();element(results,'h2',mode.value==='study'?'What followed the signal?':mode.value==='trade'?'What did the strategy earn?':'Compare historical returns');
+    results.replaceChildren();element(results,'h2',mode.value==='study'?('What followed '+kind.selectedOptions[0]?.text+'?'):mode.value==='trade'?'What did the strategy earn?':'Compare historical returns');
     element(results,'p',mode.value==='study'?'Event close → future close. Positive-return rate measures direction, without fees or simulated trades.':'Price returns only. Check assumptions before comparing runs.');
     if(mode.value==='study'&&['bullCRT','crt'].includes(kind.value))element(results,'p','CRT uses a sweep with the body inside the prior range. Bullish requires a lower sweep only. Weekly and monthly events become observable at the first close of the next period.');
     if(mode.value==='trade'&&template.value==='bull_crt')element(results,'p','Bullish CRT close → next open. Stop at sweep low, target two signal risks above close. Stop first on ambiguous bars. Hold to exit or sample end.');

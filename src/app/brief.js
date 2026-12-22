@@ -53,6 +53,8 @@ const DailyBrief=(()=>{
     element(box,'p','IHSG '+direction+'. '+participation).className='brief-lead';
     const regime=element(box,'p',enough?'Regime · menghitung dari sesi IHSG…':'Regime · cakupan tidak cukup');
     regime.className='brief-regime';
+    const mood=parent.parentElement.querySelector('.pro-mood');
+    if(mood)mood.append(regime);
     const metrics=element(box,'details');
     element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
     element(metrics,'small','Minimal 20 saham dan separuh universe. Regime memakai 5 komponen sentimen berbobot sama. Lihat IDX Sentiment untuk rincian.');
@@ -137,6 +139,8 @@ const DailyBrief=(()=>{
     return report;
     function report(row,previous){
       if(!row||row.time!==date||!valid(row.score))return;
+      const meter=mood?.querySelector('meter');
+      if(meter){meter.hidden=false;meter.value=row.score;}
       regime.textContent='Regime · '+['Strong Bearish','Bearish','Neutral','Bullish','Strong Bullish'][Math.min(4,Math.floor(row.score/20))]+
         ' · sentiment '+fmt(row.score)+'/100 · deskriptif, bukan prediksi';
       if(row.raw?.every(valid)&&previous?.raw?.every(valid)){

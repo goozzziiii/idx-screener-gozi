@@ -13,7 +13,7 @@ function featureDirectory(){
     ['Chart','Compare symbols','Chart → Compare · add a symbol and choose a benchmark','compare stocks with ihsg relative strength excess return base 100',chart(()=>{if(!deskNode('compare-pane').closePanel)compareChart();})],
     ['Chart','Indicators & patterns','Chart → Indicators · search studies or choose Auto Harmonic','harmonic patterns technical indicators crt fvg liquidity sweep market structure',chart(openIndicatorsCatalog)],
     ['Chart','Drawings & objects','Chart → Objects · edit manual drawings','drawing tools object manager',chart(toggleObjectTreeModal)],
-    ['Chart','Position size','Chart → Tools · calculate risk and size','calculators utilities',chart(chartTools)],
+    ['Chart','Position size','Chart → Tools · calculate risk and size','calculators utilities lot risk reward fees average down recent symbols',chart(chartTools)],
     ['Chart','Keyboard shortcuts','Chart · customize shortcuts','keyboard help',chart(shortcutHelp)],
     ['Chart','Symbols Explorer','Find and open an instrument','tickers',route('symbols')],
     ['Chart','Watchlist','Review saved symbols','favorites watch list',route('watchlist')],

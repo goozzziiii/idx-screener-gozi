@@ -1,6 +1,6 @@
 /* Graphite Pro · shared workstation scale */
-:root{--radius:4px;--inset:14px;--type-label:600 11px/1.45 var(--ui-font)}
-:root.dark{--bg-main:#0a0d11;--bg-panel:#12161c;--bg-sub:#1b222b;--bg-hover:#252e39;--border-main:#2a323e;--text-main:#edf1f7;--text-muted:#a2afbf;--accent:#f6b44b;--bull:#32c7a0;--bear:#ff7181}
+:root{--radius:4px;--inset:16px;--type-label:600 11px/1.45 var(--ui-font)}
+:root.dark{--bg-main:#101318;--bg-panel:#161B23;--bg-sub:#202630;--bg-hover:#252e39;--border-main:#303844;--text-main:#edf1f7;--text-muted:#9CA3AF;--accent:#F5AD32;--bull:#26A69A;--bear:#EF5350;--cyan:#8CB8E0}
 body :is(button,input,select,textarea,table,dialog){font-variant-numeric:tabular-nums}
 body :is(button,input,select,textarea,dialog){border-radius:var(--radius)}
 body :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -9,7 +9,7 @@ body :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #global-nav a[aria-current]{box-shadow:inset 3px 0 var(--accent)}
 #global-nav .nav-group{letter-spacing:1.7px}
 #shell-head{height:46px;background:var(--bg-panel);padding-inline:var(--inset)}
-#shell-head h1{font-size:16px;letter-spacing:-.35px;font-weight:640}
+#shell-head h1{font-size:20px;letter-spacing:-.35px;font-weight:640}
 #shell-head .pro-source{margin-left:auto;font:var(--type-label);color:var(--text-muted)}
 #shell-head .feature-open{margin-left:6px;border:var(--hairline);padding-inline:14px}
 #shell-page{padding:var(--inset);font-size:13px;line-height:1.52}
@@ -62,13 +62,45 @@ body :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
  #shell-page .lab article:nth-child(2){grid-column:2;grid-row:1/3}
 }
 @media(max-width:767px){
- :root{--inset:10px}
+ :root{--inset:12px}
  #shell-head .pro-source,#compare-toggle span{display:none}
  #shell-head .feature-open{margin-left:auto}
  #compare-toggle{padding:5px;min-width:28px;justify-content:center}
- #shell-page :is(button,select,input):not(#screener-drawer *),#bt-report button,#research button{min-height:38px}
+ #shell-page :is(button,select,input):not(#screener-drawer *),#bt-report button,#research button{min-height:44px}
  #shell-page .lab{grid-template-columns:minmax(0,1fr)}
  #shell-page .brief-lead{font-size:16px}
  #shell-page .breadth{grid-template-columns:repeat(2,minmax(0,1fr))}
  #shell-page .brief-list [data-candidate] span{overflow-wrap:anywhere}
+}
+#shell-page .pro-pulse{grid-template-columns:1.2fr 1fr 1.4fr;align-items:stretch;gap:8px}
+#shell-page .pro-pulse>*{margin:0;min-width:0}
+.pro-pulse svg{width:100%;height:112px}
+.pro-mood meter{width:100%;height:24px}
+.pro-mood .brief-regime{margin-top:16px!important}
+#shell-page .pro-pulse .breadth{grid-template-columns:repeat(3,minmax(0,1fr))}
+.breadth-strip{grid-column:1/-1;display:flex;height:6px}
+#bt-report header{flex-wrap:wrap;gap:8px}
+#bt-report header nav{width:100%;display:flex;gap:4px;overflow:auto}
+#bt-report header nav button{white-space:nowrap}
+#bt-report header button:first-of-type{margin-left:auto}
+@media(max-width:980px){#shell-page .pro-pulse{grid-template-columns:100%}}
+@media(max-width:767px){
+ #shell-head h1{font-size:15px}
+ #mobile-bottom-nav{flex:none;display:flex;background:var(--bg-panel)}
+ #mobile-bottom-nav button{flex:1;font:var(--type-label);min-height:44px;color:var(--text-muted)}
+ #mobile-bottom-nav [aria-current],body[data-route=chart] #mobile-bottom-nav .t-accent-text{color:var(--accent)}
+ #mobile-bottom-nav[hidden],.chart-full #mobile-bottom-nav{display:none}
+ #mobile-bottom-nav svg{display:none}
+ #shell-page .pro-pulse .breadth>div{padding:8px}
+ #chart-shortcuts #rail-toggle{min-width:44px}
+}
+#simulation-notice{position:static;order:99;flex:none;transform:none;text-align:center;padding:2px;line-height:12px;border:0;border-top:var(--hairline)}
+body:has(.chart-full) #simulation-notice{position:fixed;transform:translateX(-50%)}
+@media(max-width:767px){
+ body[data-route=chart] #mobile-bottom-nav #mob-nav-chart:not(.t-accent-text){color:var(--text-muted)}
+ #mobile-bottom-nav button{justify-content:center}
+ #bt-report header nav button:first-child{margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #global-nav a,#shell-page button,#compare-toggle{transition:background-color 120ms,color 120ms}
 }

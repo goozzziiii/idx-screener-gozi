@@ -132,8 +132,19 @@ async function renderMarketView(root,path) {
     const tile=element(stats,'div'),v=aligned?.breadth?.[key];
     element(tile,'small',title);element(tile,'strong',number(v)+(key.endsWith('pct')&&Number.isFinite(v)?'%':''));
   }
+  const pulse=element(root,'div');pulse.className='pro-pulse overview-grid';
   const grid=element(root,'div');grid.className='overview-grid';
-  const chart=element(grid,'article'),list=element(grid,'article');
+  const counts=['up','down','flat'].map(k=>aligned?.breadth[k]);
+  if(counts.every(Number.isFinite)&&counts.some(Boolean)){
+    const strip=element(stats,'section');strip.className='breadth-strip';
+    strip.ariaLabel='Advancing, declining and unchanged';
+    counts.forEach((n,i)=>{
+      const segment=element(strip,'span');
+      segment.style.flex=n;
+      segment.style.background=['var(--bull)','var(--bear)','var(--text-muted)'][i];
+    });
+  }
+  const chart=element(pulse,'article'),list=element(grid,'article');
   function show(name,row){
     chart.replaceChildren();
     element(chart,'small',[row.name||name,row.kind,row.unit,row.source,row.last_date].filter(Boolean).join(' · '));
@@ -149,6 +160,10 @@ async function renderMarketView(root,path) {
     svg(plot,'polyline',{points:points.join(' '),stroke:color,'stroke-width':2,fill:'none'});
     element(chart,'small',history[0].date+'  —  '+history.at(-1).date);
   }
+  const mood=element(pulse,'article');mood.className='pro-mood';
+  element(mood,'small','IDX SENTIMENT · '+(last?.time||'—'));
+  const meter=element(mood,'meter');meter.max=100;meter.hidden=true;meter.ariaLabel='IDX sentiment';
+  pulse.append(stats);
   const macro=Object.entries(data?.macro||{}).filter(([k])=>k!=='IHSG');
   if(!macro.length)element(list,'p','Macro snapshot unavailable');
   else element(list,'small','Independent market sessions · archived observations');

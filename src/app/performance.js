@@ -67,5 +67,18 @@ function performanceReport(run, reference){
   histogram('Duration · bars','duration',[2,6,21],['1','2–5','6–20','21+']);
   element(panel,'p','Single instrument · zero risk-free rate · no unrealized P&L. Excursions omit exit-bar extremes. CAGR requires one year. Dashes indicate unavailable or undefined values.');
   robustnessSection(panel,run,fmt);
+  const nav=element(panel,'nav');
+  title.append(nav);
+  const ledger=element(panel,'section');
+  const tableTrades=element(ledger,'table');
+  const tradeHead=element(tableTrades,'tr');
+  for(const label of ['Entry date','Exit date','Entry','Exit','Lots','Net P&L · Rp','R','Exit reason'])element(tradeHead,'th',label);
+  for(const t of result.trades){
+    const tr=element(tableTrades,'tr');
+    for(const v of [t.entryDate,t.exitDate,fmt(t.entry),fmt(t.exit),t.lots,fmt(t.netPnL),fmt(t.rMult),t.status])element(tr,'td',v);
+  }
+  for(const [label,node] of [['Overview',title],['Performance',table],['Trades',ledger],['Robustness',panel.querySelector('#bt-validation')],['Methodology',panel.querySelector('p')]]){
+    if(node)action(nav,label,()=>{panel.scrollTop=node===title?0:node.offsetTop-title.offsetHeight-12;});
+  }
   panel.showModal();
 }

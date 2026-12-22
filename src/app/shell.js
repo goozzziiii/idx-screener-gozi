@@ -53,6 +53,21 @@ function initShell() {
   const provenance=element(head,'small');provenance.className='pro-source';
   provenance.textContent=[dailySource(),market.getSnapshot('IHSG')?.last_date].filter(Boolean).join('  ·  ');
   const search=action(head,'Features',()=>showFeatures());search.className='feature-open';
+  const dock=deskNode('mobile-bottom-nav');
+  for(const key of ['mob-nav-search','mob-nav-ind','rail-toggle']){
+    const tool=deskNode(key);
+    tool.classList.add('md:hidden');
+    deskNode('chart-shortcuts').append(tool);
+  }
+  const marketButton=action(dock,'Market',()=>navigate('market/overview'));
+  dock.prepend(marketButton);
+  const newsButton=action(dock,'News',()=>navigate('news'));
+  deskNode('mob-nav-screener').after(newsButton);
+  deskNode('mob-nav-screener').querySelector('span').textContent='Discover';
+  deskNode('mob-nav-chart').onclick=()=>route==='chart'?mobileSwitchView('chart'):navigate('chart');
+  deskNode('mob-nav-screener').onclick=()=>route==='chart'?mobileSwitchView('screener'):navigate('screener');
+  const dockHome=document.createComment('Chart dock');
+  dock.before(dockHome);
   const links=new Map(),scrollPositions=new Map();
   const archived=new Map([['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
   function link(path,title,icon){
@@ -106,6 +121,10 @@ function initShell() {
     heading.textContent=archived.get(path)||links.get(path).querySelector('span').textContent;
     chart.classList.toggle('hidden',path!=='chart');
     bt.classList.toggle('hidden',path!=='backtest');
+    if(path==='chart')dockHome.after(dock);else body.append(dock);
+    for(const [key,button] of [['market/overview',marketButton],['news',newsButton],['screener',deskNode('mob-nav-screener')],['chart',deskNode('mob-nav-chart')]]){
+      if(key===path)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    }
     head.hidden=path==='chart';
     page.hidden=path==='chart'||path==='backtest';
     page.replaceChildren();page.scrollTop=0;
@@ -129,10 +148,20 @@ function initShell() {
       if(path==='research'){
         const center=element(page,'article');element(center,'h2','Research Center');
         const bar=ResearchDesk.block(center,'research-links');
-        for(const [group,name,help,,launch] of featureDirectory())if(group==='Research'||name==='Compare symbols'){
+        const questions={
+          'Strategy studio':'Is the result robust?',
+          'CRT historical statistics':'What happens after a pattern?',
+          'CRT strategy backtest':'How did a strategy perform?',
+          'Correlations':'How are assets related?',
+          'Seasonality':'When were returns strongest?',
+          'Filter Builder':'How can I test a custom hypothesis?',
+          'Harmonic event study':'What followed confirmed harmonics?',
+          'FVG with unusual volume':'What happened after a volume spike?'
+        };
+        for(const [group,name,help,,launch] of featureDirectory())if(group==='Research'||name==='Compare symbols'||name==='Filter Builder'){
           const entry=action(bar,'',launch);
-          element(entry,'strong',name);
-          element(entry,'small',help);
+          element(entry,'strong',questions[name]||name);
+          element(entry,'small',name==='Strategy studio'?'Backtest → Performance → Robustness':questions[name]?name+' · '+help:help);
         }
       }
       const select=element(page,'select');select.ariaLabel='Instrument';
