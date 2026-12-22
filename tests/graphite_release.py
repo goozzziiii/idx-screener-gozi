@@ -96,9 +96,11 @@ with sync_playwright() as pw:
         {title:'Market bulletin',tickers:[],source:'fixture',url:'https://example.org/b'}]});
       goziShell.navigate('news');
     }''')
-    p.get_by_text('Market bulletin',exact=True).wait_for()
+    p.get_by_role('link',name='Market bulletin',exact=True).wait_for()
+    p.get_by_role('heading',name='Market bulletin',exact=True).wait_for()
     assert 'Other only' not in p.inner_text('#shell-page')
     p.select_option('[aria-label=Instrument]','TEST')
-    p.get_by_text('Other only',exact=True).wait_for()
+    p.get_by_role('link',name='Other only',exact=True).wait_for()
+    p.get_by_role('heading',name='Other only',exact=True).wait_for()
     assert 'Market bulletin' not in p.inner_text('#shell-page')
     browser.close()

@@ -177,11 +177,13 @@ function initShell() {
       };
       select.onchange();
     } else if(path==='settings'){
-      buildIdentity(element(page,'article'));
-      dataHealth(page);
-      transferSettings(page);
-      action(page,'Toggle theme',toggleTheme);
-      action(page,'Toggle density',()=>deskNode('density-toggle').click());
+      const group=label=>{const box=element(page,'section');element(box,'h2',label);return box;};
+      const appearance=group('Appearance & chart');
+      buildIdentity(element(group('System'),'article'));
+      dataHealth(group('Data & sources'));
+      transferSettings(group('Preferences'));
+      action(appearance,'Toggle theme',toggleTheme);
+      action(appearance,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);
     else if(path==='trading-journal'){
       if(localResearchMode())return tradingJournal(page);

@@ -23,15 +23,33 @@
       append('small',dailySource()+' · '+dailyStatus(row));
       append('p',[row.sector,row.industry].filter(Boolean).join(' · ')||'Profil industri belum tersedia');
       if(financials) {
-        for(const [heading,metrics] of groups) {
-          append('h3',heading);
-          const grid=append('dl','');grid.className='ratio-table';
+        const risk=groups[2][1];
+        const sections=[...groups.slice(0,2),['Growth',{revenue_growth_pct:risk.revenue_growth_pct}],
+          ['Balance Sheet · leverage',{der:risk.der}],['Dividends',{div_yield_pct:risk.div_yield_pct}]];
+        const tabs=append('nav','');tabs.className='finance-tabs';
+        const panels=[];
+        function pick(index){
+          panels.forEach((box,i)=>box.hidden=index!==-1&&index!==i);
+          [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',index===i-1));
+        }
+        action(tabs,'Overview',()=>pick(-1));
+        for(const [heading,metrics] of sections) {
+          const index=panels.length;
+          action(tabs,heading,()=>pick(index));
+          const box=append('section','');panels.push(box);
+          append('h3',heading,box);
+          const grid=append('dl','',box);grid.className='ratio-table';
           for(const [key,[name,definition]] of Object.entries(metrics)) {
             const pair=append('div','',grid);
             const label=append('dt',name,pair);label.title=definition;label.tabIndex=0;
             const unit=key.endsWith('_pct')?'%':['per','pbv','der'].includes(key)?'×':'';
             append('dd',Number.isFinite(row[key])?financialNumber(row[key])+unit:'—',pair);
           }
+        }
+        pick(-1);
+        if(target!==output){
+          action(target,'Open chart',()=>ResearchDesk.open(row.ticker));
+          discoveryLinks(target,row);
         }
         if(row.pbvReview!=null)append('p','PBV · perlu verifikasi. Nilai mentah '+financialNumber(row.pbvReview)+'×. Mata uang harga dan nilai buku belum terkonfirmasi. Dikecualikan dari filter.');
         const provenance=append('small','Loading profile source…');
@@ -70,6 +88,7 @@
       pendingNews??=market.getNews().catch(()=>null).finally(()=>{pendingNews=null;});
       const feed=await pendingNews;
       if(!valid(id)) return;
+      if(!preview)discoveryLinks(target,row,!feed?.articles?.length);
       if(!Array.isArray(feed?.articles)) {status.textContent='No archived headlines available for this dataset.';return;}
       if(!preview&&target!==output){
         status.textContent='News Intelligence';

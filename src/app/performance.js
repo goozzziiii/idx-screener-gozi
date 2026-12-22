@@ -12,6 +12,7 @@ function performanceReport(run, reference){
   element(panel,'small',result.execution+' · '+fmt(options.feeBuy,true)+' buy / '+fmt(options.feeSell,true)+' sell · '+result.slippageBps+' bps · realized equity only · '+(result.openPosition?'position still open':'no open position'));
   element(panel,'p',(result.execution==='next'?'Next open · stop first on collision · skip zero volume':'Legacy · signal entry · minimum one lot · zero fee input uses defaults')+
     ' · risk '+fmt(options.riskPct,true)+' before costs · lot 100 · 98% affordability cap · '+result.candles.length+' bars · '+({'1d':252,'1w':52,'1m':12})[tf]+' periods/year');
+  const method=[...panel.children].slice(1);
   function trace(label, lines){
     element(panel,'h3',label);
     const graph=element(panel,'div');
@@ -29,6 +30,7 @@ function performanceReport(run, reference){
     element(graph,'small',data.curve[0].time+' → '+data.curve.at(-1).time+' · '+fmt(lo,true)+' to '+fmt(hi,true));
   }
   trace('Strategy (amber) · '+(data.metrics.benchmark==null?'IHSG unavailable':'IHSG (cyan)'),[['relative','var(--accent)'],['benchmark','var(--cyan)']]);
+  const summary=[...panel.children].slice(-2);
   trace('Drawdown',[['dd','var(--bear)']]);
   const grid=element(panel,'dl');
   const labels={total:'Return',cagr:'CAGR',vol:'Annual volatility',sharpe:'Sharpe',sortino:'Sortino',calmar:'Calmar',
@@ -66,19 +68,50 @@ function performanceReport(run, reference){
   histogram('Trade returns · %','net',[-.05,0,.05,.1],['< −5','[−5, 0)','[0, 5)','[5, 10)','≥ 10']);
   histogram('Duration · bars','duration',[2,6,21],['1','2–5','6–20','21+']);
   element(panel,'p','Single instrument · zero risk-free rate · no unrealized P&L. Excursions omit exit-bar extremes. CAGR requires one year. Dashes indicate unavailable or undefined values.');
+  method.push(panel.lastElementChild);
   robustnessSection(panel,run,fmt);
   const nav=element(panel,'nav');
   title.append(nav);
   const ledger=element(panel,'section');
   const tableTrades=element(ledger,'table');
   const tradeHead=element(tableTrades,'tr');
-  for(const label of ['Entry date','Exit date','Entry','Exit','Lots','Net P&L · Rp','R','Exit reason'])element(tradeHead,'th',label);
-  for(const t of result.trades){
-    const tr=element(tableTrades,'tr');
-    for(const v of [t.entryDate,t.exitDate,fmt(t.entry),fmt(t.exit),t.lots,fmt(t.netPnL),fmt(t.rMult),t.status])element(tr,'td',v);
+  const body=element(tableTrades,'tbody');
+  const records=result.trades.map(t=>[t.entryDate,t.exitDate,t.entry,t.exit,t.lots,
+    (t.entry*t.feeBuy+t.exit*t.feeSell)*t.lots*100,t.netPnL,t.rMult,t.status]);
+  let sorted=-1,direction=1;
+  function drawTrades(column){
+    if(column!=null){
+      direction=column===sorted?-direction:1;sorted=column;
+      records.sort((a,b)=>direction*(typeof a[column]==='number'?a[column]-b[column]:String(a[column]).localeCompare(String(b[column]))));
+      [...tradeHead.children].forEach((th,i)=>th.setAttribute('aria-sort',i!==column?'none':direction>0?'ascending':'descending'));
+    }
+    body.replaceChildren();
+    for(const values of records){
+      const tr=element(body,'tr');
+      values.forEach((value,i)=>element(tr,'td',i>=2&&i<=7?fmt(value):value));
+    }
   }
-  for(const [label,node] of [['Overview',title],['Performance',table],['Trades',ledger],['Robustness',panel.querySelector('#bt-validation')],['Methodology',panel.querySelector('p')]]){
-    if(node)action(nav,label,()=>{panel.scrollTop=node===title?0:node.offsetTop-title.offsetHeight-12;});
+  tableTrades.prepend(tradeHead);
+  for(const label of ['Entry date','Exit date','Entry','Exit','Lots','Fees · Rp','Net P&L · Rp','R','Exit reason']){
+    const i=tradeHead.children.length;
+    action(element(tradeHead,'th'),label,()=>drawTrades(i));
+  }
+  drawTrades();
+  if(ticker)action(ledger,'Open '+ticker+' · '+tf,()=>{
+    panel.close();goziShell.navigate('chart');loadHTFChart(ticker,tf,0);
+  });
+  const validation=panel.querySelector('#bt-validation');
+  const content=[...panel.children].filter(el=>el!==title);
+  const views={All:content,Overview:[...summary,grid],Performance:content.filter(el=>
+    !method.includes(el)&&!summary.includes(el)&&el!==ledger&&el!==validation),
+    Trades:[ledger],Robustness:[validation],Methodology:method};
+  for(const [name,items] of Object.entries(views)){
+    const button=action(nav,name,()=>{
+      for(const item of content)item.hidden=!items.includes(item);
+      for(const tab of nav.children)tab.setAttribute('aria-pressed',tab===button);
+      panel.scrollTop=0;
+    });
+    button.setAttribute('aria-pressed',name==='All');
   }
   panel.showModal();
 }

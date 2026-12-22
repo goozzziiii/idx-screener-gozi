@@ -104,3 +104,43 @@ body:has(.chart-full) #simulation-notice{position:fixed;transform:translateX(-50
 @media(prefers-reduced-motion:no-preference){
  #global-nav a,#shell-page button,#compare-toggle{transition:background-color 120ms,color 120ms}
 }
+
+/* Research and headline discovery */
+.discovery{margin:10px 0;line-height:1.6}
+.discovery summary{font-weight:600;cursor:pointer;color:var(--accent)}
+.discovery a,.news-desk aside a{display:inline-block;margin:4px 12px 4px 0;color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+.discovery small,.news-desk small{display:block}
+.news-desk{display:grid;grid-template-columns:208px minmax(0,1fr) minmax(240px,29%);gap:16px;margin-top:12px;align-items:start}
+.news-desk>.intel-bar{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.news-desk>.intel-bar>*{width:100%;min-width:0}
+.news-desk>*{min-width:0;overflow-wrap:anywhere}
+.news-desk aside,.lab figure{padding:16px;background:var(--bg-main);border:var(--hairline);border-radius:4px}
+.news-desk aside{position:sticky;top:0}
+.news-desk aside>*{margin-block:8px}
+.news-desk .headlines section{padding:12px 0;border-bottom:var(--hairline)}
+.news-desk .headlines button{float:right}
+#shell-page .news-desk .headlines a{margin-block:6px}
+#shell-page .finance-tabs button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
+#shell-page .finance-tabs{margin-block:12px}
+#shell-page .finance-tabs~section{padding-top:8px;border-top:var(--hairline)}
+#shell-page .finance-tabs~section h3{margin:0}
+#shell-page .finance-tabs~section dl{margin-block:6px}
+[data-route=settings] #shell-page{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:16px}
+[data-route=settings] #shell-page>section{margin:0;min-width:0;overflow-wrap:anywhere}
+[data-route=settings] #shell-page>section h2{margin-bottom:8px}
+.lab figure{margin-block:12px}
+.lab figure svg{width:100%;font-size:12px}
+@media(max-width:960px){
+ .news-desk,[data-route=settings] #shell-page{grid-template-columns:minmax(0,1fr)}
+ .news-desk aside{position:static}
+ .news-desk>.intel-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .discovery a,.discovery summary{min-height:44px;padding-block:10px}
+}
+#bt-report>[hidden]{display:none}
+#bt-report nav [aria-pressed=true]{background:var(--accent);color:#101318}
+#bt-report tbody td{font-variant-numeric:tabular-nums}
+#bt-report [aria-sort=ascending] button:after{content:' ↑'}
+#bt-report [aria-sort=descending] button:after{content:' ↓'}
+.news-desk .headlines section>button{width:auto;justify-self:end}
+#shell-page .relations td button[aria-pressed=true],#shell-page .rotation-plot g:focus-visible{outline:2px solid var(--accent)}
+#shell-page .relations canvas[aria-label]{cursor:pointer}

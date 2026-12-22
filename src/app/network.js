@@ -10,7 +10,10 @@ function renderNetwork(out,{items,lookback,method,dates}){
   const plot=element(main,'section'),summary=element(main,'div');
   const groups=MarketDesk.groups(null);
   const label=i=>items[i].name.length>14?'#'+(i+1):items[i].name;
-  let selected=0;
+  let selected=0,choose;
+  const picker=select(bar,'Inspect asset',Object.fromEntries(items.map((a,i)=>[i,a.name])),'0',v=>choose?.(+v));
+  action(bar,'Dendrogram',()=>summary.querySelector('canvas')?.scrollIntoView({block:'center'}));
+  action(bar,'Graph',()=>plot.scrollIntoView({block:'start'}));
   function draw(){
     cut.disabled=mode.value==='mst';
     plot.replaceChildren();info.replaceChildren();summary.replaceChildren();
@@ -32,7 +35,7 @@ function renderNetwork(out,{items,lookback,method,dates}){
         color:palette[legend.indexOf(categories[id])%palette.length]};
     });
     const inspect=id=>{
-      selected=id;info.replaceChildren();
+      selected=id;picker.value=String(id);info.replaceChildren();
       const a=items[id],near=links.filter(l=>l.source===id||l.target===id);
       element(info,'h2',a.name);
       element(info,'p',categories[id]+' · degree '+near.length+' / '+(items.length-1));
@@ -51,6 +54,7 @@ function renderNetwork(out,{items,lookback,method,dates}){
         b.setAttribute('aria-pressed',id===i);
       });
     };
+    choose=inspect;
     networkView(plot,{nodes,links},inspect);inspect(selected);
     let stability='unavailable';
     try{
@@ -80,6 +84,12 @@ function renderNetwork(out,{items,lookback,method,dates}){
       return {x,y:(a.y+b.y)/2};
     }
     branch(model.root);
+    canvas.ariaLabel='Average linkage dendrogram · select a leaf to inspect';
+    canvas.onclick=e=>{
+      const y=e.clientY-canvas.getBoundingClientRect().top;
+      const id=model.root.members[Math.floor(y*items.length/canvas.getBoundingClientRect().height)];
+      if(id!=null){inspect(id);info.scrollIntoView({block:'nearest'});}
+    };
   }
   draw();
 }

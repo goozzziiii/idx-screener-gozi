@@ -15,7 +15,7 @@ function researchWorkbench(page){
     const el=element(field(parent,title),'input');el.type=type;el.value=value;return el;
   }
   element(config,'h2','Research setup');
-  const mode=picker(config,'Study type',personal||demo?{study:personal?'Event study':'Event study · precomputed',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Synthetic backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
+  const mode=picker(config,'Study type',personal||demo?{study:personal?'Event study':'Event study · precomputed',trade:'Backtest',calendar:'Comparison & seasonality'}:{trade:'Backtest',calendar:'Comparison & seasonality'},personal?'study':'trade',toggle);
   action(config,'Compare on chart',()=>{goziShell.navigate('chart');if(!deskNode('compare-pane').closePanel)compareChart();});
   const symbol=input(config,'Symbols · comma separated',all.includes(paneStates[activePaneIdx].ticker)?paneStates[activePaneIdx].ticker:all[0]);
   const tf=picker(config,'Timeframe',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},paneStates[activePaneIdx].tf);
@@ -66,7 +66,7 @@ function researchWorkbench(page){
       ...(preferences.read('research16')||[])].slice(0,10));library();
   }
   element(notes,'p','Last ten runs on this device. Recheck dataset identity before comparing. Current baskets carry survivorship bias. Returns exclude execution costs in event studies.');
-  element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':'Synthetic demo · precomputed event studies, browser backtests. No real market observations.');
+  element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':!demo?'Archive · browser backtests only. No live refresh verified.':'Synthetic demo · precomputed event studies, browser backtests. No real market observations.');
   function toggle(){
     trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar'||(mode.value==='study'&&kind.value.startsWith('p'));
     if(trade.hidden)costs.remove();else trade.prepend(costs);
@@ -158,6 +158,23 @@ function researchWorkbench(page){
         const identity=element(results,'p',report.analysis+' · '+report.basis+' · '+report.dataset.slice(0,12));
         identity.title=report.dataset;
         table(['Sessions','n','Mean','Median','Positive','Excess'],Object.entries(report.horizons).map(([d,r])=>[d,r.n,...[r.mean,r.median,r.positive,r.excess].map(pct)]));
+        const points=Object.entries(report.horizons).filter(([,r])=>Number.isFinite(r.mean));
+        if(points.length>1){
+          const curve=element(results,'figure');
+          element(curve,'figcaption','Mean forward return · daily sessions · samples vary');
+          const bound=Math.max(...points.map(([,r])=>Math.abs(r.mean)))||1;
+          const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+          svg.setAttribute('viewBox','0 0 480 130');
+          const coords=points.map(([h,r],i)=>[36+i*408/(points.length-1),54-r.mean*37/bound,h,r.mean]);
+          svg.innerHTML='<path d="M10 54H470" stroke="currentColor" opacity=".3"/><polyline fill="none" stroke="var(--cyan)" stroke-width="2" points="'+coords.map(([x,y])=>x+','+y).join(' ')+'"/>';
+          for(const [x,y,h,v] of coords){
+            for(const [text,top] of [[pct(v),y-5],[h+'d',119]]){
+              const label=document.createElementNS(svg.namespaceURI,'text');
+              label.setAttribute('x',x);label.setAttribute('y',top);label.setAttribute('text-anchor','middle');label.setAttribute('fill','currentColor');label.textContent=text;svg.append(label);
+            }
+          }
+          curve.append(svg);
+        }
         element(results,'h3',request.horizon+' sessions · '+row.inference);
         element(results,'p','Missing '+(row.missing||0)+' · censored '+(row.censored||0)+' · overlap '+(row.overlap||0)+' · regime exclusions '+(report.conditioning.regime_excluded||0));
         if(row.ci95)element(results,'p','Mean · 95% crossed bootstrap '+row.ci95.mean.map(pct).join(' to '));

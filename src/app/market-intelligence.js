@@ -294,6 +294,7 @@ const MarketDesk=(()=>{
         detail.replaceChildren();
         if(!g)return;
         pick.value=String(results.indexOf(g));
+        for(const button of tiles.querySelectorAll('button'))button.setAttribute('aria-pressed',button.textContent===g.name);
         if(g.mode==='custom'){name.value=g.name;codes.value=g.members.join(', ');}
         element(detail,'h3',g.name+' · '+g.zone);
         const members=g.members.map(market.getSnapshot).filter(r=>r&&r.last_date===date()).sort((a,b)=>b.change_pct-a.change_pct);
@@ -315,7 +316,12 @@ const MarketDesk=(()=>{
           });
         }
         table(detail,['Members','Close','Change'],members.map(r=>[td=>action(td,r.ticker,()=>open(r.ticker)),fmt(r.close),pct(r.change_pct)]));
-        for(const group of plot.querySelectorAll('g'))group.style.opacity=group.dataset.name===g.name?1:.42;
+        for(const group of plot.querySelectorAll('g')){
+          const active=group.dataset.name===g.name;
+          group.style.opacity=active?1:.3;
+          group.setAttribute('aria-pressed',active);
+          group.querySelector('circle')?.setAttribute('r',active?8:5);
+        }
       }
       pick.onchange=()=>focus(results[+pick.value]);
       const occupied=[];

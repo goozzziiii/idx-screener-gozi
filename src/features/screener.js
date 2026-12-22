@@ -77,7 +77,7 @@ function renderSymbolSearchList() {
   else if (symSearchCat === 'PATTERN') items = items.filter(s => Boolean(s.pattern_name));
 
   if (q) {
-    items = items.filter(s => s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q));
+    items = items.filter(s => s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q) || s.sector?.toUpperCase().includes(q));
     items.sort((a, b) => {
       const aStarts = a.ticker.startsWith(q) ? 0 : 1, bStarts = b.ticker.startsWith(q) ? 0 : 1;
       if (aStarts !== bStarts) return aStarts - bStarts;
@@ -419,7 +419,7 @@ function renderStockList() {
     const watch = activeScreenerTab === 'watch';
     const pool = watch ? visibleAllArr.filter(s=>pinnedTickers.includes(s.ticker)) : visibleAllArr;
     document.getElementById('count-all').textContent = pool.length;
-    let items = pool.filter(s => !q || s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q));
+    let items = pool.filter(s => !q || s.ticker.includes(q) || s.company_name?.toUpperCase().includes(q) || s.sector?.toUpperCase().includes(q));
     items.sort((a, b) => {
       if(watch && sortMode==='CUSTOM') return pinnedTickers.indexOf(a.ticker)-pinnedTickers.indexOf(b.ticker);
       const aP = pinnedTickers.includes(a.ticker) ? 1 : 0, bP = pinnedTickers.includes(b.ticker) ? 1 : 0;

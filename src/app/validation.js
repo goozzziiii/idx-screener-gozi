@@ -8,7 +8,7 @@ function validationDialog(){
       const latest=market.getSnapshot('IHSG')?.last_date;
       const behind=stocks.filter(([,row])=>row.last_date<latest);
       for(const [name,value] of [
-        ['Dataset',meta.scope==='demo'?'Synthetic demonstration':meta.source==='idx_archive'?'Historical IDX':'Personal'],
+        ['Dataset',meta.scope==='demo'?'Synthetic demonstration':meta.source==='idx_archive'?'Historical IDX':meta.scope==='public'?'Public IDX':'Personal'],
         ['Source',dailySource()],['Provider',local?.content||'Offline'],
         ['Latest IHSG',latest],[currentTicker+' · last daily',market.getSnapshot(currentTicker)?.last_date],
         ['Last successful import',meta.refreshed||(meta.retrievedAt?screenerData.last_updated:'Archive only')],
@@ -61,6 +61,6 @@ function validationDialog(){
     }
   },()=>true);
 }
-if(document.querySelector('meta[name=gozi-local],meta[name=gozi-demo]')){
+if(document.querySelector('meta[name=gozi-local],meta[name=gozi-demo],meta[name=gozi-public]')){
   action(workspaceMenu,'Data & validation',validationDialog);
 }

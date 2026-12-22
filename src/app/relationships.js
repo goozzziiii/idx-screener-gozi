@@ -139,6 +139,12 @@ function correlationMatrix(out,{items,lookback,method,dates}){
       const cell=element(tr,'td');
       const btn=action(cell,fmt(p.r),()=>inspect(a,b,p));
       btn.title=a.name+' / '+b.name+' · n='+p.n;
+      btn.ariaLabel=btn.title+' · correlation '+fmt(p.r);
+      btn.onclick=()=>{
+        for(const cell of table.querySelectorAll('[aria-pressed=true]'))cell.setAttribute('aria-pressed','false');
+        btn.setAttribute('aria-pressed','true');inspect(a,b,p);
+        if(innerWidth<768)inspector.scrollIntoView({block:'start'});
+      };
       if(p.r!=null){
         cell.style.background='color-mix(in srgb,var(--'+(p.r>0?'bull':'bear')+') '+Math.round(45*Math.abs(p.r))+'%,var(--bg-sub))';
         if(i<j)pairs.push({a,b,p});

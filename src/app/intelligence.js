@@ -114,7 +114,10 @@ const ResearchDesk=(()=>{
       const list=block(all,'symbol-set');
       function draw(){
         list.replaceChildren();
-        const matches=market.getSymbols().sort().filter(s=>s.includes(search.value.toUpperCase()));
+        const matches=market.getSymbols().sort().filter(s=>{
+          const r=market.getSnapshot(s);
+          return [s,r?.company_name,r?.sector].join(' ').toUpperCase().includes(search.value.trim().toUpperCase());
+        });
         let count=0;
         function more(){
           for(const s of matches.slice(count,count+60)){
@@ -144,6 +147,7 @@ const ResearchDesk=(()=>{
       const info=market.getSnapshot(s);
       element(panel,'small',[info?.company_name,info?.sector,info?.industry].filter(Boolean).join(' · '));
       action(panel,'Open chart ↗',()=>{goziShell.navigate('chart');loadHTFChart(s,state.tf,0);});
+      discoveryLinks(panel,info);
       const view=block(panel,'preview');
       const data=await api.history(s);
       if(!view.isConnected)return;
@@ -290,7 +294,21 @@ const ResearchDesk=(()=>{
           if(r.rules)group(row,r,depth+1);
           else{
             select(row,'Frame',{'1d':'Daily','1w':'Weekly','1m':'Monthly'},r.tf,v=>r.tf=v);
-            select(row,'Field',api.fields,r.key,v=>{Object.assign(r,make(v),{tf:r.tf});builder();});
+            const field=select(row,'Field',api.fields,r.key,v=>{Object.assign(r,make(v),{tf:r.tf});builder();});
+            const sections=new Map();
+            for(const opt of [...field.options]){
+              const k=opt.value;
+              const category=/vol_ratio|volume|tx_miliar|rvol/.test(k)?'Volume':
+                /score|pattern|crt|sweep|harmonic|fvg|distance|^state$|^kind$/.test(k)?'Pattern':
+                /sector|industry|cap_t/.test(k)?'Market context':
+                /rel_|beta|rank/i.test(k)?'Relative strength':
+                /^(roe|roa|der|pbv|per|eps|profit|revenue|div_yield)/.test(k)?'Financials':'Technical';
+              if(!sections.has(category)){
+                const group=element(field,'optgroup');group.label=category;sections.set(category,group);
+              }
+              sections.get(category).append(opt);
+            }
+            field.value=r.key;
             const ops=api.text.includes(r.key)?['is','contains']:api.operators.filter(o=>!o.startsWith('cross')||Object.hasOwn(api.studies,r.key)||['close','volume','compression'].includes(r.key));
             select(row,'Operator',Object.fromEntries(ops.map(v=>[v,v])),r.op,v=>r.op=v);
             input(row,'Value or low,high',r.value,v=>r.value=v);

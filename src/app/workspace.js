@@ -147,7 +147,7 @@ function buildIdentity(panel){
   const meta=document.querySelector('meta[name=gozi-build]');
   const version=meta?.content||'development',sha=meta?.dataset.sha||'unversioned';
   const mode=document.querySelector('meta[name=gozi-local]')?'Personal':
-    document.querySelector('meta[name=gozi-demo]')?'Public Demo':'Development';
+    document.querySelector('meta[name=gozi-demo]')?'Public Demo':document.querySelector('meta[name=gozi-public]')?'Public IDX':'Development';
   const sessionDate=market.getSnapshot('IHSG')?.last_date;
   const host=location.hostname;
   const deployment=host.endsWith('.github.io')?'GitHub Pages':host.endsWith('.workers.dev')?'Workers':host==='127.0.0.1'?'Loopback':host||'File';

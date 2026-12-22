@@ -52,7 +52,9 @@ async function renderMarketView(root,path) {
     const records=(data?.events||[]).filter(e=>e.type==='dividend');
     const days=[...new Set(records.flatMap(e=>[e.cum_date,e.ex_date,e.record_date,e.payment_date]).filter(Boolean))].sort();
     const filter=choices('Event date',Object.fromEntries([['all','All event dates'],...days.map(d=>[d,d])]),render);
-    panel.append(filter);
+    const ticker=element(panel,'input');ticker.placeholder='Ticker';ticker.ariaLabel='Dividend ticker';ticker.oninput=render;
+    const period=choices('Dividend window',{all:'All dates',ahead:'Upcoming',past:'History'},render);
+    panel.append(filter,period);
     blockCalendar();
     function blockCalendar(){
       const box=element(panel,'div');box.className='session-line';
@@ -66,7 +68,11 @@ async function renderMarketView(root,path) {
     const body=element(panel,'section');
     function render(){
       body.replaceChildren();
-      const rows=records.filter(e=>filter.value==='all'||[e.cum_date,e.ex_date,e.record_date,e.payment_date].includes(filter.value));
+      const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+      const rows=records.filter(e=>String(e.ticker).includes(ticker.value.trim().toUpperCase())&&
+        [e.cum_date,e.ex_date,e.record_date,e.payment_date].some(d=>d&&(filter.value==='all'||filter.value===d)&&
+          (period.value==='all'||(period.value==='ahead'?d>=today:d<today))));
+      if(!rows.length&&records.length)element(body,'p','No dated records match these filters.');
       table(body,['Ticker','Announced','Cum','Ex-date','Record','Payment','Per share','Verification','Source'],
         rows.map(e=>[e.ticker,e.announcement_date,e.cum_date,e.ex_date,e.record_date,e.payment_date,
           number(e.amount)+' '+(e.currency||''),e.verified===true?'Verified':'Unverified',
@@ -106,11 +112,12 @@ async function renderMarketView(root,path) {
     if(dates.length)element(info,'p',dates.length+' recorded events · '+dates[0]+' – '+dates.at(-1));
     if(!events.some(e=>Date.parse(e.scheduled_at)>Date.now()))element(root,'p','Archive only · no verified future release times.');
     const filter=key=>choices(key,{all:'All '+key,...Object.fromEntries(events.map(e=>[e[key],e[key]]))},draw);
+    const dateFilter=element(root,'input');dateFilter.type='date';dateFilter.ariaLabel='Release date WIB';dateFilter.onchange=draw;
     const currency=filter('currency'),impact=filter('status'),panel=element(root,'article');
     function draw(){
       panel.replaceChildren();
       table(panel,['Date','WIB','Currency','Status','Event','Actual','Forecast','Previous'],
-        events.filter(e=>[currency,impact].every(s=>s.value==='all'||e[s.ariaLabel]===s.value))
+        events.filter(e=>(!dateFilter.value||dateFilter.value===e.date)&&[currency,impact].every(s=>s.value==='all'||e[s.ariaLabel]===s.value))
           .map(e=>[e.date,e.time_wib,e.currency,e.status,td=>{
             const details=element(td,'details');element(details,'summary',e.event);
             table(details,['Period','Actual','Forecast','Previous'],(e.history||[]).map(h=>[h.period,h.actual,h.forecast,h.previous]));

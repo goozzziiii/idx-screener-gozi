@@ -75,9 +75,11 @@ const DailyBrief=(()=>{
     }
     box.className='pro-brief';
     const setups=block(box,'pro-setups');
+    discoveryLinks(box,index);
     const bar=block(setups,'intel-bar');
     element(bar,'strong','Market Opportunities');
     const picker=select(bar,'Setup',Object.fromEntries(Object.keys(rules).map(k=>[k,k])),Object.keys(rules)[0],draw);
+    const sort=select(bar,'Opportunity order',{rank:'Setup rank',ticker:'Symbol A–Z',value:'Value ↓'},'rank',draw);
     const list=block(setups,'brief-list');
     let job=0;
     async function draw(){
@@ -106,7 +108,10 @@ const DailyBrief=(()=>{
       if(!found.length)return element(list,'p','No eligible observations in this snapshot.');
       if(stale)element(list,'strong','Archived matches only · not active signals');
       action(list,'Advanced Screener · '+found.length,()=>ResearchDesk.launch({dailySetup:reason+' · '+field+(sign===1?' ↓':' ↑')+' · Rp10 bn minimum',basket:{name:key+' · '+date,members:found.map(r=>r.ticker)}}));
-      for(const r of found.slice(0,5)){
+      const shown=found.slice();
+      if(sort.value==='ticker')shown.sort((a,b)=>a.ticker.localeCompare(b.ticker));
+      if(sort.value==='value')shown.sort((a,b)=>b.tx_miliar-a.tx_miliar);
+      for(const r of shown.slice(0,5)){
         const line=block(list,'intel-bar');
         action(line,r.ticker,()=>open(r.ticker));
         element(line,'span',[r.company_name,r.sector,field+' '+fmt(r[field]),'Rp '+fmt(r.tx_miliar)+' bn'].filter(Boolean).join(' · '));
@@ -119,7 +124,7 @@ const DailyBrief=(()=>{
       }
       const feed=await market.getNews();
       if(id!==job||!list.isConnected||!feed?.articles)return;
-      const articles=NewsDesk.classify(feed.articles,found.slice(0,5));
+      const articles=NewsDesk.classify(feed.articles,shown.slice(0,5));
       for(const line of list.querySelectorAll('[data-candidate]')){
         const item=articles.find(a=>a.day===date&&a.symbols.includes(line.dataset.candidate));
         if(!item)continue;

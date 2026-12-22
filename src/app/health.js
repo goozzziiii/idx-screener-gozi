@@ -38,7 +38,7 @@ function dataHealth(page){
   const aligned=rows.filter(r=>asof&&r.last_date===asof).length;
   element(body,'p',dailySource()+' · IHSG '+(asof||'—')+' · aligned '+aligned+'/'+rows.length+' · stale or missing '+(rows.length-aligned));
   const metaInfo=screenerData.metadata||{};
-  const environment=localResearchMode()?'Personal · loopback':metaInfo.scope==='demo'?'Synthetic demonstration':'Archive · delivery unverified';
+  const environment=localResearchMode()?'Personal · loopback':metaInfo.scope==='demo'?'Synthetic demonstration' :metaInfo.scope==='public'?'Public IDX · snapshot':'Archive · delivery unverified';
   element(body,'p',environment+' · '+location.hostname+' · '+(metaInfo.research?'Precomputed studies '+metaInfo.research.slice(0,12):'Dataset identity recorded per historical study'));
   if(!localResearchMode())element(body,'small','No live observations verified. Manual provider refresh unavailable here.');
   const pipeline=element(body,'section');

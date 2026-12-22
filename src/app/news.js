@@ -74,6 +74,24 @@ const NewsDesk=(()=>{
     const category=filter('categories',all.map(a=>a.category)),source=filter('sources',all.map(a=>a.source));
     const day=element(bar,'input');day.type='date';day.ariaLabel='WIB date';day.onchange=reset;
     const info=element(root,'p'),themes=block(root,'intel-bar'),list=block(root,'headlines'),nav=block(root,'intel-bar');
+    const desk=block(root,'news-desk'),feedPane=block(desk,'news-feed'),reader=element(desk,'aside');
+    desk.prepend(bar);feedPane.append(context,info,themes,list,nav);
+    reader.tabIndex=-1;
+    function read(items,focus=false){
+      reader.replaceChildren();
+      const first=items[0];
+      element(reader,'small',first.category+' · Headline only');
+      element(reader,'h2',first.title);
+      if(first.summary_permitted===true&&typeof first.summary==='string')element(reader,'p',first.summary);
+      for(const a of items){
+        const ref=element(reader,'a',a.source+' ↗');
+        ref.href=a.url;ref.target='_blank';ref.rel='noopener noreferrer';
+        element(reader,'small',a.day?new Date(a.time).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Publication time unknown');
+      }
+      element(reader,'p','Coverage may repeat the same report. Open the publisher for full context.');
+      for(const s of first.symbols)action(reader,s+' · Chart',()=>open(s));
+      if(focus){reader.focus();reader.scrollIntoView({block:'nearest'});}
+    }
     let page=0;
     function reset(){page=0;draw();}
     function draw(){
@@ -107,12 +125,14 @@ const NewsDesk=(()=>{
         element(themes,'strong','Tema hari ini');
         for(const [name,n] of [...counts].sort((a,b)=>b[1]-a[1]))action(themes,name+' · '+n,()=>{category.value=name;reset();});
       }else element(themes,'small','No verified timestamps for today · archive or selected period only');
-      list.replaceChildren();nav.replaceChildren();
+      list.replaceChildren();nav.replaceChildren();reader.replaceChildren();
       if(!groups.size)return element(list,'p','No matching stories. Try All coverage.');
       for(const articles of [...groups.values()].slice(page*15,page*15+15)){
         const a=articles[0],line=element(list,'section');
         element(line,'small',[a.category,a.speculative?'Possible commentary':a.official?'Official publication':'Unverified headline',
           ...a.sectors,articles.length+' link(s)',...new Set(articles.map(v=>v.source))].join(' · '));
+        if(!reader.childElementCount)read(articles);
+        action(line,'Read',()=>read(articles,true));
         const link=element(line,'a',a.title);
         link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
         element(line,'small',Number.isFinite(a.time)?new Date(a.time).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Time unverified');
@@ -138,3 +158,20 @@ const NewsDesk=(()=>{
   return {classify,mount};
 })();
 if(typeof module!=='undefined')module.exports=NewsDesk;
+
+// Queries leave the browser only when the owner follows a publisher-search link.
+function discoveryLinks(parent,row={},expanded=false){
+  const box=element(parent,'details');box.className='discovery';box.open=expanded;
+  element(box,'summary','External news search ↗');
+  const name=[row.ticker,row.company_name].filter(Boolean).join(' ')||'IHSG Bursa Efek Indonesia';
+  const topics={'Latest':name,'Earnings':name+' laporan keuangan laba',
+    'Corporate actions':name+' dividen rights issue','Catalysts':name+' keterbukaan informasi',
+    'Sector':(row.sector&&row.sector!=='-'?row.sector:'sektor saham')+' BEI Indonesia',
+    'Macro':'Indonesia inflasi suku bunga Bank Indonesia'};
+  for(const [label,q] of Object.entries(topics)){
+    const link=element(box,'a',label);
+    link.href='https://news.google.com/search?hl=id&gl=ID&ceid=ID:id&q='+encodeURIComponent(q);
+    link.target='_blank';link.rel='noopener noreferrer';link.title=q;
+  }
+  element(box,'small','Google News · external results, not verified by GOZI');
+}
