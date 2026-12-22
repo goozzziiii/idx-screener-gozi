@@ -46,6 +46,12 @@ jobs:
       - name: Regression gate
         run: GOZI_FIXTURES=1 python -m unittest discover -s tests
 
+      - name: Check public IDX authorization and verified sessions
+        env:
+          GOZI_IDX_GRANT: ${{ vars.GOZI_IDX_GRANT }}
+          IDX_CALENDAR_THROUGH: ${{ vars.IDX_CALENDAR_THROUGH }}
+        run: python -m backend.gozi.public_gate
+
       - uses: actions/cache@v4
         if: env.GOZI_YAHOO_SCOPE == 'idx' || env.GOZI_YAHOO_SCOPE == 'all'
         with:
@@ -54,6 +60,7 @@ jobs:
           restore-keys: daily-idx-v1-
 
       - name: Validated daily IDX
+        if: env.GOZI_YAHOO_SCOPE == 'idx'
         run: python screener.py
 
       - name: Authorized company profiles
@@ -75,11 +82,14 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git add -- data/economic_calendar.json data/economic_observations.json
+          if [ "$GOZI_YAHOO_SCOPE" = idx ] && ! git diff --quiet -- data/screener_idx.json; then
+            git add -- data/screener_idx.json data/screener_multi_tf.json data/coverage.json 'data/charts/*.json'
+          fi
           if git diff --cached --quiet; then
             echo "No published changes" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git commit -m "Validated market update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git commit -m "Validated public snapshot $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
           python -m backend.gozi.demo
