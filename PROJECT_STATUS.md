@@ -296,3 +296,7 @@ Lebar area toolbar chart desktop bertambah dari 896 ke 966 px. Header ponsel seb
 ## Batasan dan tindak lanjut
 
 Proxy cloud menolak permintaan langsung ke domain Pages dengan HTTP 403. Screenshot berasal dari server lokal. Belum ada uji perangkat sentuh fisik atau browser selain Chromium. Tabel transaksi backtest menggunakan scroll horizontal pada layar sempit. Layout khusus yang sudah tersimpan dapat berbeda dari screenshot profil baru. Uji latensi feed dan kalender masuk [roadmap v1.3](MASTER_ROADMAP.md), belum dimulai. Dockview tetap backlog.
+
+## PCT visual identity alignment
+- CSS 1977ab0cba4a52934342a2d9bcb494b5bc6956f3; HTML 1e063136630a7f59853e7c5ac2c1690e2ea75409. Graphite/champagne dark tokens, stronger heading hierarchy, Allura brand signature only on wide desktop. Existing light theme, bull/bear colors, chart and numerical engines preserved. No data or feature changes.
+- Reversible HTML scope check PASS; CSS append only. Browser/build/public allowlist and deployment verification not executed in this session. Google Fonts external request has local fallback; font loading unverified. Pages and Workers status remain unverified for this revision.
