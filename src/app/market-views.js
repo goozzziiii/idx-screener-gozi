@@ -171,6 +171,21 @@ async function renderMarketView(root,path) {
   element(mood,'small','IDX SENTIMENT · '+(last?.time||'—'));
   const meter=element(mood,'meter');meter.max=100;meter.hidden=true;meter.ariaLabel='IDX sentiment';
   pulse.append(stats);
+  const state=aligned&&!aligned.excluded.includes('IHSG')&&FactorStudy.regime(series,market.getSnapshot('IHSG')?.last_date);
+  const risk=ResearchDesk.block(root,'risk-strip');
+  pulse.after(risk);
+  element(risk,'strong','IHSG · 20D volatility');
+  if(state){
+    element(risk,'b',state.label+' · '+number(state.vol)+'% annualized');
+    const track=element(risk,'meter');
+    track.min=0;track.max=100;track.value=state.percentile;
+    track.ariaLabel='Volatility percentile';
+    element(risk,'small','Percentile '+number(state.percentile)+' · '+state.n+' prior windows');
+    const details=element(risk,'details');
+    element(details,'summary','Method');
+    element(details,'p','Sample SD of 20 daily price returns × √252. Mid-percentile versus the previous 60–252 overlapping windows. Quiet ≤20, Elevated ≥80. Observed sessions only. Descriptive, no forecast.');
+  }else element(risk,'small','Unavailable · requires aligned coverage and at least 81 valid closes.');
+  action(risk,'Factor Lab',()=>goziShell.navigate('research/factors'));
   const macro=Object.entries(data?.macro||{}).filter(([k])=>k!=='IHSG');
   if(!macro.length)element(list,'p','Macro snapshot unavailable');
   else element(list,'small','Independent market sessions · archived observations');
@@ -178,14 +193,14 @@ async function renderMarketView(root,path) {
   if(!macro.length) element(chart,'p','Macro snapshot unavailable');
   if(macro.length) show(...(macro.find(([k])=>k==='IHSG')||macro[0]));
   table(list,['Market','Date','Close','Change'],macro.map(([name,r])=>[td=>action(td,name,()=>show(name,r)),r.last_date,number(r.close),td=>change(td,r.change_pct)]));
-  const stocks=(aligned?.eligible||[]).map(market.getSnapshot).filter(r=>Number.isFinite(r?.change_pct));
+  const stocks=(aligned?.eligible||[]).map(market.getSnapshot).filter(r=>r?.last_date===last?.time&&Number.isFinite(r?.change_pct));
   const volume=element(grid,'article');
   element(volume,'h3','Highest relative volume');
   table(volume,['Symbol','Close','RVOL'],stocks.filter(r=>Number.isFinite(r.vol_ratio))
-    .sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8).map(r=>[r.ticker,number(r.close),number(r.vol_ratio)+'×']));
+    .sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8).map(r=>[td=>action(td,r.ticker,()=>ResearchDesk.open(r.ticker)),number(r.close),number(r.vol_ratio)+'×']));
   for(const [title,rows] of [['Top gainers',stocks.filter(r=>r.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct)],['Top losers',stocks.filter(r=>r.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct)]]){
     const panel=element(grid,'article');element(panel,'h3',title);
-    table(panel,['Symbol','Close','Change'],rows.slice(0,8).map(r=>[r.ticker||r.sector,number(r.close),td=>change(td,r.change_pct)]));
+    table(panel,['Symbol','Close','Change'],rows.slice(0,8).map(r=>[td=>action(td,r.ticker,()=>ResearchDesk.open(r.ticker)),number(r.close),td=>change(td,r.change_pct)]));
   }
   MarketDesk.overview(root,grid);
 }

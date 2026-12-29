@@ -132,11 +132,24 @@ const Intelligence=(()=>{
   }
   const histories=new Map(),computed=new Map();
   async function history(symbol){
-    if(!histories.has(symbol))histories.set(symbol,market.getCandles(symbol).then(data=>{
-      if(!data){histories.delete(symbol);return null;}
+    // Bound retained OHLCV payloads during universe scans. Keep the benchmark hot.
+    if(histories.has(symbol)){
+      const item=histories.get(symbol);
+      histories.delete(symbol);histories.set(symbol,item);return item;
+    }
+    if(histories.size>=48){
+      const keys=histories.keys();
+      const first=keys.next().value;
+      histories.delete(first==='IHSG'?keys.next().value:first);
+    }
+    const pending=market.getCandles(symbol).then(data=>{
+      if(!data)return null;
       return Object.fromEntries(frames.map(tf=>[tf,{candles:data[tf]?.candles||[],volume:data[tf]?.volume||[]}]));
-    }));
-    return histories.get(symbol);
+    }).catch(()=>null);
+    histories.set(symbol,pending);
+    const result=await pending;
+    if(!result&&histories.get(symbol)===pending)histories.delete(symbol);
+    return result;
   }
   function period(label,day,tf){
     if(!label||!day)return null;

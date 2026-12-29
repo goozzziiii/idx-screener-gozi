@@ -29,7 +29,7 @@ function robustnessSection(panel,{options,result,code,tf,series},fmt){
     try{
       const indicators=typeof precisionMode!=='undefined'&&precisionMode?mathVersion:'legacy';
       if(indicators!==result.indicatorVersion)throw Error('Indicator mode changed. Run Backtest again.');
-      const settings={pastBars:+past.value,forwardBars:+ahead.value,gap:+embargo.value,targetShock:+shock.value};
+      const settings={minimumBars:code===SCRIPT_PRESETS.breakout_rvol?51:50,pastBars:+past.value,forwardBars:+ahead.value,gap:+embargo.value,targetShock:+shock.value};
       const report=Robustness.validate(series,options,tf,(data,inputs)=>evaluateStrategy(data,code,inputs),settings);
       const f=report.forward;
       element(output,'h3', (settings.pastBars?'Rolling':'Expanding')+' · '+f.count+' forward windows');

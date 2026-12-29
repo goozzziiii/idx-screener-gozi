@@ -67,6 +67,9 @@ const Robustness=(()=>{
     if(!Array.isArray(volume)||new Set(volume.map(v=>v.time)).size!==volume.length||
       candles.some((c,i)=>!c?.time||i&&candles[i-1].time>=c.time))throw RangeError('Invalid observation order');
     const {train,validation,test,folds:plan}=windows(candles.length,settings);
+    const spans=[train,validation,test,...plan.flatMap(f=>[f.past,f.future])];
+    if(spans.some(([left,right])=>right-left<settings.minimumBars))
+      throw RangeError('Window too short for indicator warm-up and next-open execution');
     const cache=new Map();
     function run([start,end],risk=1,extraFee=0,extraSlip=0,targetScale=1){
       const key=[start,end,risk,extraFee,extraSlip,targetScale].join('/');

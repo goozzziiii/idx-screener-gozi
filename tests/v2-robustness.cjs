@@ -61,3 +61,4 @@ function breakout(i,ma){
 assert.equal(breakout(22,null),null);
 assert.equal(breakout(49,100).action,'BUY');
 console.log('Walk-forward boundaries, holdout isolation, training sensitivity, fees and SMA warm-up passed');
+assert.throws(()=>validate({candles,volume},{mode:'next'},'1d',null,{...settings,minimumBars:51}),/warm-up/);

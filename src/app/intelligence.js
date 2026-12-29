@@ -5,6 +5,7 @@ const ResearchDesk=(()=>{
   const stamp=r=>!r?'Unavailable':r.periodLabel===r.asOf?'As of '+r.asOf:r.periodLabel+(r.partial?' · provisional':'')+' · as of '+r.asOf;
   const ranks=new Map();
   const presets={
+    'Top quartile + positive excess':[rule('marketRank',75),rule('excess',0,'>')],
     Oversold:[rule('rsi',30,'<')],Momentum:[rule('rsi',55)],'Abnormal volume':[rule('rvol',2)],
     'Confirmed breakouts':[rule('stage','CONFIRMED','is')],
     Harmonics:[rule('score',60)],'Confirmed harmonics':[rule('score',60),rule('state','CONFIRMED','is')],'PRZ proximity':[rule('distance',2),rule('state','FORMING','is')],
@@ -51,6 +52,7 @@ const ResearchDesk=(()=>{
     if(request?.watch)state.watch=true;
     if(request?.symbols)state.symbols=true;
     if(basket)state.filter={join:'AND',rules:[]};
+    if(request?.factor)state.tf='1d';
     if(request?.dailySetup){
       state.tf='1d';
       element(root,'small',basket.name+' · '+request.dailySetup+' · Overview order before table sorting');
@@ -251,6 +253,8 @@ const ResearchDesk=(()=>{
     settings.append(universe,membership,horizon,historical);
     const tools=block(tablePanel,'intel-bar scan-options');
     tools.append(columns,settings);
+    const factors=action(tools,'Factor Lab ↗',()=>goziShell.navigate('research/factors'));
+    factors.className='open-factors';factors.title='Compare complete daily price paths against IHSG';
     element(columns,'small',' GOZI-TA-1.4.1 · archived fields');
     let shown=[];
     const display=scanViews(tablePanel,render);
@@ -343,9 +347,14 @@ const ResearchDesk=(()=>{
       grid.replaceChildren();pager.replaceChildren();
       if(display(grid,rows,compact,choose))return;
       const table=element(grid,'table'),head=element(element(table,'thead'),'tr'),body=element(table,'tbody');
-      for(const key of keys)action(element(head,'th'),(({vol_ratio:'RVOL',change_pct:'Chg %',periodLabel:'Period',partial:'Provisional'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
+      for(const key of keys){
+        const th=element(head,'th');
+        if(key===sort)th.setAttribute('aria-sort',order===1?'ascending':'descending');
+        action(th,(({vol_ratio:'RVOL',change_pct:'Chg %',periodLabel:'Period',partial:'Provisional'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
         order=sort===key?-order:-1;sort=key;offset=0;render();
-      });
+          grid.querySelector('[aria-sort] button')?.focus({preventScroll:true});
+        });
+      }
       for(const r of rows.slice(offset,offset+25)){
         const tr=element(body,'tr');
         tr.onclick=()=>choose(r.ticker);
@@ -406,7 +415,8 @@ const ResearchDesk=(()=>{
       const window=horizon.value;
       let ranking;
       if([...keys['1d']].some(k=>['marketRank','sectorRank','excess','sectorExcess'].includes(k))){
-        if(!ranks.has(window)){
+        const cacheKey=window+'/'+fresh['1d'];
+        if(!ranks.has(cacheKey)){
           const all=market.getSymbols().filter(s=>s!=='IHSG'&&market.getSnapshot(s).last_date===fresh['1d']);
           const series=new Map();
           for(let i=0;i<all.length;i+=8){
@@ -415,9 +425,11 @@ const ResearchDesk=(()=>{
             await Promise.all(all.slice(i,i+8).map(async s=>series.set(s,(await api.history(s))?.['1d'].candles)));
           }
           const index=(await api.history('IHSG'))?.['1d'].candles||[];
-          ranks.set(window,MarketMath.performanceRanks(index,all.map(market.getSnapshot),series,window));
+          if(!live())return;
+          ranking=MarketMath.performanceRanks(index,all.map(market.getSnapshot),series,window);
+          if(index.length&&all.every(s=>series.get(s)?.length))ranks.set(cacheKey,ranking);
         }
-        ranking=ranks.get(window);
+        ranking=ranking||ranks.get(cacheKey);
       }
       async function process(s){
         const rows={};

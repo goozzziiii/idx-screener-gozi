@@ -20,6 +20,7 @@ function featureDirectory(){
     ['Discover','Filter Builder','Advanced Screener · combine conditions and save rules','custom research rule builder filter',route('screener')],
     ['Discover','Oversold stocks','Advanced Screener · daily RSI below 30','oversold stocks rsi',()=>ResearchDesk.launch({preset:'Oversold'})],
     ['Discover','Financials','Check ratios and source warnings','fundamentals valuation financial analysis',route('financials')],
+    ['Research','Factor Lab','Compare price momentum, risk and active returns against IHSG','cross section factor ranking volatility tracking error rolling drawdown beta scatter',route('research/factors')],
     ['Research','CRT strategy backtest','Workbench · simulate next-open trades after bullish CRT','crt win rate strategy robustness out of sample fees performance analytics',()=>researchIntent('trade','bull_crt')],
     ['Research','Strategy studio','Full Backtest · scripts, equity and ledger','backtesting custom script strategy testing',route('backtest')],
     ['Research','Seasonality','Workbench · compare monthly returns','calendar historical return distributions',()=>researchIntent('calendar')],

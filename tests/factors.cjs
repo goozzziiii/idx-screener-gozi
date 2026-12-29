@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict');
+const F=require('../src/analysis/factors');
+const bars=prices=>prices.map((close,i)=>({time:'2026-01-0'+(i+1),close}));
+const w=F.windowOf(bars([100,110,99,99,999]),3,'2026-01-04');
+const row=F.measure(w,'TEST',bars([100,120,96,96,5]));
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9,x+' != '+y);
+// Simple returns +20%, -20%, 0 versus +10%, -10%, 0.
+near(row.momentum,-4);near(row.excess,-3);near(row.vol,20*Math.sqrt(252));
+near(row.beta,2);near(row.corr,1);near(row.drawdown,-20);near(row.tracking,10*Math.sqrt(252));
+const roll=F.rolling(row,w,2);
+near(roll[1].vol,Math.sqrt(252*200));assert.equal(roll[0].time,'2026-01-03');
+const flat=F.measure(w,'FLAT',bars([90,90,90,90]));
+assert.equal(flat.corr,null);near(flat.beta,0);
+const constant=F.windowOf(bars([1,1,1,1]),3,w.end);
+assert.equal(F.measure(constant,'A',bars([1,2,3,4])).beta,null);
+assert.deepEqual(F.score([row,row,flat,flat]).map(r=>r.percentile),[25,25,75,75]);
+for(const data of [[],bars([1,2]),bars([1,0,1,1]),bars([1,2,3,4]).filter((_,i)=>i!==1),
+  bars([1,2,3,4]).reverse(),bars([1]).concat(bars([1,2,3,4]))])assert.ok(F.measure(w,'X',data).reason);
+assert.throws(()=>F.windowOf(bars([1,2,3]),3,w.end));
+assert.throws(()=>F.windowOf(bars([1,2,3,0]),3,w.end));
+console.log('Factor study · independent returns, dispersion, alignment and cutoffs passed');
+assert.throws(()=>F.windowOf([...bars([100]),...bars([10,20,30,40])],3,w.end));
+const geometric=Array.from({length:22},(_,i)=>({time:'2026-01-'+String(i+1).padStart(2,'0'),close:1000*1.01**i}));
+const benchmark=F.windowOf(geometric,21,'2026-01-22');
+const noisy=F.measure(benchmark,'AAA',geometric.map((b,i)=>({...b,close:100+i%3})));
+assert.equal(noisy.corr,null);assert.equal(noisy.beta,null);
+assert.ok(F.rolling(noisy,benchmark).every(r=>r.corr===null));
+const prices=Array.from({length:320},(_,i)=>({time:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10),close:100}));
+const end=prices.at(-1).time;
+assert.equal(F.regime(prices.slice(-80),end),null);
+assert.equal(F.regime(prices,'2025-01-01'),null);
+assert.deepEqual(F.regime(prices,end),{vol:0,percentile:50,n:252,label:'Typical'});
+prices.at(-1).close=110;
+const spike=F.regime(prices,end);
+near(spike.vol,10*Math.sqrt(252/20));assert.equal(spike.percentile,100);assert.equal(spike.label,'Elevated');
+assert.equal(F.regime(prices.slice(-81),end).n,60);

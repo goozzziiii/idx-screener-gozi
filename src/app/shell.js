@@ -14,7 +14,7 @@ function initShell() {
       ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
     CHART:[['chart','Chart','chart'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch']],
     DISCOVER:[['screener','Advanced Screener','screener'],['financials','Financials','FA']],
-    RESEARCH:[['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],
+    RESEARCH:[['research/factors','Factor Lab','matrix'],['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],
       ['market/correlations','Correlations','matrix'],['market/network','Market Network','network']],
     NEWS:[['news','News','NEWS']],
     // Preserve bookmarked routes without advertising them in navigation or search.
@@ -52,6 +52,10 @@ function initShell() {
   }
   const provenance=element(head,'small');provenance.className='pro-source';
   provenance.textContent=[dailySource(),market.getSnapshot('IHSG')?.last_date].filter(Boolean).join('  ·  ');
+  const instrument=action(head,'',()=>navigate('chart'));
+  instrument.className='desk-context';
+  const theme=action(head,'◐',toggleTheme);
+  theme.className='desk-theme';theme.title=theme.ariaLabel='Switch color theme';
   const search=action(head,'Features',()=>showFeatures());search.className='feature-open';
   const dock=deskNode('mobile-bottom-nav');
   for(const key of ['mob-nav-search','mob-nav-ind','rail-toggle']){
@@ -126,6 +130,9 @@ function initShell() {
       if(key===path)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     }
     head.hidden=path==='chart';
+    const active=paneStates[activePaneIdx];
+    instrument.title='Return to the active chart';
+    instrument.textContent=[active?.ticker||currentTicker,active?.tf?.toUpperCase(),'Chart'].filter(Boolean).join('  ·  ');
     page.hidden=path==='chart'||path==='backtest';
     page.replaceChildren();page.scrollTop=0;
     const restore=()=>{if(route===path&&scrollPositions.has(path))page.scrollTop=scrollPositions.get(path);};
@@ -149,6 +156,7 @@ function initShell() {
         const center=element(page,'article');element(center,'h2','Research Center');
         const bar=ResearchDesk.block(center,'research-links');
         const questions={
+          'Factor Lab':'Which names led at what risk?',
           'Strategy studio':'Is the result robust?',
           'CRT historical statistics':'What happens after a pattern?',
           'CRT strategy backtest':'How did a strategy perform?',
@@ -193,6 +201,7 @@ function initShell() {
       element(view,'p','Use the same local address and browser profile to see saved entries.');
       action(view,'Return to chart',()=>navigate('chart'));
     }
+    else if(path==='research/factors')FactorLab.mount(page);
     else if(path==='workbench')researchWorkbench(page);
     else if(path==='market/network')relationshipDesk(page,true);
     else if(path==='market/correlations')relationshipDesk(page);

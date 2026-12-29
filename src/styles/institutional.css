@@ -1,0 +1,76 @@
+/* Institutional desk — theme colors inherited from the active PCT palette. */
+#terminal-top-header .pct-brand-signature{font-style:italic;font-size:16px}
+#shell-head{background:linear-gradient(110deg,var(--bg-panel),var(--bg-main));gap:10px}
+#shell-head .desk-context{color:var(--accent);background:var(--accent-soft);font-weight:700;font-size:12px;letter-spacing:.04em;padding-inline:10px}
+#shell-head .desk-theme{font-size:19px}
+#shell-head .pro-source{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#global-nav a[aria-current]{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--accent)}
+#global-nav a.nav-group{color:var(--text-muted)}
+#global-nav a:focus-visible{outline-offset:-2px}
+#shell-page .intel .open-factors{color:var(--accent);margin-left:auto}
+.compact-scan .open-factors{display:none}
+.factor-lab{font-variant-numeric:tabular-nums;max-width:1760px;margin:auto;--edge:1px solid var(--border-main)}
+.factor-lab :is(small,details,p,output){font-size:12px;color:var(--text-muted)}
+.factor-lab details{border-block-start:var(--edge);padding-block:10px;overflow-wrap:anywhere}
+.factor-lab summary{color:var(--text-main);cursor:pointer}
+.factor-lab p{margin-block:8px}
+.factor-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:42px}
+.factor-bar :first-child{margin-right:auto}
+#shell-page .factor-bar h2{margin:0 auto 0 0}
+.factor-bar input{width:132px}
+.factor-band{display:grid;grid-template-columns:repeat(4,1fr);border:var(--edge);border-top:2px solid var(--accent);background:linear-gradient(120deg,var(--bg-sub),var(--bg-panel));margin-block:14px}
+.factor-band>div{padding:12px 18px}
+.factor-band>div+div{border-inline-start:var(--edge)}
+.factor-band strong{display:block;font-size:clamp(19px,1.6vw,28px);line-height:1.3;letter-spacing:-.035em;font-weight:640}
+.factor-band small{font:var(--type-label);letter-spacing:.095em;text-transform:uppercase}
+.factor-plots:not([hidden]){display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:14px}
+.factor-plots>div{min-width:0;padding:8px 14px 12px;background:var(--bg-panel);border:var(--edge);border-radius:var(--radius)}
+.factor-plots svg{width:100%;height:clamp(190px,24vh,300px);margin-top:6px;display:block;cursor:crosshair;overflow:visible}
+.factor-plots text{font-size:11px;fill:var(--text-muted);pointer-events:none;font-weight:550}
+.factor-plots svg circle{cursor:pointer}
+.factor-plots output{display:block;white-space:pre;font:12px/1.6 ui-monospace,monospace}
+.factor-scroll{overflow:auto;border:var(--edge);background:var(--bg-panel);margin-top:6px;max-height:55vh}
+.factor-scroll table{width:100%;border-spacing:0}
+#shell-page .factor-scroll :is(td,th){text-align:right;padding:5px 12px;font-size:13px}
+.factor-scroll :is(td,th):first-child{position:sticky;left:0;background:var(--bg-panel);text-align:left!important;z-index:1}
+.factor-scroll thead{position:sticky;top:0;z-index:2}
+#shell-page .factor-scroll :is(td,th) button:not(#screener-drawer *){background:none;padding:0;margin:0;font-weight:650}
+#shell-page .factor-scroll td:nth-child(2){background:linear-gradient(to right,var(--accent-soft) var(--rank),transparent var(--rank))}
+.factor-scroll tbody tr{cursor:pointer}
+.factor-scroll .is-current,.factor-scroll tr:hover{background:var(--bg-hover)}
+.factor-scroll .is-current td:first-child{box-shadow:inset 3px 0 var(--accent)}
+#shell-page .factor-scroll :is([aria-sort],.is-current) button{color:var(--accent)}
+:root:not(.dark) .factor-plots svg,:root:not(.dark) .factor-scroll{--accent:#855410;--cyan:#136499;--bull:#00735e;--bear:#b3242c}
+@media(max-width:960px){
+ .factor-plots:not([hidden]){grid-template-columns:1fr}
+ #shell-head .desk-context{display:none}
+}
+@media(max-width:767px){
+ #shell-head .desk-theme{display:none}
+ .factor-band{grid-template-columns:1fr 1fr}
+ .factor-band>div{padding:8px 12px}
+ .factor-band small{font-size:10px}
+ #shell-page .factor-lab :is(button,select,input):not(#screener-drawer *),.factor-lab summary{min-height:44px}
+ .factor-bar{gap:2px}
+ .factor-plots output{font-size:10px}
+ .factor-plots>div{padding-inline:9px}
+ .factor-plots svg{height:auto}
+ .factor-lab>.factor-bar h2,.factor-results>.factor-bar h2{width:100%}
+ .factor-results>.factor-bar input{flex:1;min-width:100px}
+ .factor-scroll th,.factor-scroll td{padding-inline:8px!important}
+}
+#shell-page .factor-lab button.primary:not(#screener-drawer *){color:var(--bg-main);background:var(--accent);border:0;font-weight:700}
+#shell-page .factor-lab button.primary:hover{filter:brightness(1.1)}
+#shell-page .factor-lab .factor-scroll :is(td,th) button:not(#screener-drawer *){background:transparent;border:0}
+:root:not(.dark) .factor-lab{--accent:#855410;--cyan:#136499}
+#shell-page .risk-strip{display:flex;align-items:center;gap:8px 18px;padding:8px 14px;margin:8px 0 12px;background:linear-gradient(110deg,var(--bg-panel),var(--bg-sub));border:var(--hairline);border-left:3px solid var(--accent);flex-wrap:wrap;font-size:12px;font-variant-numeric:tabular-nums}
+.risk-strip meter{flex:1;min-width:96px;max-width:220px;accent-color:var(--accent);height:12px}
+.risk-strip meter::-webkit-meter-optimum-value{background:var(--accent)}
+.risk-strip meter::-webkit-meter-bar{background:var(--border-main);border:0}
+.risk-strip b{color:var(--accent)}
+.risk-strip details[open]{flex-basis:100%}
+.risk-strip summary{cursor:pointer}
+#shell-page .risk-strip button:not(#screener-drawer *){margin-left:auto}
+@media(max-width:767px){
+ #shell-page .risk-strip button:not(#screener-drawer *),.risk-strip summary{min-height:44px;line-height:30px}
+}
