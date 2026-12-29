@@ -46,7 +46,7 @@ function onBar(ctx) {
   breakout_rvol: `// Strategi: Breakout Highest 20 Bar dengan konfirmasi RVOL >= 1.8x
 function onBar(ctx) {
   const i = ctx.i;
-  if (i < 22) return null;
+  if (i < 22 || !Number.isFinite(ctx.sma50[i])) return null;
   const prevHigh20 = ctx.highest(ctx.candles.map(c => c.high), 20, i - 1);
   const close = ctx.candles[i].close;
   const rvol = ctx.rvol[i] || 0;
@@ -222,12 +222,14 @@ function backtestInputs(prefix) {
   return {initCapital,riskPct,feeBuy,feeSell,...executionPolicy};
 }
 
-function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='legacy',bps=0}) {
+function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='legacy',bps=0,targetScale=1}) {
   const next=mode==='next';
   if(!Number.isFinite(initCapital)||initCapital<=0||!Number.isFinite(riskPct)||riskPct<=0||riskPct>1)throw Error('Invalid capital or risk');
   if(!['legacy','next'].includes(mode)||![feeBuy,feeSell].every(v=>Number.isFinite(v)&&v>=0&&v<1))
     throw Error('Invalid execution options');
   if(!Number.isFinite(bps)||bps<0||bps>1000)throw Error('Invalid slippage');
+  if(targetScale!==1&&(!next||![.5,.75,.9,1.1,1.25,1.5].includes(targetScale)))
+    throw Error('Invalid target distance scenario');
   const slip=next?bps/10000:0;
   let strategyFn = null;
   try {
@@ -282,7 +284,8 @@ function evaluateStrategy(data,code,{initCapital,riskPct,feeBuy,feeSell,mode='le
   function enter(sig,bar,i,sigTime){
     const entry = next ? bar.open*(1+slip) : snapToIDXTick(sig.entry);
     const sl = snapToIDXTick(sig.sl);
-    const tp = snapToIDXTick(sig.tp);
+    // Training sensitivity perturbs the signal target, never the realized fill.
+    const tp = snapToIDXTick(targetScale===1?sig.tp:sig.entry+(sig.tp-sig.entry)*targetScale);
     const riskPerLot = Math.max(1, (entry - sl) * 100);
     const maxRiskRp = equity * riskPct;
     const maxAffordableLots = Math.floor((equity * 0.98) / (entry * 100 * (1 + feeBuy)));

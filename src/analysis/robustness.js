@@ -37,19 +37,44 @@ const Robustness=(()=>{
     }
     return {seed,block,returnCI:interval(growth),drawdown:interval(loss)};
   }
-  function validate(data,options,frame,evaluate,{gap=1,seed=1616}={}){
+  // Right-align complete forward blocks on the validation cutoff. Never use the test tail.
+  function windows(n,{gap=1,pastBars=0,forwardBars=0}={}){
+    const [train,validation,test]=split(n,gap);
+    const width=forwardBars||validation[1]-validation[0];
+    if(![pastBars,forwardBars].every(x=>Number.isSafeInteger(x)&&(x===0||x>=50)))
+      throw RangeError('Each window needs 50 or more whole bars');
+    const folds=[];
+    for(let end=validation[1];end-width-gap>=(pastBars||50)&&folds.length<12;end-=width+gap){
+      const pivot=end-width,cutoff=pivot-gap;
+      folds.unshift({past:[pastBars?cutoff-pastBars:0,cutoff],future:[pivot,end]});
+    }
+    if(!folds.length)throw RangeError('Windows exceed development history. Shorten past or forward bars.');
+    return {train,validation,test,folds};
+  }
+  function forwardSummary(folds){
+    const blocks=folds.map(f=>f.future);
+    const sorted=blocks.map(b=>b.total).sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+    return {count:blocks.length,active:blocks.filter(b=>b.trades>0).length,
+      trades:blocks.reduce((s,b)=>s+b.trades,0),
+      median:sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2,
+      worst:Math.min(...blocks.map(b=>b.dd))};
+  }
+  function validate(data,options,frame,evaluate,settings={}){
+    const {gap=1,seed=1616,targetShock=0}=settings;
+    if(![0,.1,.25,.5].includes(targetShock))throw RangeError('Invalid target shock');
     if(options.mode!=='next')throw RangeError('Choose Next open before running validation');
     const {candles,volume}=data;
     if(!Array.isArray(volume)||new Set(volume.map(v=>v.time)).size!==volume.length||
       candles.some((c,i)=>!c?.time||i&&candles[i-1].time>=c.time))throw RangeError('Invalid observation order');
-    const [train,validation,test]=split(candles.length,gap);
+    const {train,validation,test,folds:plan}=windows(candles.length,settings);
     const cache=new Map();
-    function run([start,end],risk=1,extraFee=0,extraSlip=0){
-      const key=[start,end,risk,extraFee,extraSlip].join('/');
+    function run([start,end],risk=1,extraFee=0,extraSlip=0,targetScale=1){
+      const key=[start,end,risk,extraFee,extraSlip,targetScale].join('/');
       if(cache.has(key))return cache.get(key);
       const bars=candles.slice(start,end),first=bars[0].time,last=bars.at(-1).time;
       const inputs={...options,riskPct:options.riskPct*risk,feeBuy:options.feeBuy+extraFee,
         feeSell:options.feeSell+extraFee,bps:options.bps+extraSlip};
+      if(targetScale!==1)inputs.targetScale=targetScale;
       const result=evaluate({candles:bars,volume:volume.filter(v=>v.time>=first&&v.time<=last)},inputs);
       if(result.openPosition)throw Error('Incomplete exit at boundary');
       const report=perf.stats(result,options.initCapital,frame);
@@ -68,15 +93,14 @@ const Robustness=(()=>{
       }
       sensitivity.push({risk,values});
     }
-    const folds=[];
-    const size=validation[1]-validation[0];
-    for(let end=validation[1];end-size-gap>=50;end-=size+gap){
-      const pivot=end-size;
-      folds.unshift({past:run([0,pivot-gap]),future:run([pivot,end])});
-    }
+    const targets=targetShock?[1-targetShock,1,1+targetShock].map(scale=>({
+      scale,...run(train,1,0,0,scale)
+    })):[];
+    const folds=plan.map(({past,future})=>({past:run(past),future:run(future)}));
     const simulation=simulate(base.returns,seed);
-    return {train:base,validation:run(validation),folds,sensitivity,simulation,gap,test:run(test)};
+    return {train:base,validation:run(validation),folds,forward:forwardSummary(folds),
+      sensitivity,targets,simulation,gap,test:run(test)};
   }
-  return {validate,simulate,split};
+  return {validate,simulate,split,windows};
 })();
 if(typeof module!=='undefined')module.exports=Robustness;
