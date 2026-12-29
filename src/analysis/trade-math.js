@@ -8,19 +8,30 @@ const TradeMath=(()=>{
       even:entry*(short?credit/debit:debit/credit)};
   }
   function size(params,tick){
-    const {capital,risk,entry,stop,targets,lot,short}=params;
+    const {capital,risk,entry,stop,targets,lot,short,gap=stop}=params;
     if(!Number.isSafeInteger(lot)||lot<=0||!(capital>0&&Number.isFinite(capital)&&risk>0&&risk<=1)||
-      !targets.length||![entry,stop,...targets].every(p=>Number.isSafeInteger(p)&&p>0&&p%tick(p)===0))
+      !Array.isArray(targets)||!targets.length||![entry,stop,gap,...targets].every(p=>Number.isSafeInteger(p)&&p>0&&p%tick(p)===0))
       throw RangeError('Check capital, risk, whole lot size and IDX ticks');
     const side=short?-1:1;
     if((entry-stop)*side<=0||targets.some(t=>(t-entry)*side<=0))throw RangeError('Check stop and target direction');
+    if((stop-gap)*side<0)throw RangeError('Gap fill must be at or beyond the stop');
     const quote=exit=>amounts({...params,exit,shares:lot});
-    const loss=-quote(stop).pnl;
-    const cost=short?Math.max(quote(stop).netBuy,entry*lot):quote(stop).netBuy;
-    const lots=Math.floor(Math.min(capital*risk/loss,capital/cost));
-    return {lots,loss:lots*loss,cost:lots*cost,even:quote(stop).even,targets:targets.map(exit=>{
+    const planned=quote(stop),stress=quote(gap);
+    const loss=-planned.pnl,stressedLoss=-stress.pnl;
+    const cost=short?Math.max(stress.netBuy,entry*lot):planned.netBuy;
+    const riskLimit=Math.floor(capital*risk/stressedLoss),capitalLimit=Math.floor(capital/cost);
+    const lots=Math.min(riskLimit,capitalLimit);
+    if(!Number.isSafeInteger(lots*lot)||![loss,stressedLoss,cost,planned.even].every(Number.isFinite))
+      throw RangeError('Position exceeds supported numeric range');
+    // The tick band is determined by the exit price, not by the entry.
+    const step=tick(planned.even);
+    const evenTick=(short?Math.floor:Math.ceil)(planned.even/step)*step;
+    return {lots,shares:lots*lot,loss:lots*loss,stressedLoss:lots*stressedLoss,
+      limitedBy:riskLimit<capitalLimit?'risk':riskLimit>capitalLimit?'capital':'risk and capital',
+      cost:lots*cost,even:planned.even,evenTick:evenTick>0?evenTick:null,targets:targets.map(exit=>{
       const profit=quote(exit).pnl;
-      return {exit,profit:profit*lots,r:profit/loss};
+      if(!Number.isFinite(profit*lots))throw RangeError('Target exceeds supported numeric range');
+      return {exit,profit:profit*lots,r:profit/loss,stressR:profit/stressedLoss};
     })};
   }
   function average({existing,avg,additional,price,buy=0,sell=0}){

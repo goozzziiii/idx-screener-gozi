@@ -1,19 +1,60 @@
 // ==========================================
 // 12. SCREENSHOT, GLOBAL SYMBOL SEARCH & SCREENER
 // ==========================================
+// Render a snapshot of both SVG layers onto a local canvas. Never rasterize
+// the whole page, which could include unrelated notes or private panels.
+async function chartImage(idx){
+  const {ticker,tf}=paneStates[idx];
+  const last=paneBars(idx)?.at(-1);
+  if(!last)throw Error('Chart unavailable');
+  const source=chartAt(idx).takeScreenshot();
+  const out=document.createElement('canvas');
+  const ratio=window.devicePixelRatio||1;
+  const header=Math.round(54*ratio);
+  out.width=source.width;
+  out.height=source.height+header;
+  const ctx=out.getContext('2d');
+  ctx.fillStyle=isDark?'#090b0f':'#ffffff';
+  ctx.fillRect(0,0,out.width,header);
+  const scope=screenerData?.metadata?.scope;
+  const label=scope==='demo'?'Synthetic demo':scope==='personal'?'Personal':scope==='public'?'Public IDX':'Unverified archive';
+  const replay=!idx && isReplayActive?' · Replay':'';
+  ctx.save();
+  ctx.scale(ratio,ratio);
+  const maxWidth=out.width/ratio-24;
+  ctx.fillStyle=isDark?'#fb8b1e':'#994700';
+  ctx.font='bold 13px monospace';
+  ctx.fillText(`GOZI · ${ticker} [${tf.toUpperCase()}] · ${chartPrice(last.close)}`,12,20,maxWidth);
+  ctx.fillStyle=isDark?'#b9c5d4':'#475569';
+  ctx.font='12px system-ui';
+  ctx.fillText(`${label}${replay} · Latest candle ${last.time}`,12,40,maxWidth);
+  ctx.restore();
+  ctx.drawImage(source,0,header);
+  if(!idx){
+    const layers=['auto-drawing-svg','drawing-svg'].map(id=>{
+      const svg=document.getElementById(id);
+      if(!svg.childElementCount || !svg.clientWidth || !svg.clientHeight)return null;
+      const layer=svg.cloneNode(true);
+      layer.setAttribute('width',svg.clientWidth);
+      layer.setAttribute('height',svg.clientHeight);
+      layer.setAttribute('font-family','system-ui');
+      return new XMLSerializer().serializeToString(layer);
+    });
+    for(const xml of layers.filter(Boolean)){
+      const image=new Image();
+      image.src=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));
+      try{
+        await image.decode();
+        ctx.drawImage(image,0,header,source.width,source.height);
+      }finally{URL.revokeObjectURL(image.src);}
+    }
+  }
+  return {out,filename:`${ticker}_${tf}_${last.time}.png`};
+}
+
 async function captureChartScreenshot() {
   try {
-    const mainCanvas = mainChart.takeScreenshot();
-    const out = document.createElement('canvas');
-    out.width = mainCanvas.width;
-    out.height = mainCanvas.height + 34;
-    const ctx = out.getContext('2d');
-    ctx.fillStyle = isDark ? '#090b0f' : '#ffffff';
-    ctx.fillRect(0, 0, out.width, 34);
-    ctx.fillStyle = '#fb8b1e';
-    ctx.font = 'bold 13px JetBrains Mono, monospace';
-    ctx.fillText(`GOZI IDX TERMINAL · ${currentTicker} [${activeChartTF.toUpperCase()}] · ${document.getElementById('chart-price-lbl').textContent}`, 12, 22);
-    ctx.drawImage(mainCanvas, 0, 34);
+    const {out,filename}=await chartImage(activePaneIdx);
     out.toBlob(async (blob) => {
       if (!blob) return showToast('Gagal mengambil screenshot.');
       if (navigator.clipboard && window.ClipboardItem) {
@@ -24,7 +65,7 @@ async function captureChartScreenshot() {
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${currentTicker}_${activeChartTF}.png`;
+      a.download = filename;
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);
       showToast('Screenshot chart diunduh.');

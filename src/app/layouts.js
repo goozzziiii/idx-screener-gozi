@@ -17,26 +17,56 @@ comparisonAction.onclick=()=>{
 };
 const chartAt=i=>i?subChartsMulti[i]?.chart:mainChart;
 let linking=false;
+// Candle times are sorted ISO session labels. Exact matching avoids projecting
+// a later weekly/monthly close backwards onto a daily crosshair.
+function candleLowerBound(bars,time) {
+  let lo=0,hi=bars.length;
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(bars[mid].time<time)lo=mid+1;
+    else hi=mid;
+  }
+  return lo;
+}
 function syncDates(source,range) {
   if(!range || linking || !layoutSync.daterange || currentLayoutMode==='1' || source!==activePaneIdx) return;
   linking=true;
   try {
-    paneStates.forEach(({data},i)=>{
-      const bars=data?.candles,scale=chartAt(i)?.timeScale();
+    const logical=chartAt(source)?.timeScale().getVisibleLogicalRange();
+    const sourceBars=paneBars(source);
+    if(!logical || !sourceBars?.length)return;
+    // The chart scale can include projected study points beyond a replay cut.
+    if(range.to>sourceBars.at(-1).time)range={...range,to:sourceBars.at(-1).time};
+    if(range.from>range.to)return;
+    const blank=Math.max(0,logical.to-sourceBars.length+1);
+    paneStates.forEach((_,i)=>{
+      const bars=paneBars(i),scale=chartAt(i)?.timeScale();
       if(i===source || !scale || !bars?.length || bars[0].time>range.to || bars.at(-1).time<range.from) return;
-      scale.setVisibleRange(range);
+      const first=candleLowerBound(bars,range.from);
+      const end=candleLowerBound(bars,range.to);
+      const last=bars[end]?.time===range.to?end:end-1;
+      if(last<first)return;
+      // Preserve trailing room only on a shared endpoint. Do not reveal
+      // later observations when a pane is in replay or has an older cutoff.
+      const to=last+(last===bars.length-1 && bars[last].time===range.to?blank:0);
+      scale.setVisibleLogicalRange({from:Math.min(first,to-1),to});
     });
   } finally {linking=false;}
 }
 function syncPointer(source,time) {
   if(linking || !layoutSync.crosshair || currentLayoutMode==='1') return;
+  if(time && source>=0){
+    const bars=paneBars(source);
+    if(!bars?.length || bars[candleLowerBound(bars,time)]?.time!==time)time=null;
+  }
   linking=true;
   try {
-    paneStates.forEach(({data},i)=>{
+    paneStates.forEach((_,i)=>{
       const chart=chartAt(i);
       if(i===source || !chart) return;
-      const bar=time && data?.candles.find(b=>b.time===time);
-      if(bar) chart.setCrosshairPosition(bar.close,time,i?subChartsMulti[i].cSeries:candleSeries);
+      const bars=paneBars(i);
+      const bar=time && bars?.length?bars[candleLowerBound(bars,time)]:null;
+      if(bar && bar.time===time) chart.setCrosshairPosition(bar.close,time,i?subChartsMulti[i].cSeries:candleSeries);
       else chart.clearCrosshairPosition();
     });
   } finally {linking=false;}

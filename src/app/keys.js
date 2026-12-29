@@ -1,5 +1,6 @@
 function fitChart() {
-  chartAt(activePaneIdx)?.timeScale().fitContent();
+  const bars=paneBars(activePaneIdx);
+  if(bars?.length)chartAt(activePaneIdx)?.timeScale().setVisibleLogicalRange(chartTail(bars.length,0));
 }
 const keyActions=[
   ['Duplicate drawing','d',()=>{if(selectedDrawId) duplicateSelectedDrawing();}],

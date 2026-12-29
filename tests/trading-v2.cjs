@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');
+const {size}=require('../src/analysis/trade-math');
+const tick=p=>p<200?1:p<500?2:p<2000?5:p<5000?10:25;
+const base={entry:1000,stop:950,lot:100,risk:.01,capital:10_000_000,targets:[1100]};
+const long=size({...base,gap:900},tick);
+assert.equal(long.lots,10);
+assert.equal(long.shares,1000);
+assert.equal(long.loss,50_000);
+assert.equal(long.stressedLoss,100_000);
+assert.equal(long.targets[0].stressR,1);
+assert.equal(long.targets[0].r,2);
+assert.equal(long.limitedBy,'risk');
+const short={...base,short:true,targets:[900],stop:1050,gap:1100};
+assert.equal(size(short,tick).stressedLoss,100_000);
+assert.equal(size({...short,capital:100_000,risk:1},tick).lots,0);
+const fees=size({...base,buy:.002,sell:.003,slip:.001,gap:900},tick);
+// 1,000 x 1.001 x 1.002 and 900 x .999 x .997
+assert.equal(fees.lots,9);
+assert.ok(Math.abs(fees.stressedLoss-900*(1003.002-896.4027))<1e-7);
+assert.equal(fees.evenTick,1010);
+assert.equal(size({...base,entry:498,stop:490,targets:[550],buy:.01},tick).evenTick,505);
+assert.equal(size({...short,entry:500,stop:510,gap:530,targets:[450],sell:.01},tick).evenTick,494);
+assert.throws(()=>size({...base,gap:955},tick));
+assert.throws(()=>size({...short,gap:1045},tick));
+assert.throws(()=>size({...base,gap:949},tick));
+assert.throws(()=>size({...base,capital:1e40},tick));
+assert.throws(()=>size({...base,targets:null},tick));
+console.log('Trading v2 gap, tick and sizing fixtures passed');

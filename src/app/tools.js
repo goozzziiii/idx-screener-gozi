@@ -27,7 +27,8 @@ function evaluateAlerts(){
   preferences.write('priceHistory',log.slice(0,200));
 }
 function chartTools(){
-  const symbol=currentTicker;
+  const pane=paneStates[activePaneIdx];
+  const symbol=pane.ticker;
   const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
   function calculator(body,mode){
     const fields={};
@@ -35,8 +36,15 @@ function chartTools(){
     if(mode==='risk'){
       fields.short=ResearchDesk.select(body,'Direction',{long:'Long',short:'Short · hypothetical'},'long',()=>{});
       add('capital','Capital · Rp','');add('risk','Risk %',1);
-      add('lot','Shares per lot',100);add('entry','Entry',market.getSnapshot(symbol)?.close);
-      add('stop','Stop','');add('targets','Targets · comma separated','','text');
+      add('lot','Shares per lot',100);add('entry','Entry',(activePaneIdx?pane.data:currentChartData)?.candles.at(-1)?.close);
+      const tickHint=element(body,'small');
+      function updateTick(){
+        const price=fields.entry.valueAsNumber;
+        tickHint.textContent=price>0?'Entry tick · Rp '+getIDXTickSize(price):'Enter a positive entry price';
+      }
+      fields.entry.oninput=updateTick;
+      updateTick();
+      add('stop','Stop','');add('gap','Gap fill · optional','');add('targets','Targets · comma separated','','text');
     }else if(mode==='fees'){
       add('entry','Buy price','');add('exit','Sell price','');add('shares','Shares','');
     }else{
@@ -45,7 +53,10 @@ function chartTools(){
     }
     add('buy','Buy fee %',0);add('sell','Sell fee %',0);
     if(mode!=='average')add('slip','Slippage bp per side',0);
+    if(mode==='risk')element(body,'small','An adverse gap fill caps lots by stressed loss. Net R uses the planned stop. Slippage applies to all fills.');
     const output=element(body,'div');
+    output.setAttribute('aria-live','polite');
+    for(const input of Object.values(fields))input.addEventListener('input',()=>output.replaceChildren());
     action(body,'Calculate',()=>{
       const params=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.valueAsNumber]));
       params.buy/=100;params.sell/=100;params.slip/=10000;
@@ -53,10 +64,19 @@ function chartTools(){
       try{
         let rows;
         if(mode==='risk'){
+          if(!fields.gap.value)delete params.gap;
           const p=TradeMath.size({...params,risk:params.risk/100,short:fields.short.value==='short',
             targets:fields.targets.value.split(',').map(Number)},getIDXTickSize);
-          rows={'Lots':p.lots,'Capital used':p.cost,'Loss at stop':p.loss,'Break-even':p.even};
-          for(const t of p.targets)rows['Target '+t.exit+' · '+fmt(t.r)+' R']=t.profit;
+          if(!p.lots)throw RangeError('No whole lot fits the '+p.limitedBy+' limit.');
+          element(output,'strong','Limited by '+p.limitedBy);
+          rows={'Lots':p.lots,'Shares':p.shares,'Capital used':p.cost,'Loss at stop':p.loss,
+            'Risk used % of capital':100*p.stressedLoss/params.capital,'Break-even':p.even};
+          if(p.evenTick!==null)rows['Break-even · IDX tick']=p.evenTick;
+          if(params.gap)rows['Gap loss']=p.stressedLoss;
+          for(const t of p.targets){
+            const stress=params.gap?' / '+fmt(t.stressR)+' stressed R':'';
+            rows['Target '+t.exit+' · '+fmt(t.r)+' R'+stress]=t.profit;
+          }
         }else if(mode==='fees'){
           const p=TradeMath.amounts(params);
           rows={'Gross buy':p.purchase,'Gross sell':p.sale,'Net debit':p.netBuy,'Net credit':p.netSell,'Break-even':p.even,'Net P&L':p.pnl};
@@ -67,7 +87,7 @@ function chartTools(){
         for(const [label,n] of Object.entries(rows))element(output,'p',label+' · '+fmt(n));
       }catch(e){output.textContent=e.message;}
     });
-    element(body,'small','Illustration only. Verify broker fees, tick rounding and lot size. No borrowing, gap, market impact or short-sale eligibility model.');
+    element(body,'small','Illustration only. Verify broker fees, tick rounding and lot size. No borrowing, market impact or short-sale eligibility model. Execution and fills are hypothetical.');
   }
   const tabs={
     Size:body=>calculator(body,'risk'),Fees:body=>calculator(body,'fees'),Average:body=>calculator(body,'average'),

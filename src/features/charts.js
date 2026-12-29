@@ -11,6 +11,38 @@ let paneStates = [
 ];
 let subChartsMulti = { 1: null, 2: null };
 
+// Whitespace is a logical offset, never a placeholder candle or assumed session.
+const tailOptions=[0,5,10,20,30];
+let futureBars=preferences.read('futureBars');
+if(!tailOptions.includes(futureBars))futureBars=5;
+function chartTail(total,from){
+  return {from:Math.max(0,Math.min(from,total-2)),to:Math.max(1,total-1+futureBars)};
+}
+function paneBars(idx){
+  return (idx?paneStates[idx].data:currentChartData)?.candles;
+}
+function installFutureSpace(){
+  const label=element(document.getElementById('layout-popover'),'label','Future space');
+  label.className='flex items-center justify-between t-text-main';
+  const select=element(label,'select');
+  select.id='future-bars';
+  select.className='p-2 border t-border rounded-xs t-bg-sub';
+  for(const n of tailOptions)select.add(new Option(n+' bars',String(n)));
+  select.value=String(futureBars);
+  select.title='Blank chart space after the latest candle. Returns each pane to the latest bars.';
+  select.onchange=()=>{
+    futureBars=Number(select.value);
+    preferences.write('futureBars',futureBars);
+    for(let i=0;i<Number(currentLayoutMode[0]);i++){
+      const bars=paneBars(i),scale=chartAt(i)?.timeScale();
+      if(!bars?.length || !scale)continue;
+      const range=scale.getVisibleLogicalRange();
+      const count=range?Math.max(2,Math.min(range.to,bars.length-1)-range.from+1):85;
+      scale.setVisibleLogicalRange(chartTail(bars.length,bars.length-count));
+    }
+  };
+}
+
 function toggleLayoutPopover(e) {
   setWorkspaceMenu(false);
   e.stopPropagation();
@@ -24,6 +56,9 @@ function updateLayoutSync() {
   layoutSync.symbol = document.getElementById('sync-symbol').checked;
   layoutSync.interval = document.getElementById('sync-interval').checked;
   layoutSync.daterange = document.getElementById('sync-daterange').checked;
+  if(layoutSync.crosshair && !document.getElementById('sync-crosshair').checked){
+    syncPointer(-1,null);
+  }
   layoutSync.crosshair = document.getElementById('sync-crosshair').checked;
   persistComparison();
   for (let idx = 1; idx < Number(currentLayoutMode[0]); idx++) {
@@ -146,7 +181,7 @@ function ensureSubPaneChart(idx) {
   const ma1 = chart.addLineSeries({ color: indConfig.ma1.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
   const ma2 = chart.addLineSeries({ color: indConfig.ma2.color, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
 
-  chart.timeScale().subscribeVisibleTimeRangeChange(range=>syncDates(idx,range));
+  chart.timeScale().subscribeVisibleLogicalRangeChange(()=>syncDates(idx,chart.timeScale().getVisibleRange()));
   chart.subscribeCrosshairMove(event=>syncPointer(idx,event.time));
   subChartsMulti[idx] = { chart, cSeries, ma1, ma2 };
 }
@@ -179,7 +214,7 @@ async function loadSubPaneChart(idx, ticker, tf) {
   subChartsMulti[idx].ma1.setData(calcMA(candles, indConfig.ma1.type, indConfig.ma1.period));
   subChartsMulti[idx].ma2.setData(calcMA(candles, indConfig.ma2.type, indConfig.ma2.period));
   const total = candles.length;
-  if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, total - 75), to: total + 4 });
+  if (total > 0) subChartsMulti[idx].chart.timeScale().setVisibleLogicalRange(chartTail(total,total-75));
   if (activePaneIdx === idx) setActivePane(idx);
   persistComparison();
   requestAnimationFrame(()=>syncDates(activePaneIdx,chartAt(activePaneIdx)?.timeScale().getVisibleRange()));
@@ -201,7 +236,7 @@ function getBaseChartOptions(showTimeScale = false) {
     grid: { vertLines: { color: isDark ? '#1a212c' : '#e2e8f0' }, horzLines: { color: isDark ? '#1a212c' : '#e2e8f0' } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: '#fb8b1e', width: 1, style: 2 }, horzLine: { color: '#fb8b1e', width: 1, style: 2 } },
     rightPriceScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', minimumWidth: 54 },
-    timeScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', visible: showTimeScale, rightOffset: 4, barSpacing: 9 },
+    timeScale: { borderColor: isDark ? '#29313d' : '#cbd5e1', visible: showTimeScale, rightOffset: futureBars, barSpacing: 9 },
     localization: {
       priceFormatter: (price) => Math.round(price).toLocaleString('id-ID')
     }
@@ -209,6 +244,7 @@ function getBaseChartOptions(showTimeScale = false) {
 }
 
 function initCharts() {
+  installFutureSpace();
   const mainEl = document.getElementById('htf-chart-container');
   mainChart = LightweightCharts.createChart(mainEl, {
     ...getBaseChartOptions(true),
@@ -280,7 +316,7 @@ function initCharts() {
     });
   });
 
-  mainChart.timeScale().subscribeVisibleTimeRangeChange(range=>syncDates(0,range));
+  mainChart.timeScale().subscribeVisibleLogicalRangeChange(()=>syncDates(0,mainChart.timeScale().getVisibleRange()));
   mainChart.subscribeCrosshairMove((param) => {
     syncStudyPointer(mainChart,param.time);
     updateStatus(param?.time);
@@ -420,7 +456,7 @@ function zoomChart(bars, restoredRange=null) {
   if (isPaneVisible('macd')) macdChart.priceScale('right').applyOptions({ autoScale: true });
 
   requestAnimationFrame(() => {
-    const range = restoredRange || { from: Math.max(0, total - bars), to: total + 4 };
+    const range = restoredRange || chartTail(total,total-bars);
     mainChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('rsi')) rsiChart.timeScale().setVisibleLogicalRange(range);
     if (isPaneVisible('stoch')) stochChart.timeScale().setVisibleLogicalRange(range);

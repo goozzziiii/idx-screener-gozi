@@ -84,7 +84,7 @@ for (const [label,months] of [['1M',1],['3M',3],['6M',6],['YTD',0],['1Y',12],['A
     if (!chart || !bars?.length) return;
     const start = months===undefined ? bars[0].time : rangeStart(bars.at(-1).time,months);
     const from = bars.findIndex(bar=>bar.time>=start);
-    chart.timeScale().setVisibleLogicalRange({from,to:bars.length+2});
+    chart.timeScale().setVisibleLogicalRange(chartTail(bars.length,from));
   });
   if (months!==undefined) button.dataset.months = months;
   button.title = months===undefined ? 'All available history' : months ? 'Last '+months+' month(s)' : 'Year to date';
