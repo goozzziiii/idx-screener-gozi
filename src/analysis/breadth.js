@@ -83,18 +83,32 @@ const MarketMath=(()=>{
     }
     return tail;
   }
+  function rankWindow(index,window){
+    const end=index.at(-1);
+    if(!end||index.some((b,i)=>typeof b?.time!=='string'||!b.time||i&&index[i-1].time>=b.time))return null;
+    const start=window==='YTD'?index.findLast(b=>b.time.slice(0,4)<end.time.slice(0,4)):index.at(-1-Number(window));
+    if(!start||start.time>=end.time)return null;
+    if(![start.close,end.close].every(v=>Number.isFinite(v)&&v>0))return null;
+    return {start,end,benchmark:end.close/start.close};
+  }
+  // Retain only the observed endpoints for each symbol while scanning a universe.
+  function endpoints(candles,period){
+    if(!period||!candles?.length||candles.at(-1)?.time!==period.end.time)return null;
+    if(candles.some((b,i)=>!b?.time||i&&candles[i-1].time>=b.time))return null;
+    const first=candles.find(b=>b.time===period.start.time),last=candles.at(-1);
+    return [first?.close,last.close].every(v=>Number.isFinite(v)&&v>0)?[first,last]:null;
+  }
   function performanceRanks(index,stocks,series,window){
-    const start=window==='YTD'?index.findLast(b=>b.time.slice(0,4)<index.at(-1).time.slice(0,4)):index.at(-1-Number(window));
+    const period=rankWindow(index,window);
     const result=new Map();
-    if(!start)return result;
-    const end=index.at(-1),benchmark=end.close/start.close;
+    if(!period)return result;
+    const {end,benchmark}=period;
     const sectors=new Map(),all=[];
     for(const row of stocks){
-      const candles=series.get(row.ticker);
-      if(!candles||candles.at(-1)?.time!==end.time||row.last_date!==end.time)continue;
-      const value=ratio(candles.at(-1).close,candles.find(b=>b.time===start.time)?.close);
-      if(!value)continue;
-      const excess=100*(value-benchmark);
+      const pair=endpoints(series.get(row.ticker),period);
+      if(!pair||row.last_date!==end.time||result.has(row.ticker))continue;
+      const excess=100*(pair[1].close/pair[0].close-benchmark);
+      if(!Number.isFinite(excess))continue;
       all.push(excess);
       const group=row.sector;
       if(group&&group!=='IDX Equity'&&group!=='-'){
@@ -142,6 +156,6 @@ const MarketMath=(()=>{
     for(const group of custom)for(const s of group.members)add('custom',group.name,s);
     return [...map.values()];
   }
-  return {rank,align,sentiment,rotation,groups,performanceRanks};
+  return {rank,align,sentiment,rotation,groups,rankWindow,endpoints,performanceRanks};
 })();
 if(typeof module!=='undefined')module.exports=MarketMath;

@@ -12,6 +12,40 @@ function scanViews(parent,render,groupsOnly=false){
   const field=select(box,'Metric X',base,'change_pct',render);
   const axis=select(box,'Metric Y',base,'vol_ratio',render);
   const value=(r,k)=>k==='atrPct'?Number.isFinite(r?.atr14)&&r.atr14>=0&&r.close>0?100*r.atr14/r.close:null:r?.[k];
+  let matrixPage=0;
+  function matrix(grid,rows,open){
+    const size=25;
+    if(matrixPage*size>=rows.length)matrixPage=0;
+    const offset=matrixPage*size;
+    const pages=block(grid,'intel-bar');
+    const go=delta=>{matrixPage+=delta;render();grid.scrollTop=0;};
+    action(pages,'Previous',()=>go(-1)).disabled=!offset;
+    element(pages,'small',(rows.length?offset+1:0)+'–'+Math.min(rows.length,offset+size)+' / '+rows.length);
+    action(pages,'Next',()=>go(1)).disabled=offset+size>=rows.length;
+    element(pages,'small','Snapshot only · as-of date below each value · P provisional');
+    const table=element(grid,'table'),head=element(element(table,'thead'),'tr');
+    ['Symbol','Daily','Weekly','Monthly'].forEach(s=>element(head,'th',s));
+    const body=element(table,'tbody');
+    const benchmark=market.getSnapshot('IHSG')?.last_date;
+    for(const r of rows.slice(offset,offset+size)){
+      const tr=element(body,'tr');
+      action(element(tr,'td'),r.ticker,()=>open(r.ticker));
+      for(const tf of Intelligence.frames){
+        const item=Intelligence.snapshot(r.ticker,tf);
+        const safe=item&&benchmark&&item.asOf<=benchmark;
+        const v=safe?value(item,field.value):null;
+        const td=element(tr,'td',Number.isFinite(v)?fmt(v):'—');
+        td.title=safe?item.periodLabel+(item.partial?' · provisional':'')+' · as of '+item.asOf:'Unavailable';
+        if(safe){
+          const date=element(td,'small',item.asOf+(item.partial?' · P':''));
+          date.style.display='block';
+          if(item.partial)date.style.color='var(--accent)';
+          if(['change_pct','macd_hist','rel_ihsg'].includes(field.value)&&Number.isFinite(v)&&v)
+            td.style.background='color-mix(in srgb,var('+(v>0?'--bull':'--bear')+') 12%,var(--bg-panel))';
+        }
+      }
+    }
+  }
   function display(grid,rows,compact,open){
     box.hidden=compact;
     field.hidden=mode.value==='table';axis.hidden=mode.value!=='scatter';
@@ -25,18 +59,7 @@ function scanViews(parent,render,groupsOnly=false){
     const valid=rows.filter(r=>Number.isFinite(value(r,field.value))).sort((a,b)=>value(b,field.value)-value(a,field.value));
     const values=valid.map(r=>value(r,field.value));
     if(mode.value==='matrix'){
-      const table=element(grid,'table'),head=element(table,'tr');
-      ['Symbol','Daily','Weekly','Monthly'].forEach(s=>element(head,'th',s));
-      for(const r of rows.slice(0,100)){
-        const tr=element(table,'tr');action(element(tr,'td'),r.ticker,()=>open(r.ticker));
-        for(const tf of Intelligence.frames){
-          const item=Intelligence.snapshot(r.ticker,tf);
-          const v=value(item,field.value);
-          const td=element(tr,'td',Number.isFinite(v)?fmt(v):'—');
-          td.title=item?item.periodLabel+(item.partial?' · provisional':'')+' · as of '+item.asOf:'Unavailable';
-        }
-      }
-      element(grid,'small','First 100 matches · snapshot fields only · hover for date');
+      matrix(grid,rows,open);
       return true;
     }
     element(grid,'p',valid.length+' / '+rows.length+' numeric · '+field.selectedOptions[0].text);

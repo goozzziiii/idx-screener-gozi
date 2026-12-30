@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
-    for w,h in [(1440,900),(390,844),(1920,1080)]:
+    for w,h in [(1440,900),(390,844),(360,800),(1920,1080)]:
         p=browser.new_page(viewport=dict(width=w,height=h))
         p.set_default_timeout(9000)
         errors=[]
@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         assert p.locator('#bt-report .bucket').count()==9
         assert p.evaluate("document.querySelector('#bt-report').scrollWidth<=innerWidth")
         p.locator('#bt-report nav').get_by_text('Robustness',exact=True).click()
+        assert p.locator('#bt-report nav').evaluate('el=>el.scrollWidth<=el.clientWidth')
         p.click('#bt-validation button')
         panel=p.locator('#bt-validation')
         assert panel.locator('table').count()==2,panel.inner_text()

@@ -30,6 +30,13 @@ with sync_playwright() as pw:
             ready(p,before if old else base)
             for route in ['chart','market/overview','research','screener']:
                 p.evaluate("path=>goziShell.navigate(path)",route)
+                if route=='chart':
+                    p.click('#btn-layout-menu')
+                    capture(p,('before-' if old else 'after-')+'layout')
+                    p.click('#btn-layout-menu')
+                    p.click('#chart-tools-button')
+                    capture(p,('before-' if old else 'after-')+'size')
+                    p.keyboard.press('Escape')
                 if route=='market/overview':
                     p.wait_for_selector('.pro-pulse svg')
                     if not old:
@@ -39,13 +46,28 @@ with sync_playwright() as pw:
                         p.locator('.risk-strip summary').click()
                 if route=='screener':
                     p.wait_for_selector('.intel tbody button')
+                if width<768:
+                    p.eval_on_selector('#shell-page','e=>e.scrollTop=0')
                 capture(p,('before-' if old else 'after-')+route.split('/')[-1])
             if old:
                 p.close()
                 continue
+            p.get_by_role('button',name='Symbols',exact=True).first.click()
+            p.fill('[aria-label="Find symbol"]','TEST')
+            pin=p.get_by_role('button',name='Pin TEST',exact=True).first
+            previous=pin.get_attribute('aria-pressed')
+            pin.click()
+            assert pin.get_attribute('aria-pressed')!=previous
+            assert p.input_value('[aria-label="Find symbol"]')=='TEST'
+            pin.click()
+            p.get_by_role('button',name='Symbols',exact=True).first.click()
+            p.select_option('[aria-label=Presentation]','matrix')
+            assert p.locator('.scan-grid tbody td small').count()==6
+            p.select_option('[aria-label=Presentation]','table')
             p.locator('.open-factors').click()
             p.wait_for_selector('.factor-scroll tbody tr')
             if width>=1000:p.click('#shell-head button')
+            p.wait_for_selector('#toast-banner',state='hidden')
             capture(p,'lab')
             assert p.locator('.factor-scroll tbody tr').count()==2
             assert p.evaluate("document.querySelector('#shell-page').scrollWidth<=document.querySelector('#shell-page').clientWidth+1")
@@ -85,3 +107,27 @@ with sync_playwright() as pw:
     p.get_by_text('Calculate',exact=True).first.click()
     p.wait_for_function("document.querySelectorAll('.factor-scroll tbody tr').length===2")
     print('Isolated failure and retry passed')
+    p.close()
+    p=b.new_page(viewport=dict(width=1440,height=900))
+    p.set_default_timeout(10000)
+    ready(p,base)
+    p.evaluate("paneStates[1].ticker='TEST';setChartLayout('2v')")
+    p.wait_for_function('!!paneStates[1].data')
+    p.evaluate("setActivePane(1);goziShell.navigate('research/factors')")
+    p.select_option('[aria-label="Study universe"]','selected')
+    p.get_by_role('button',name='Calculate',exact=True).click()
+    p.wait_for_selector('.factor-scroll tbody')
+    assert p.locator('.factor-scroll tbody button').all_inner_texts()==['TEST']
+    p.evaluate("goziShell.navigate('settings');goziShell.navigate('research/factors')")
+    assert p.input_value('[aria-label="Study universe"]')=='selected'
+    p.close()
+    p=b.new_page()
+    p.set_default_timeout(10000)
+    p.route('**/charts/TEST.json',lambda r:r.fulfill(json={'1d':{'candles':[None]}}))
+    ready(p,base+'#/research/factors')
+    p.wait_for_selector('.factor-results details')
+    assert p.locator('.factor-scroll tbody button').all_inner_texts()==['DEMO']
+    p.unroute('**/charts/TEST.json')
+    p.get_by_role('button',name='Calculate',exact=True).click()
+    p.wait_for_function("document.querySelectorAll('.factor-scroll tbody tr').length===2")
+    print('Active pane, restored scope and malformed history recovery passed')

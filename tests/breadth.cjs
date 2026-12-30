@@ -22,3 +22,12 @@ assert.equal(result.size,2);
 assert.equal(result.get('A').excess,0);
 assert.equal(result.get('C').sectorRank,75);
 assert.equal(math.groups(rows).find(g=>g.name==='Coal').members.length,3);
+// An endpoint-only rank allows internal gaps but rejects ambiguous endpoints.
+const span=math.rankWindow(series,'YTD');
+assert.deepEqual(math.endpoints([span.start,span.end],span),[span.start,span.end]);
+assert.equal(math.endpoints([span.start,span.start,span.end],span),null);
+assert.equal(math.endpoints([{...span.start,close:Infinity},span.end],span),null);
+assert.equal(math.rankWindow([...series,series.at(-1)],21),null);
+assert.equal(math.rankWindow(series,252),null);
+assert.equal(math.rankWindow([{time:'2025-01-01',close:0},span.end],1),null);
+assert.equal(math.rankWindow([...series,null,span.end],'YTD'),null);

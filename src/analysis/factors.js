@@ -34,7 +34,8 @@ const FactorStudy=(()=>{
   }
   function measure(w,symbol,bars){
     const reject=reason=>({symbol,reason});
-    if(!bars?.length)return reject('History unavailable');
+    if(!Array.isArray(bars)||!bars.length)return reject('History unavailable');
+    if(bars.some(b=>typeof b?.time!=='string'))return reject('Invalid or unordered date');
     const slice=bars.filter(b=>b.time>=w.start&&b.time<=w.end);
     const problem=check(slice);
     if(problem)return reject(problem);

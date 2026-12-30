@@ -35,6 +35,7 @@ function chartTools(){
     const add=(k,name,v,type)=>fields[k]=toolInput(body,name,v,type);
     if(mode==='risk'){
       fields.short=ResearchDesk.select(body,'Direction',{long:'Long',short:'Short · hypothetical'},'long',()=>{});
+      fields.short.classList.add('size-side');
       add('capital','Capital · Rp','');add('risk','Risk %',1);
       add('lot','Shares per lot',100);add('entry','Entry',(activePaneIdx?pane.data:currentChartData)?.candles.at(-1)?.close);
       const tickHint=element(body,'small');
@@ -55,6 +56,7 @@ function chartTools(){
     if(mode!=='average')add('slip','Slippage bp per side',0);
     if(mode==='risk')element(body,'small','An adverse gap fill caps lots by stressed loss. Net R uses the planned stop. Slippage applies to all fills.');
     const output=element(body,'div');
+    output.className='cost-ledger';
     output.setAttribute('aria-live','polite');
     for(const input of Object.values(fields))input.addEventListener('input',()=>output.replaceChildren());
     action(body,'Calculate',()=>{
@@ -84,7 +86,11 @@ function chartTools(){
           const p=TradeMath.average(params);
           rows={'Average cost':p.cost,'Additional capital':p.capital,'Break-even':p.even};
         }
-        for(const [label,n] of Object.entries(rows))element(output,'p',label+' · '+fmt(n));
+        for(const [label,n] of Object.entries(rows)){
+          const line=element(output,'p',label+' · ');
+          element(line,'b',fmt(n));
+        }
+        output.scrollIntoView({block:'nearest'});
       }catch(e){output.textContent=e.message;}
     });
     element(body,'small','Illustration only. Verify broker fees, tick rounding and lot size. No borrowing, market impact or short-sale eligibility model. Execution and fills are hypothetical.');
@@ -92,7 +98,7 @@ function chartTools(){
   const tabs={
     Size:body=>calculator(body,'risk'),Fees:body=>calculator(body,'fees'),Average:body=>calculator(body,'average'),
     Recent(body){
-      for(const s of preferences.read('recent16')||[])action(body,s,()=>{dialog.remove();loadHTFChart(s,activeChartTF,0);});
+      for(const s of preferences.read('recent16')||[])action(body,s,()=>{dialog.remove();loadHTFChart(s,pane.tf,activePaneIdx);});
       action(body,'Clear history',()=>{preferences.write('recent16',[]);render();});
     }
   };
@@ -116,7 +122,7 @@ function chartTools(){
         results.replaceChildren();
         for(const [s,item] of Object.entries(notes)){
           if((s+' '+item.text).toLowerCase().includes(search.value.toLowerCase()))
-            action(results,s+' · '+item.text.slice(0,48),async()=>{dialog.remove();await loadHTFChart(s,activeChartTF,0);});
+            action(results,s+' · '+item.text.slice(0,48),async()=>{dialog.remove();await loadHTFChart(s,pane.tf,activePaneIdx);});
         }
       }
       search.oninput=list;list();

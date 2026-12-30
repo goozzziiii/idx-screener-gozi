@@ -34,3 +34,4 @@ prices.at(-1).close=110;
 const spike=F.regime(prices,end);
 near(spike.vol,10*Math.sqrt(252/20));assert.equal(spike.percentile,100);assert.equal(spike.label,'Elevated');
 assert.equal(F.regime(prices.slice(-81),end).n,60);
+assert.equal(F.measure(w,'X',[null,...bars([1,2,3,4])]).reason,'Invalid or unordered date');

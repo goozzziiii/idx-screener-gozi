@@ -143,7 +143,9 @@ const Intelligence=(()=>{
       histories.delete(first==='IHSG'?keys.next().value:first);
     }
     const pending=market.getCandles(symbol).then(data=>{
-      if(!data)return null;
+      // An empty or malformed success response must not poison retries.
+      const daily=data?.['1d']?.candles;
+      if(!Array.isArray(daily)||!daily.length||daily.some(b=>typeof b?.time!=='string'))return null;
       return Object.fromEntries(frames.map(tf=>[tf,{candles:data[tf]?.candles||[],volume:data[tf]?.volume||[]}]));
     }).catch(()=>null);
     histories.set(symbol,pending);

@@ -6,8 +6,14 @@ const FactorLab=(()=>{
   const tone=x=>x>0?'var(--bull)':x<0?'var(--bear)':'var(--text-main)';
   const columns={symbol:'Symbol',percentile:'Rank %ile',momentum:'Return %',excess:'Active pp',vol:'Vol %',drawdown:'Max DD %',beta:'Beta',corr:'Corr',tracking:'TE %'};
   // One bounded cache per page dataset. Never store histories in preferences.
-  const saved={n:'63',symbol:null,key:'momentum',order:-1,view:'Return',universe:'selected'};
-  let cache;
+  const saved={n:'63',symbol:null,key:'momentum',order:-1,view:'Return',universe:null};
+  let cache,screening;
+  const activeSymbol=()=>paneStates[activePaneIdx]?.ticker||currentTicker;
+  function fromScreen(symbols){
+    screening=new Set(symbols);
+    saved.universe='matches';
+    goziShell.navigate('research/factors');
+  }
   function svg(parent,tag,attrs,text){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
@@ -90,7 +96,7 @@ const FactorLab=(()=>{
       for(const [key,list] of reasons)element(details,'p',key+' · '+list.join(', '));
     }
     if(!rows.length){element(root,'p','No complete series. Shorten the window or change the universe.');return;}
-    let focus=rows.find(r=>r.symbol===saved.symbol)||rows.find(r=>r.symbol===currentTicker)||rows[0];
+    let focus=rows.find(r=>r.symbol===saved.symbol)||rows.find(r=>r.symbol===activeSymbol())||rows[0];
     const charts=block(root,'factor-plots');
     const path=block(charts,''),risk=block(charts,'');
     const bar=block(root,'factor-bar');
@@ -164,7 +170,9 @@ const FactorLab=(()=>{
     const root=block(page,'factor-lab'),bar=block(root,'factor-bar');
     element(bar,'h2','Cross-section');
     const demo=screenerData.metadata?.scope==='demo';
-    const universe=select(bar,'Study universe',{selected:'Watchlist + chart',all:'All equities'},demo?'all':saved.universe,reset);
+    const options={selected:'Watchlist + chart',all:'All equities'};
+    if(screening)options.matches='Screen results · '+screening.size;
+    const universe=select(bar,'Study universe',options,saved.universe??(demo?'all':'selected'),reset);
     const n=select(bar,'Return window',{21:'1 month · 21D',63:'3 months · 63D',126:'6 months · 126D',252:'1 year · 252D'},saved.n,reset);
     const run=action(bar,'Calculate',scan);run.className='primary';
     const cancel=action(bar,'Stop',reset);cancel.hidden=true;
@@ -182,7 +190,8 @@ const FactorLab=(()=>{
       reset();
       const id=job,alive=()=>root.isConnected&&id===job;
       saved.n=n.value;saved.universe=universe.value;
-      const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(saved.universe==='all'||s===currentTicker||pinnedTickers.includes(s))).sort();
+      const members=saved.universe==='matches'?screening:saved.universe==='selected'?new Set([activeSymbol(),...pinnedTickers]):null;
+      const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!members||members.has(s))).sort();
       const end=market.getSnapshot('IHSG')?.last_date,key=[dailySource(),end,saved.n,...symbols].join('/');
       run.disabled=true;cancel.hidden=false;
       try{
@@ -216,7 +225,7 @@ const FactorLab=(()=>{
       finally{if(alive()){run.disabled=false;cancel.hidden=true;}}
     }
     reset();
-    if(demo||saved.universe==='selected'||cache)scan();
+    if(demo||saved.universe!=='all'||cache)scan();
   }
-  return {mount};
+  return {mount,fromScreen};
 })();

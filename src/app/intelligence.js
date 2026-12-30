@@ -22,7 +22,7 @@ const ResearchDesk=(()=>{
     el.oninput=()=>update(el.value);return el;
   }
   function block(parent,cls){const el=element(parent,'div');el.className=cls;return el;}
-  function open(symbol){goziShell.navigate('chart');loadHTFChart(symbol,'1d',0);}
+  function open(symbol){goziShell.navigate('chart');loadHTFChart(symbol,'1d',activePaneIdx);}
   function spark(parent,values){
     if(values.length<2)return;
     const min=Math.min(...values),max=Math.max(...values);
@@ -108,6 +108,41 @@ const ResearchDesk=(()=>{
       panel.style.width=(state[id+'Width']|| (id==='left'?354:302))+'px';
       panel.onpointerup=()=>{if(!compact&&innerWidth>900){state[id+'Width']=panel.offsetWidth;save();}};
     }
+    function refreshPin(pin){
+      const s=pin.dataset.symbol,pinned=pinnedTickers.includes(s);
+      pin.textContent=pinned?'★':'☆';pin.ariaLabel='Pin '+s;
+      pin.setAttribute('aria-pressed',String(pinned));
+    }
+    function instrumentRow(list,s){
+      const info=market.getSnapshot(s);
+      const row=block(list,'instrument-row');
+      const button=action(row,s,()=>{
+        choose(s);
+        if(innerWidth<901)panels.inspector.scrollIntoView({block:'start'});
+      });
+      button.title=[info.company_name,info.sector,info.last_date].filter(Boolean).join(' · ');
+      const change=element(row,'b',Number.isFinite(info.change_pct)?fmt(info.change_pct)+'%':'—');
+      if(info.last_date!==market.getSnapshot('IHSG')?.last_date){
+        change.textContent+=' · stale';change.title=info.last_date||'No date';
+      }else if(info.change_pct)change.style.color=info.change_pct>0?'var(--bull)':'var(--bear)';
+      element(row,'small',info.company_name||info.sector||info.last_date||'—');
+      const pin=action(row,'',e=>{
+        togglePinTicker(e,s);
+        watchRows();
+        for(const button of panels.symbols.querySelectorAll('button[data-symbol]'))refreshPin(button);
+      });
+      pin.dataset.symbol=s;refreshPin(pin);
+    }
+    function watchRows(){
+      const watch=panels.watch;
+      watch.replaceChildren();
+      element(watch,'h3','Watchlist');
+      select(watch,'Active list',lists.items.map(l=>l.name),String(lists.index),i=>{chooseList(+i);symbols();});
+      const members=pinnedTickers.filter(s=>market.getSnapshot(s));
+      action(watch,'Screen list',()=>{basket={name:lists.items[lists.index].name,members};run();}).disabled=!members.length;
+      for(const s of members)instrumentRow(watch,s);
+      if(!members.length)element(watch,'small','Pin symbols with ☆');
+    }
     function symbols(){
       const all=panels.symbols,watch=panels.watch;
       all.replaceChildren();watch.replaceChildren();
@@ -122,11 +157,7 @@ const ResearchDesk=(()=>{
         });
         let count=0;
         function more(){
-          for(const s of matches.slice(count,count+60)){
-          const row=block(list,'intel-bar');
-          action(row,s,()=>inspect(s));
-          action(row,pinnedTickers.includes(s)?'★':'☆',e=>{togglePinTicker(e,s);symbols();}).ariaLabel='Pin '+s;
-          }
+          for(const s of matches.slice(count,count+60))instrumentRow(list,s);
           count+=60;
           if(count<matches.length){
             const next=action(list,'More symbols',()=>{next.remove();more();});
@@ -134,12 +165,7 @@ const ResearchDesk=(()=>{
         }
         more();
       }
-      draw();
-      element(watch,'h3','Watchlist');
-      select(watch,'Active list',lists.items.map(l=>l.name),String(lists.index),i=>{chooseList(+i);symbols();});
-      action(watch,'Screen list',()=>{basket={name:lists.items[lists.index].name,members:[...pinnedTickers]};run();});
-      for(const s of pinnedTickers.filter(s=>market.getSnapshot(s)))action(watch,s,()=>inspect(s));
-      if(!pinnedTickers.some(market.getSnapshot))element(watch,'small','Pin symbols with ☆');
+      draw();watchRows();
     }
     async function inspect(s){
       selected=s;
@@ -148,7 +174,7 @@ const ResearchDesk=(()=>{
       element(panel,'h2',s);
       const info=market.getSnapshot(s);
       element(panel,'small',[info?.company_name,info?.sector,info?.industry].filter(Boolean).join(' · '));
-      action(panel,'Open chart ↗',()=>{goziShell.navigate('chart');loadHTFChart(s,state.tf,0);});
+      action(panel,'Open chart ↗',()=>{goziShell.navigate('chart');loadHTFChart(s,state.tf,activePaneIdx);});
       discoveryLinks(panel,info);
       const view=block(panel,'preview');
       const data=await api.history(s);
@@ -172,6 +198,7 @@ const ResearchDesk=(()=>{
           element(dl,'dt',api.fields[key]||key.toUpperCase());element(dl,'dd',key==='pbv'&&info.pbvReview?'— · verify source':fmt(m[key]??info[key]));
         }
       }catch{element(view,'p','Analysis unavailable for this series');}
+      if(!view.isConnected)return;
       const membership=MarketDesk.groups(await market.getMacro()).filter(g=>['theme','rrg_theme','custom'].includes(g.mode)&&g.members.includes(s));
       if(membership.length)element(view,'p','Baskets · '+membership.map(g=>g.name).join(' · '));
       const news=await market.getNews();
@@ -253,7 +280,7 @@ const ResearchDesk=(()=>{
     settings.append(universe,membership,horizon,historical);
     const tools=block(tablePanel,'intel-bar scan-options');
     tools.append(columns,settings);
-    const factors=action(tools,'Factor Lab ↗',()=>goziShell.navigate('research/factors'));
+    const factors=action(tools,'Factor Lab',()=>FactorLab.fromScreen(entries().map(row=>row.ticker)));
     factors.className='open-factors';factors.title='Compare complete daily price paths against IHSG';
     element(columns,'small',' GOZI-TA-1.4.1 · archived fields');
     let shown=[];
@@ -342,6 +369,7 @@ const ResearchDesk=(()=>{
     }
     function render(){
       const rows=entries(),primary=['close','change_pct','vol_ratio'];
+      factors.disabled=!rows.length;
       const keys=['ticker',...new Set([...primary.filter(k=>columnsForMode().includes(k)),...(compact?state.compactColumns||[]:state.columns),...(compact?[]:shown)])];
       if(!compact)keys.push('asOf',...(state.tf==='1d'?[]:['periodLabel','partial']));
       grid.replaceChildren();pager.replaceChildren();
@@ -351,7 +379,7 @@ const ResearchDesk=(()=>{
         const th=element(head,'th');
         if(key===sort)th.setAttribute('aria-sort',order===1?'ascending':'descending');
         action(th,(({vol_ratio:'RVOL',change_pct:'Chg %',periodLabel:'Period',partial:'Provisional'})[key]||api.fields[key]|| (key==='ticker'?'Symbol':'As of'))+(sort===key?(order===1?' ↑':' ↓'):''),()=>{
-        order=sort===key?-order:-1;sort=key;offset=0;render();
+          order=sort===key?-order:-1;sort=key;offset=0;render();
           grid.querySelector('[aria-sort] button')?.focus({preventScroll:true});
         });
       }
@@ -404,7 +432,7 @@ const ResearchDesk=(()=>{
       }
       const scores=rules.filter(r=>r.key==='score');
       scopeNote.textContent=scores.length?'Any matching harmonic in 250 bars, including invalidated and expired events unless filtered by state. Showing the latest match. Geometric conformity only. Filter by state for lifecycle research, never an entry signal.':'';
-      shown=rules.filter(r=>r.tf===tf).map(r=>r.key);
+      shown=rules.filter(r=>r.tf===tf||rankKeys.has(r.key)).map(r=>r.key);
       if(scores.some(r=>r.tf===tf))shown.push('harmonic','state');
       save();records=[];render();cancel.hidden=false;
       const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!basket||basket.members.includes(s))&&(!members||members.members.includes(s))&&(universe.value!=='watch'||pinnedTickers.includes(s)));
@@ -416,20 +444,30 @@ const ResearchDesk=(()=>{
       let ranking;
       if([...keys['1d']].some(k=>['marketRank','sectorRank','excess','sectorExcess'].includes(k))){
         const cacheKey=window+'/'+fresh['1d'];
+        const index=(await api.history('IHSG'))?.['1d'].candles||[];
+        if(!live())return;
+        const period=MarketMath.rankWindow(index,window);
+        if(!period||period.end.time!==fresh['1d']){
+          cancel.hidden=true;status.textContent='Rank unavailable · check the IHSG history or choose a shorter window.';return;
+        }
         if(!ranks.has(cacheKey)){
           const all=market.getSymbols().filter(s=>s!=='IHSG'&&market.getSnapshot(s).last_date===fresh['1d']);
           const series=new Map();
           for(let i=0;i<all.length;i+=8){
             if(!live())return;
             status.textContent='Ranking '+i+' / '+all.length;
-            await Promise.all(all.slice(i,i+8).map(async s=>series.set(s,(await api.history(s))?.['1d'].candles)));
+            await Promise.all(all.slice(i,i+8).map(async s=>{
+              const bars=(await api.history(s))?.['1d'].candles;
+              if(bars?.length)series.set(s,MarketMath.endpoints(bars,period));
+            }));
           }
-          const index=(await api.history('IHSG'))?.['1d'].candles||[];
           if(!live())return;
           ranking=MarketMath.performanceRanks(index,all.map(market.getSnapshot),series,window);
-          if(index.length&&all.every(s=>series.get(s)?.length))ranks.set(cacheKey,ranking);
+          if(series.size===all.length)ranks.set(cacheKey,ranking);
         }
         ranking=ranking||ranks.get(cacheKey);
+        scopeNote.textContent+=' Daily mid-percentile · '+ranking.size+' equities · '+period.start.time+' → '+period.end.time+
+          ' · Matching endpoints only, gaps between them allowed. Excess = return minus IHSG in pp. Sector ranks need two peers including the ticker.';
       }
       async function process(s){
         const rows={};
