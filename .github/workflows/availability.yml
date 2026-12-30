@@ -6,14 +6,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Check public build markers and official RSS directories only
+      - name: Check public release markers, usage terms and official RSS directories
         shell: python
         run: |
           import re, urllib.request as http
           class Direct(http.HTTPRedirectHandler):
               def redirect_request(self,*args):
                   return None
-          for host,path in [('goziterminal.gozii.workers.dev','/'),
+          for host,path in [('terminal.gozii.my.id','/'),
+                            ('legal.yahoo.com','/us/en/yahoo/terms/otos/index.html'),
+                            ('goziterminal.gozii.workers.dev','/'),
                             ('www.federalreserve.gov','/feeds/feeds.htm'),
                             ('www.federalreserve.gov','/disclaimer.htm'),
                             ('www.bls.gov','/feed/'),
@@ -22,9 +24,13 @@ jobs:
                   with http.build_opener(Direct).open('https://'+host+path,timeout=12) as response:
                       html=response.read(1500000).decode(errors='replace')
                       print("::notice::"+host, host,path,response.status)
-                      if host.endswith('workers.dev'):
+                      if host == 'legal.yahoo.com':
+                          text=re.sub('<[^>]+>', ' ', html)
+                          clauses=re.findall(r'[^.]{0,120}automated means[^.]{0,240}', ' '.join(text.split()), re.I)
+                          print("::notice::Yahoo terms", [re.sub('[^a-zA-Z0-9 ,()-]', '', c) for c in clauses[:2]])
+                      elif host == 'terminal.gozii.my.id' or host.endswith('workers.dev'):
                           print("::notice::"+host, 'build',re.findall(r'gozi-build" content="([\d.rc-]+)" data-sha="([a-f0-9]{40})"',html))
-                          print("::notice::"+host, 'personal marker', 'name="gozi-local"' in html)
+                          print("::notice::"+host, 'personal marker', 'name="gozi-local"' in html, 'demo', 'name="gozi-demo"' in html)
                       else:
                           print("::notice::"+host, sorted(set(re.findall(r'/feed[s]?/[\w/-]+\.(?:xml|rss)',html)))[:20])
                           print("::notice::"+host, 'usage markers',re.findall(r'public domain|may be reproduced|permission is not required|not copyrighted',html,re.I))
