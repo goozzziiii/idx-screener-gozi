@@ -1,4 +1,8 @@
-# GOZI v1.6 · Quantitative Intelligence in progress
+# GOZI Terminal · v2.0.0-dev
+
+**Development handoff** · Application `a29ad899` on `dev/gozi-terminal-v2-mega-sprint`. [Release checks, visual evidence and menu backlog](docs/v2-readiness.md). Local synthetic and historical Personal validation only. Production remains on its existing release path.
+
+## Earlier v1.6 checkpoints
 
 ## RC4 finalization · 02f58ec5 and f57261ac
 

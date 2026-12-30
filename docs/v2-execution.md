@@ -4,7 +4,7 @@ Open **Backtest → Execution assumptions → Next open**, select a built-in str
 
 ## Chronology
 
-- Split N ordered bars at floor(0.6N) and floor(0.8N). Exclude the first 1, 5 or 10 bars after each split. Require at least 50 usable bars in every partition.
+- Split N ordered bars at floor(0.6N) and floor(0.8N). Exclude the first 1, 5 or 10 bars after each split. Require at least 50 usable bars per partition and fold. Breakout RVOL needs 51 to allow SMA50 warm-up and a subsequent open.
 - Align the newest complete forward window with the end of validation. Each earlier forward window ends one embargo before the next begins. Retain at most 12 complete pairs. Past history ends one embargo before each forward start. Choose expanding history or a trailing fixed length. Each evaluation starts flat, with fresh capital and its own indicator warm-up. Past bars can include prior folds. No fitting or ranking occurs.
 - The forward summary uses each forward window exactly once. Idle windows contribute zero return. Return is the median of net returns across windows and worst drawdown is the minimum within-window realized-equity drawdown. These values do not describe a continuous compounded portfolio. The separate train and validation lines overlap development windows and are never pooled with them.
 - Evaluate the final test last. Neither folds nor shocks read its bars. Full-sample inspection and repeated parameter exploration compromise statistical independence. Treat this as a diagnostic. Short forward windows can leave no tradable observations after warm-up.

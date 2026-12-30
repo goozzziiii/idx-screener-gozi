@@ -1,4 +1,10 @@
-# Arsitektur GOZI Terminal 1.2.7
+# GOZI Terminal architecture
+
+## v2.0.0-dev · research and validation
+
+The shell and directory share the `research/factors` route. The view in `src/app/factor-lab.js` consumes daily observations through `Intelligence.history` and passes a ticker basket back to ResearchDesk. The page keeps at most 48 history entries including IHSG when loaded. The lab retains one study and checks the active pane, universe, dataset, dates and window on return. `src/analysis/factors.js` reuses Relationships and MarketMath. Endpoint ranks and complete paths have distinct eligibility rules documented in [release checks](v2-readiness.md).
+
+[Chart controls](v2-trading.md) use pane-local series. [Walk-forward validation](v2-execution.md) uses the existing simulator. [Fixed-book risk](v2-risk.md) is an experimental offline module with no server routes or UI. No production migration is required.
 
 ## Graphite RC4 · v1.6.0-rc4 · c5b0ca72
 
