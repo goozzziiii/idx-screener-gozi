@@ -45,7 +45,9 @@ class EndOfDay(unittest.TestCase):
             self.assertIn("retained",update.refresh(root,now))
             self.assertEqual(versions.active(root).resolve(),before)
             fetch.return_value=(rows[-6:],[])
-            self.assertIn("Updated",update.refresh(root,now))
+            prod.write(root/"personal-config.json",dict(cfg,storage="cloud",
+                       calendar_through=days[-1],cloud_storage_authorized=True))
+            self.assertIn("Updated",update.refresh(root,now,cloud=True))
             current=versions.active(root)
             self.assertTrue((before/store.NAME).exists())
             with closing(sqlite3.connect(current/store.NAME)) as db:
@@ -55,3 +57,61 @@ class EndOfDay(unittest.TestCase):
             fetch.reset_mock()
             update.refresh(root,now)
             fetch.assert_not_called()
+
+    @patch("backend.gozi.update.fetch")
+    def test_scheduler_privacy_and_calendar(self,fetch):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            now=datetime(2025,1,31,18,tzinfo=daily.WIB)
+            cfg=dict(provider="yahoo",storage="cloud",verified_sessions=["2025-01-31"])
+            def run(**changes):
+                cfg.update(changes)
+                prod.write(root/"personal-config.json",cfg)
+                return update.refresh(root,now,cloud=True)
+            self.assertEqual(run(),"Disabled")
+            self.assertEqual(run(automation_authorized=True),"Cloud storage unverified")
+            self.assertEqual(update.refresh(root,now),"Cloud storage unverified")
+            self.assertIn("Calendar expired",run(cloud_storage_authorized=True,calendar_through="2025-01-30"))
+            self.assertEqual(run(calendar_through="2025-01-31",holidays=["2025-01-31"]),"No closed session")
+            fetch.assert_not_called()
+            self.assertFalse((root/"current").exists())
+
+    @patch("backend.gozi.providers.yahoo.download",side_effect=AssertionError)
+    def test_scheduled_export_catchup(self,download):
+        sessions=list(pd.bdate_range(end="2025-01-31",periods=400).strftime("%Y-%m-%d"))
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cfg=dict(provider="csv",source_id="broker_raw",calendar_through=sessions[-1],verified_sessions=sessions)
+            prod.write(root/"personal-config.json",cfg)
+            def deliver(dates):
+                (root/"eod.csv").write_text("symbol,time,open,high,low,close,volume\n"+"".join(
+                    f"{s},{d},100,110,90,104,200\n" for s in ["TEST","IHSG"] for d in dates))
+            def tick(day):
+                return update.refresh(root,datetime(2025,1,day,19,tzinfo=daily.WIB),scheduled=True)
+            self.assertIn("Waiting",tick(29))
+            deliver(sessions[:-2])
+            self.assertIn("Updated",tick(29))
+            before=versions.active(root).resolve()
+            for invalid in ([sessions[-1]],sessions[-2:]+[sessions[-1]],["2025-02-03"]):
+                deliver(invalid)
+                with self.assertRaises(ValueError):
+                    tick(31)
+                self.assertEqual(versions.active(root).resolve(),before)
+            deliver(sessions[-2:])
+            self.assertEqual(tick(31),"Updated 2025-01-31")
+            after=versions.active(root).resolve()
+            self.assertNotEqual(after,before)
+            self.assertEqual(tick(31),"Current through 2025-01-31")
+            self.assertEqual(versions.active(root).resolve(),after)
+            self.assertEqual(len(store.read(after)["bars"]["TEST"]),400)
+            self.assertEqual(prod.load(root/"status.json")["status"],"Current through 2025-01-31")
+            data=after/"data"
+            screen=prod.load(data/"screener_idx.json")
+            self.assertEqual(screen["metadata"]["scope"],"personal")
+            self.assertEqual(screen["metadata"]["as_of"],sessions[-1])
+            self.assertEqual(prod.load(data/"coverage.json")["as_of"],sessions[-1])
+            chart=prod.load(data/"charts/TEST.json")
+            for tf in prod.FRAMES:
+                self.assertEqual(chart[tf]["candles"][-1]["close"],104)
+            self.assertTrue((data/"screener_multi_tf.json").exists())
+            download.assert_not_called()

@@ -1,8 +1,31 @@
-# GOZI Personal v1.6
+# GOZI Personal v2.0.0
+
+## EOD privat di perangkat yang selalu aktif
+
+Izin pribadi telah dikonfirmasi pemilik. Akses otomatis Yahoo dan retensi cloud belum terverifikasi. Tidak ada data harga Personal yang dikirim ke GitHub Actions atau Pages oleh layanan ini. Build Worker tidak menjalankan Python atau menyediakan penyimpanan SQLite dengan sendirinya.
+
+Gunakan akun Linux privat pada mesin yang sudah tersedia, dengan systemd user manager yang berjalan saat pengguna logout. Template [service](deploy/personal/gozi-eod.service) dan [timer](deploy/personal/gozi-eod.timer) memakai folder aplikasi `~/idx-screener-gozi`, virtualenv `~/.gozi-venv` dengan requirements.txt, serta `~/gozi-private/idx` bermode 0700 di luar Git. Jangan mengekspos folder ini lewat HTTP. Jangan menyalin arsip ke cloud sebelum haknya jelas.
+
+- Di `personal-config.json` dalam folder privat, gunakan `verified_sessions` lengkap dan `calendar_through` tanggal akhir verifikasi kalender dalam format YYYY-MM-DD. Perbarui kalender sebelum kedaluwarsa. Hari libur mengikuti daftar sesi dan pengecualian `holidays`. Zona waktu Asia/Jakarta.
+- Untuk cloud, layanan mensyaratkan `storage` bernilai `cloud` dan `cloud_storage_authorized` bernilai true sesuai hak sumber. Untuk NAS milik sendiri tanpa cloud, gunakan salinan unit lokal tanpa argumen `--cloud`. Pertahankan `--scheduled`.
+- Yahoo tetap memerlukan izin otomatisasi tersendiri sesuai bagian EOD. Gunakan daftar `symbols` untuk store baru. Jangan menandai kesetaraan basis harga arsip tanpa verifikasi.
+- Alternatif tanpa permintaan ke Yahoo memakai `provider` bernilai `csv` dan `source_id` yang membedakan sumber dan basis harga. Gunakan store terpisah. Ekspor resmi berizin harus tiba sebagai `eod.csv` melalui penggantian file atomik, dengan kolom `symbol,time,open,high,low,close,volume`. Sertakan IHSG dan universe tetap, minimal 40 sesi untuk awal, kemudian semua sesi terlewat hingga target. Timeframe panjang memerlukan riwayat cukup. Otomatisasi penuh memerlukan pengiriman file otomatis oleh sumber yang mengizinkannya.
+
+Setelah prasyarat tersedia, jalankan perintah berikut dari akar aplikasi pada host privat.
+
+```bash
+install -d -m 700 ~/.config/systemd/user
+install -m 600 deploy/personal/gozi-eod.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start gozi-eod.service && systemctl --user enable --now gozi-eod.timer
+systemctl --user list-timers gozi-eod.timer
+```
+
+Periksa `status.json`, tanggal snapshot dan cakupan di Settings. Pemicu hari kerja 18.47 dan 23.19 WIB mengejar sesi tertinggal. Status parsial, gagal atau kalender kedaluwarsa menghasilkan kode keluar nonzero. Refresh Data memuat versi yang diterbitkan pada store yang sama. Akses terminal tetap di loopback. Untuk menghentikan jadwal gunakan `systemctl --user disable --now gozi-eod.timer`.
 
 ## RC4 · Pemeriksaan satu kali
 
-1. Ekstrak aplikasi di folder baru. Tutup server lama dan jalankan GOZI.cmd dengan penyimpanan lama di luar Git. Pastikan Settings menampilkan Personal dan v1.6.0-rc4. Pasang Node.js untuk ringkasan regime otomatis. Tanpa Node gunakan Calculate breadth & sentiment. Gunakan CSV berizin bila izin Yahoo belum tersedia.
+1. Ekstrak aplikasi di folder baru. Tutup server lama dan jalankan GOZI.cmd dengan penyimpanan lama di luar Git. Pastikan Settings menampilkan Personal dan v2.0.0. Pasang Node.js untuk ringkasan regime otomatis. Tanpa Node gunakan Calculate breadth & sentiment. Gunakan CSV berizin bila izin Yahoo belum tersedia.
 2. Jangan mengaktifkan sumber sebelum memeriksa izin akses otomatis, penyimpanan metadata, endpoint, batas permintaan dan kalender. Harga menggunakan personal-config.json sesuai panduan EOD. Berita opsional menggunakan news-config.json dalam %LOCALAPPDATA%\GOZI\IDX. Contoh nonaktif adalah `{"days":90,"authorized":{"Kontan Investasi":false}}`. Nama harus persis sesuai [registri](backend/gozi/news.py). Hanya nilai true untuk sumber yang sudah diverifikasi pemilik. Tidak ada URL atau kredensial dalam konfigurasi ini.
 3. Setelah prasyarat terpenuhi, jalankan `./Install-GOZI.ps1` sekali dari PowerShell di folder aplikasi. Tinjau atau nonaktifkan task lama sebelum mengganti pendaftaran. Default EOD Senin–Jumat pukul 18.47 dan 23.19 WIB. Bila file konfigurasi berita ada, task Personal News memeriksa per jam termasuk akhir pekan. Pengguna harus login. Periksa Last Run Result dan Settings. Task terpasang tidak membuktikan ingest. Check local news menghormati batas satu jam. Buka kembali News atau gunakan Refresh Data untuk mengambil snapshot harga yang baru.
 4. Biarkan headlines.sqlite3, konfigurasi dan ekspor di luar Git. Arsip tanpa zona waktu tidak dihitung sebagai berita hari ini. Periksa [status dan batasan](docs/rc4-release.md) sebelum menggunakan hasil.
