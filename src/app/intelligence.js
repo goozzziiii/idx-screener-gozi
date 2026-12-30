@@ -286,6 +286,10 @@ const ResearchDesk=(()=>{
     let shown=[];
     const display=scanViews(tablePanel,render);
     const grid=block(tablePanel,'market-table scan-grid'),pager=block(tablePanel,'intel-bar');
+
+    grid.tabIndex=0;
+    grid.setAttribute('role','region');
+    grid.setAttribute('aria-label','Screener results');
     function builder(){
       const panel=panels.builder;panel.replaceChildren();
       const title=block(panel,'intel-bar');

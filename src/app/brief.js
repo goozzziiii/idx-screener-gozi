@@ -42,9 +42,9 @@ const DailyBrief=(()=>{
     const {up,down,flat,n,enough,groups}=summary(index,rows,size);
     const box=element(parent,'article'),head=block(box,'intel-bar');
     element(head,'h2','Daily Market Brief');
-    const age=(Date.now()+7*3600000-Date.parse(date+'T00:00:00Z'))/86400000;
-    const stale=!(age>=0&&age<4);
-    element(head,'small',(date||'—')+' · '+(stale?'Historical / stale':'Snapshot · last session not verified')+' · '+n+'/'+size);
+    const {stale,status}=snapshotFreshness(date);
+    const coverage=(date||'—')+' · '+status+' · '+n+'/'+size;
+    element(head,'small',coverage);
     const change=index?.change_pct;
     const direction=!valid(change)?'belum tersedia':change===0?'tidak berubah':(change>0?'menguat ':'melemah ')+fmt(Math.abs(change))+'%';
     const participation=!enough?'Cakupan terbatas untuk membaca partisipasi pasar.':
@@ -54,7 +54,11 @@ const DailyBrief=(()=>{
     const regime=element(box,'p',enough?'Regime · menghitung dari sesi IHSG…':'Regime · cakupan tidak cukup');
     regime.className='brief-regime';
     const mood=parent.parentElement.querySelector('.pro-mood');
-    if(mood)mood.append(regime);
+    if(mood){
+      const label=element(mood,'small','IHSG · '+coverage+' aligned');
+      label.className=stale?'coverage-warning':'coverage-caption';
+      mood.append(regime);
+    }
     const metrics=element(box,'details');
     element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
     element(metrics,'small','Minimal 20 saham dan separuh universe. Regime memakai 5 komponen sentimen berbobot sama. Lihat IDX Sentiment untuk rincian.');

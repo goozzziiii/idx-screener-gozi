@@ -73,6 +73,10 @@ function performanceReport(run, reference){
   const nav=element(panel,'nav');
   title.append(nav);
   const ledger=element(panel,'section');
+  ledger.tabIndex=0;
+  ledger.setAttribute('aria-label','Trade ledger');
+  ledger.className='wide-report';
+  element(ledger,'small','↔ Scroll to inspect trade details').className='scroll-note';
   const tableTrades=element(ledger,'table');
   const tradeHead=element(tableTrades,'tr');
   const body=element(tableTrades,'tbody');

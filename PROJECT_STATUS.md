@@ -1,6 +1,6 @@
-# GOZI Terminal · v2.0.0-dev
+# GOZI Terminal · v2.0.0
 
-**Development handoff** · Application `a29ad899` on `dev/gozi-terminal-v2-mega-sprint`. [Release checks, visual evidence and menu backlog](docs/v2-readiness.md). Local synthetic and historical Personal validation only. Production remains on its existing release path.
+**Application release from `168e18c3`.** [P1 fixes, evidence and operational limits](docs/v2-readiness.md). Production rollback reference `backup/production-v2-88891602`. Pages ships the synthetic assembly only. The Personal archive is historical through 2026-12-18. Live intake and authenticated cloud storage remain unverified.
 
 ## Earlier v1.6 checkpoints
 

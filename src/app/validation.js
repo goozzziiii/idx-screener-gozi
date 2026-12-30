@@ -11,7 +11,7 @@ function validationDialog(){
         ['Dataset',meta.scope==='demo'?'Synthetic demonstration':meta.source==='idx_archive'?'Historical IDX':meta.scope==='public'?'Public IDX':'Personal'],
         ['Source',dailySource()],['Provider',local?.content||'Offline'],
         ['Latest IHSG',latest],[currentTicker+' · last daily',market.getSnapshot(currentTicker)?.last_date],
-        ['Last successful import',meta.refreshed||(meta.retrievedAt?screenerData.last_updated:'Archive only')],
+        ['Last successful import',snapshotFreshness().refreshed||'Unavailable'],
         ['Equities',stocks.length],['Behind IHSG',behind.length],
         ['Weekly unavailable',stocks.filter(([s])=>!screenerData['1w'].all_data[s]).length],
         ['Monthly unavailable',stocks.filter(([s])=>!screenerData['1m'].all_data[s]).length]

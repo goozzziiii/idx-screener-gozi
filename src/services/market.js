@@ -75,12 +75,20 @@ function dataset(file) {
   }
   return datasets.get(file);
 }
+// Four calendar days is a caution threshold, not an exchange calendar.
+function snapshotFreshness(date=market.getSnapshot('IHSG')?.last_date){
+  const meta=screenerData?.metadata||{};
+  const age=(Date.now()+7*3600000-Date.parse(date+'T00:00:00Z'))/86400000;
+  const stale=!(age>=0&&age<4);
+  const refreshed=meta.scope==='demo'?null:meta.refreshed||(meta.retrievedAt?screenerData.last_updated:null);
+  return {stale,refreshed,status:!date?'Date unavailable':stale?'Historical / stale':'Snapshot · last session not verified'};
+}
 function dailyStatus(row) {
   const date=row?.last_date;
   if(!date) return 'Date unavailable';
   if(market.coverage?.excluded?.includes(row.ticker)) return date+' · OHLC warning';
   const latest=market.getSnapshot('IHSG')?.last_date;
-  return date+(latest && date<latest?' · Behind IHSG':' · Snapshot');
+  return date+(latest && date<latest?' · Behind IHSG':' · '+snapshotFreshness(date).status);
 }
 const market = {
   coverage:null,

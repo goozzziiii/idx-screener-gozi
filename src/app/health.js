@@ -77,8 +77,7 @@ function dataHealth(page){
     element(body,'p','Private SQLite and supplementary imports are available in Personal only.');
     return;
   }
-  const meta=screenerData.metadata;
-  const imported=meta.refreshed||(meta.retrievedAt?screenerData.last_updated:null);
+  const imported=snapshotFreshness().refreshed;
   element(body,'p','Source · '+dailySource()+' · live provider status unverified');
   element(body,'p','Last recorded refresh · '+(imported||'unavailable')+' · latest IHSG session '+(market.getSnapshot('IHSG')?.last_date||'unavailable'));
   const check=action(body,'Check SQLite & coverage',async()=>{

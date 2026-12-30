@@ -26,6 +26,10 @@
         const risk=groups[2][1];
         const sections=[...groups.slice(0,2),['Growth',{revenue_growth_pct:risk.revenue_growth_pct}],
           ['Balance Sheet · leverage',{der:risk.der}],['Dividends',{div_yield_pct:risk.div_yield_pct}]];
+        const provenance=append('small','Loading profile source…');
+        const missing=append('details','');
+        const summary=append('summary','',missing);
+        const unavailable=[];
         const tabs=append('nav','');tabs.className='finance-tabs';
         const panels=[];
         function pick(index){
@@ -40,25 +44,33 @@
           append('h3',heading,box);
           const grid=append('dl','',box);grid.className='ratio-table';
           for(const [key,[name,definition]] of Object.entries(metrics)) {
+            if(!Number.isFinite(row[key])){unavailable.push(name);continue;}
             const pair=append('div','',grid);
             const label=append('dt',name,pair);label.title=definition;label.tabIndex=0;
             const unit=key.endsWith('_pct')?'%':['per','pbv','der'].includes(key)?'×':'';
-            append('dd',Number.isFinite(row[key])?financialNumber(row[key])+unit:'—',pair);
+            append('dd',financialNumber(row[key])+unit,pair);
+          }
+          if(grid.children.length===0){
+            const pair=append('div','',grid);
+            append('dt','Data unavailable',pair);append('dd','—',pair);
           }
         }
+        missing.hidden=!unavailable.length;
+        summary.textContent='Unavailable ratios ('+unavailable.length+')';
+        append('p',unavailable.join(' · '),missing);
         pick(-1);
         if(target!==output){
           action(target,'Open chart',()=>ResearchDesk.open(row.ticker));
           discoveryLinks(target,row);
         }
         if(row.pbvReview!=null)append('p','PBV · perlu verifikasi. Nilai mentah '+financialNumber(row.pbvReview)+'×. Mata uang harga dan nilai buku belum terkonfirmasi. Dikecualikan dari filter.');
-        const provenance=append('small','Loading profile source…');
+
         market.getProfile(row.ticker).then(profile=>{
           if(!provenance.isConnected) return;
           provenance.textContent=profile?
             'Profile snapshot '+(profile.updated_at||'unknown')+' · PER basis '+(profile.per_basis||'unavailable')+
             ' · Reporting period and publication date unavailable. Ratios are not historical filings.':
-            'Profile metadata unavailable. Missing values are shown as —.';
+            'Profile metadata unavailable. Reporting period and publication date unavailable.';
         });
         return;
       }

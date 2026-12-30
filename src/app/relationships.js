@@ -18,6 +18,7 @@ function relationshipDesk(page,network=false){
     if(basis.value==='excess')selected.delete('IHSG');
     update();
   });
+  const eligibility=network?element(controls,'p'):null;
   const run=action(bar,network?'Build network':'Calculate matrix',compute);run.className='primary';
   const cancel=action(bar,'Cancel',()=>{invalidate();status.textContent='Cancelled';});
   cancel.hidden=true;
@@ -46,6 +47,8 @@ function relationshipDesk(page,network=false){
   const out=block(root,'relationship-results');
   function invalidate(){
     ticket++;cancel.hidden=true;run.disabled=false;
+    if(eligibility)eligibility.textContent='Eligibility · ≥'+Math.ceil(+windowSize.value*.8)+' shared '+tf.selectedOptions[0].text.toLowerCase()+
+      ' returns in '+windowSize.value+' bars. Constant series are excluded.'+(basis.value==='excess'?' IHSG is the benchmark only.':'');
     diagnostics.replaceChildren();out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
   }
   function choices(){

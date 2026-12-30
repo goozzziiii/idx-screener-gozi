@@ -117,6 +117,9 @@ const FactorLab=(()=>{
         saved.view=v;draw();path.querySelector('select').focus();
       });
       const rb=block(risk,'factor-bar');element(rb,'h2','Risk & return');
+      element(rb,'strong','● '+focus.symbol).style.color='var(--accent)';
+      element(rb,'span','● Above IHSG').style.color=tone(1);
+      element(rb,'span','● Below IHSG').style.color=tone(-1);
       element(rb,'small','Annualized vol  ×  period return');
       curves(path,focus,w);
       scatter(risk,visible.length?visible:rows,focus,pick);

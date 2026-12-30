@@ -170,7 +170,7 @@ const MarketDesk=(()=>{
     element(summary,'strong','IDX · '+(date()||'—'));
     element(summary,'span','Value proxy '+(total.length?fmt(total.reduce((s,r)=>s+r.tx_miliar,0))+' bn · '+total.length+' symbols':'—'));
     element(summary,'span','Above MA200 · '+(ma.length?pct(100*ma.filter(r=>r.close>r.ma200).length/ma.length)+' / '+ma.length:'—'));
-    element(summary,'small',dailySource()+' · Last successful refresh '+(screenerData.metadata?.refreshed||'unavailable'));
+    element(summary,'small',dailySource()+' · Last successful refresh '+(snapshotFreshness().refreshed||'unavailable'));
     root.insertBefore(summary,grid);
     const section=block(root,'research-stack');grid.before(section);
     const report=DailyBrief.mount(section,rows.filter(r=>market.coverage?.eligible?.includes(r.ticker)),stocks().length);
@@ -289,7 +289,13 @@ const MarketDesk=(()=>{
       const points=rows.flatMap(g=>g.tail);
       const extent=k=>Math.max(.01,...points.map(p=>Math.abs(p[k]-100)));
       const dx=extent('x'),dy=extent('y');
-      if(!points.length)element(chart,'p',rows.length?rows[0].history?'Insufficient shared observations for these baskets.':'Calculate rotation to populate trails. Missing histories stay unranked.':'No matching classifications. Create a personal basket with available symbols.');
+      if(!points.length){
+        const reason=rows.length?(rows[0].history?'Insufficient shared observations for these baskets.':'Calculate rotation to populate trails. Missing histories stay unranked.'):
+          results.length?'No trails in this quadrant. Reset the quadrant filter.':'No matching classifications. Create a personal basket with available symbols.';
+        const notice=element(chart,'p',reason);
+        notice.className='rotation-notice';
+        plot.before(notice);
+      }
       function focus(g){
         detail.replaceChildren();
         if(!g)return;

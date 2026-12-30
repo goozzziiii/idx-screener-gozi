@@ -29,6 +29,8 @@ with sync_playwright() as pw:
         p.click('#bt-validation button')
         panel=p.locator('#bt-validation')
         assert panel.locator('table').count()==2,panel.inner_text()
+        assert panel.locator('.wide-report[tabindex="0"]').count()==2
+        assert panel.locator('tbody th[scope=row]').first.evaluate("e=>getComputedStyle(e).position==='sticky'")
         assert 'Expanding' in panel.text_content()
         panel.locator('[name=pastBars]').select_option('504')
         panel.locator('button').click()

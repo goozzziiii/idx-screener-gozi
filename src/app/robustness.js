@@ -44,6 +44,8 @@ function robustnessSection(panel,{options,result,code,tf,series},fmt){
       function makeTable(title,columns){
         const region=element(output,'section');
         region.tabIndex=0;
+        region.className='wide-report';
+        element(region,'small','↔ Scroll to inspect scenarios').className='scroll-note';
         region.setAttribute('aria-label',title);
         const table=element(region,'table');
         table.setAttribute('aria-label',title);

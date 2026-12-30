@@ -194,7 +194,7 @@
     <main id="chart-section" class="flex-1 flex flex-col min-w-0 t-bg-main">
 
       <!-- Chart Top Toolbar -->
-      <div id="chart-top-toolbar" class="h-8 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+      <div id="chart-top-toolbar" role="group" aria-label="Chart controls · scroll horizontally for more" tabindex="0" class="h-8 t-bg-panel border-b t-border px-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
         <div id="quote" title="Latest chart candle">
           <span id="chart-price-lbl" class="font-semibold text-xs t-text-main tabular-nums">-</span>
           <span id="chart-chg-lbl" class="font-bold text-xs tabular-nums">-</span>
@@ -480,7 +480,7 @@
       </div>
       <section hidden id="compare-pane" aria-label="Price comparison"></section>
       <section id="quick-test" aria-label="Quick Strategy Tester" hidden></section>
-      <div id="chart-shortcuts">
+      <div id="chart-shortcuts" tabindex="0" role="group" aria-label="Chart shortcuts · scroll horizontally for favorites and dates">
 
         <button id="tester-toggle" aria-controls="quick-test">Tester</button>
         <button id="inspect-toggle" aria-controls="instrument" title="Instrument inspector">Info</button>
@@ -636,7 +636,7 @@
       <span>Screener</span>
     </button>
     <button onclick="showFeatures()" class="flex-1 h-full t-text-muted">More</button>
-    <button id="rail-toggle" class="flex-1 h-full t-text-muted" aria-controls="workspace-rail" aria-expanded="false">Tools</button>
+    <button id="rail-toggle" class="flex-1 h-full t-text-muted" aria-controls="workspace-rail" aria-expanded="false">Panels</button>
   </nav>
 </div>
 

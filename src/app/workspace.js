@@ -160,8 +160,8 @@ function buildIdentity(panel){
   const grid=element(panel,'dl');grid.className='build-grid';
   const behind=market.getSymbols().filter(s=>market.getSnapshot(s)?.last_date<sessionDate).length;
   for(const [label,value] of Object.entries({Environment:deployment,Host:host,Version:version,Commit:sha,'Build UTC':meta?.dataset.at,
-    'IHSG session':sessionDate,Freshness:sessionDate?behind+' behind IHSG · snapshot, live status unverified':null,
-    Source:dailySource(),'Last refresh':screenerData?.metadata?.refreshed})){
+    'IHSG session':sessionDate,Freshness:sessionDate?behind+' behind IHSG · '+snapshotFreshness().status:null,
+    Source:dailySource(),'Last successful import':snapshotFreshness().refreshed||'Unavailable'})){
     const pair=element(grid,'div');element(pair,'dt',label);element(pair,'dd',value||'Unavailable');
   }
 }

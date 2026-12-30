@@ -17,11 +17,13 @@ function scanViews(parent,render,groupsOnly=false){
     const size=25;
     if(matrixPage*size>=rows.length)matrixPage=0;
     const offset=matrixPage*size;
-    const pages=block(grid,'intel-bar');
+    const pages=block(grid,'intel-bar matrix-pages');
+    element(pages,'strong','Page '+(rows.length?matrixPage+1:0)+' / '+Math.ceil(rows.length/size));
     const go=delta=>{matrixPage+=delta;render();grid.scrollTop=0;};
     action(pages,'Previous',()=>go(-1)).disabled=!offset;
     element(pages,'small',(rows.length?offset+1:0)+'–'+Math.min(rows.length,offset+size)+' / '+rows.length);
     action(pages,'Next',()=>go(1)).disabled=offset+size>=rows.length;
+    element(pages,'small','↔ Scroll for metrics').className='scroll-note';
     element(pages,'small','Snapshot only · as-of date below each value · P provisional');
     const table=element(grid,'table'),head=element(element(table,'thead'),'tr');
     ['Symbol','Daily','Weekly','Monthly'].forEach(s=>element(head,'th',s));

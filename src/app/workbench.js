@@ -4,6 +4,14 @@ function researchWorkbench(page){
   const demo=screenerData.metadata?.scope==='demo'&&!!screenerData.metadata.research;
   const root=block(page,'intel lab');
   const config=element(root,'article'),results=element(root,'article'),notes=element(root,'article');
+  const jumps=element(root,'nav');
+  jumps.className='study-jumps';
+  jumps.setAttribute('aria-label','Study navigation');
+  root.before(jumps);
+  for(const [name,section] of [['Setup',config],['Results',results]]){
+    section.tabIndex=-1;
+    action(jumps,name,()=>{section.focus({preventScroll:true});section.scrollIntoView({block:'start'});});
+  }
   const presets=(preferences.read('filters15')||[]).filter(p=>!p.signal&&p.filter?.rules?.length);
   const all=market.getSymbols().filter(s=>s!=='IHSG').sort();
   const groups=MarketDesk.groups(null);

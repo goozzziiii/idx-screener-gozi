@@ -31,6 +31,13 @@ with sync_playwright() as pw:
             for route in ['chart','market/overview','research','screener']:
                 p.evaluate("path=>goziShell.navigate(path)",route)
                 if route=='chart':
+                    if not old:
+                        assert p.evaluate("snapshotFreshness().refreshed===null && snapshotFreshness('2000-01-01').stale")
+                        if width<768:
+                            assert p.locator('#favorites').evaluate('e=>e.clientWidth>0')
+                            p.locator('#chart-shortcuts').press('ArrowRight')
+                            p.wait_for_function("document.querySelector('#chart-shortcuts').scrollLeft>0")
+                            p.locator('#chart-shortcuts').press('ArrowLeft')
                     p.click('#btn-layout-menu')
                     capture(p,('before-' if old else 'after-')+'layout')
                     p.click('#btn-layout-menu')
@@ -40,6 +47,7 @@ with sync_playwright() as pw:
                 if route=='market/overview':
                     p.wait_for_selector('.pro-pulse svg')
                     if not old:
+                        assert 'aligned' in p.locator('.pro-mood').inner_text()
                         assert 'annualized' in p.locator('.risk-strip').inner_text()
                         p.locator('.risk-strip summary').click()
                         assert '252' in p.locator('.risk-strip details').inner_text()
@@ -62,6 +70,7 @@ with sync_playwright() as pw:
             pin.click()
             p.get_by_role('button',name='Symbols',exact=True).first.click()
             p.select_option('[aria-label=Presentation]','matrix')
+            assert 'Page 1 / 1' in p.locator('.matrix-pages').inner_text()
             assert p.locator('.scan-grid tbody td small').count()==6
             p.select_option('[aria-label=Presentation]','table')
             p.locator('.open-factors').click()
@@ -75,6 +84,7 @@ with sync_playwright() as pw:
             assert p.locator('.factor-scroll [aria-sort]').inner_text().startswith('Vol')
             p.locator('.factor-scroll tbody').get_by_text('TEST',exact=True).press('Enter')
             p.select_option('[aria-label="Path metric"]','Drawdown')
+            assert 'TEST' in p.locator('.factor-plots .factor-bar').last.inner_text()
             assert 'TEST' in p.locator('.factor-plots output').first.inner_text()
             p.select_option('[aria-label="Return window"]','126')
             p.get_by_role('button',name='Calculate',exact=True).click()
@@ -95,6 +105,15 @@ with sync_playwright() as pw:
             assert p.input_value('[aria-label="Return window"]')=='126'
             p.locator('.factor-results .factor-bar button').first.click()
             p.wait_for_function("goziShell.route==='chart' && currentTicker==='TEST'")
+            p.evaluate("goziShell.navigate('market/network')")
+            assert '≥48 shared daily' in p.locator('.relations').inner_text()
+            p.select_option('.relations [aria-label=Lookback]','20')
+            assert '≥16 shared daily' in p.locator('.relations').inner_text()
+            if width<768:
+                p.evaluate("goziShell.navigate('workbench')")
+                for name,i in [('Results',2),('Setup',1)]:
+                    p.locator('.study-jumps').get_by_text(name,exact=True).press('Enter')
+                    assert p.locator(f'.lab article:nth-child({i}):focus').count()==1
             assert not errors,errors
             p.close()
             print('Synthetic v2 journey passed',width)

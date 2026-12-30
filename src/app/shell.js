@@ -61,7 +61,7 @@ function initShell() {
   for(const key of ['mob-nav-search','mob-nav-ind','rail-toggle']){
     const tool=deskNode(key);
     tool.classList.add('md:hidden');
-    deskNode('chart-shortcuts').append(tool);
+    deskNode('favorites').before(tool);
   }
   const marketButton=action(dock,'Market',()=>navigate('market/overview'));
   dock.prepend(marketButton);

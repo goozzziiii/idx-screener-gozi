@@ -1,6 +1,14 @@
-# GOZI Terminal v2.0.0-dev · release readiness
+# GOZI Terminal v2.0.0 · application release
 
-**Ready for owner review on the development branch.** The tested application is [a29ad899](https://github.com/goozzziiii/idx-screener-gozi/commit/a29ad89936dc008ff7d0bcca03d764d71ecc98b4), based on `88891602`. No production deployment, provider activation, workflow change, private export or migration took place.
+The nine P1 items below were addressed after `168e18c3`. Overview and the brief show aligned coverage, Rotation explains empty quadrants, and Network states the shared-return minimum before calculation. Chart shortcuts scroll as one strip on phones. Matrix paging, unavailable ratios, the scatter selection key, mobile setup/results navigation and fixed report columns keep context visible.
+
+Release checks cover the synthetic manifest, Personal loopback isolation, all three chart intervals and numerical parity. A four-calendar-day warning uses Jakarta dates and does not certify exchange completeness. A synthetic build or historical archive without a recorded import shows no successful refresh time.
+
+The weekday Actions slots at 18:47 and 23:19 WIB run the public gate. [Run 52625377398](https://github.com/goozzziiii/idx-screener-gozi/actions/runs/52625377398) skipped OHLCV. Personal use alone does not establish automated retrieval or cloud retention rights. Keep Personal data outside Git and Pages. Verify the existing domain's authenticated hosting and storage bindings before enabling any private cloud intake. Older tracked archives remain in Git, outside the Pages allowlist.
+
+Rollback by rebuilding the approved synthetic artifact from `backup/production-v2-88891602` or restoring that application tree in a new reviewed commit. Keep data and private storage intact. Verify the deployed SHA and navigation after publication.
+
+## Development evidence before the P1 fixes
 
 | Checkpoint | Verified scope |
 |---|---|
@@ -39,25 +47,25 @@ Run `node --expose-gc benchmarks/v2_profile.cjs baseline` and repeat with `curre
 
 ## Menu review and polishing backlog
 
-Each item below is deferred UX work. The two image links per row show synthetic landing states. P1 marks readability or discoverability concerns and P2 marks polish.
+This is the original review. Only P2 remains deferred. The two image links per row show synthetic landing states. P1 marks readability or discoverability concerns and P2 marks polish.
 
 | Menu | Desktop / phone | Priority | Follow-up |
 |---|---|---|---|
-| Market Overview | [1440](screenshots/v2/market-overview-1440.png) / [390](screenshots/v2/market-overview-390.png) | P1 | Bring the coverage statement closer to the regime and brief on phones. |
-| Sector Rotation | [1440](screenshots/v2/market-rotation-1440.png) / [390](screenshots/v2/market-rotation-390.png) | P1 | Give the missing-basket explanation more prominence above empty quadrants. |
+| Market Overview | [1440](screenshots/v2/market-overview-1440.png) / [390](screenshots/v2/market-overview-390.png) | P1 fixed | Bring the coverage statement closer to the regime and brief on phones. |
+| Sector Rotation | [1440](screenshots/v2/market-rotation-1440.png) / [390](screenshots/v2/market-rotation-390.png) | P1 fixed | Give the missing-basket explanation more prominence above empty quadrants. |
 | Dividend Calendar | [1440](screenshots/v2/dividends-1440.png) / [390](screenshots/v2/dividends-390.png) | P2 | Reduce table chrome when no verified feed is available. |
 | Economic Calendar | [1440](screenshots/v2/economic-calendar-1440.png) / [390](screenshots/v2/economic-calendar-390.png) | P2 | Match the unavailable-state typography to Dividend Calendar. |
-| Chart | [1440](screenshots/v2/chart-1440.png) / [390](screenshots/v2/chart-390.png) | P1 | Clarify the narrow toolbar overflow and distinguish chart tools from the bottom dock. |
+| Chart | [1440](screenshots/v2/chart-1440.png) / [390](screenshots/v2/chart-390.png) | P1 fixed | Clarify the narrow toolbar overflow and distinguish chart tools from the bottom dock. |
 | Symbols Explorer | [1440](screenshots/v2/symbols-1440.png) / [390](screenshots/v2/symbols-390.png) | P2 | Keep the company name readable when the search row contracts. |
 | Watchlist | [1440](screenshots/v2/watchlist-1440.png) / [390](screenshots/v2/watchlist-390.png) | P2 | Align the pin hint with the active list selector. |
-| Advanced Screener | [1440](screenshots/v2/screener-1440.png) / [390](screenshots/v2/screener-390.png) | P1 | Make matrix paging and horizontally scrollable metrics easier to spot. |
-| Financials | [1440](screenshots/v2/financials-1440.png) / [390](screenshots/v2/financials-390.png) | P1 | Group unavailable ratios under the existing reporting-period notice. |
+| Advanced Screener | [1440](screenshots/v2/screener-1440.png) / [390](screenshots/v2/screener-390.png) | P1 fixed | Make matrix paging and horizontally scrollable metrics easier to spot. |
+| Financials | [1440](screenshots/v2/financials-1440.png) / [390](screenshots/v2/financials-390.png) | P1 fixed | Group unavailable ratios under the existing reporting-period notice. |
 | Research Center | [1440](screenshots/v2/research-1440.png) / [390](screenshots/v2/research-390.png) | P2 | Shorten repeated helper text on the question buttons. |
-| Factor Lab | [1440](screenshots/v2/research-factors-1440.png) / [390](screenshots/v2/research-factors-390.png) | P1 | Keep chart selection and the scatter legend together on narrow screens. |
-| Quantitative Workbench | [1440](screenshots/v2/workbench-1440.png) / [390](screenshots/v2/workbench-390.png) | P1 | Reduce scrolling between setup and results on mobile. |
-| Backtest | [1440](screenshots/v2/backtest-1440.png) / [390](screenshots/v2/backtest-390.png) | P1 | Improve horizontal scroll cues and first-column context on wide trade and validation tables. |
+| Factor Lab | [1440](screenshots/v2/research-factors-1440.png) / [390](screenshots/v2/research-factors-390.png) | P1 fixed | Keep chart selection and the scatter legend together on narrow screens. |
+| Quantitative Workbench | [1440](screenshots/v2/workbench-1440.png) / [390](screenshots/v2/workbench-390.png) | P1 fixed | Reduce scrolling between setup and results on mobile. |
+| Backtest | [1440](screenshots/v2/backtest-1440.png) / [390](screenshots/v2/backtest-390.png) | P1 fixed | Improve horizontal scroll cues and first-column context on wide trade and validation tables. |
 | Correlations | [1440](screenshots/v2/market-correlations-1440.png) / [390](screenshots/v2/market-correlations-390.png) | P2 | Keep sample-size labels close to the selected pair. |
-| Market Network | [1440](screenshots/v2/market-network-1440.png) / [390](screenshots/v2/market-network-390.png) | P1 | Clarify asset eligibility before the first network build. |
+| Market Network | [1440](screenshots/v2/market-network-1440.png) / [390](screenshots/v2/market-network-390.png) | P1 fixed | Clarify asset eligibility before the first network build. |
 | News | [1440](screenshots/v2/news-1440.png) / [390](screenshots/v2/news-390.png) | P2 | Emphasize the distinction between archived items and external search. |
 | Settings | [1440](screenshots/v2/settings-1440.png) / [390](screenshots/v2/settings-390.png) | P2 | Improve wrapping of long revision and source identifiers. |
 
