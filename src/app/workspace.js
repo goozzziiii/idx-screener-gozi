@@ -66,7 +66,7 @@ function restoreWorkspace() {
 }
 
 function initializeWorkspace() {
-  if (innerWidth >= 768 && preferences.read('sidebar') === false) sidebar.classList.add('hidden');
+  if (innerWidth >= 768 && preferences.read('sidebar') !== true) sidebar.classList.add('hidden');
   const tab = preferences.read('sidebarTab');
   switchScreenerTab(['screener','watch'].includes(tab)?tab:'all');
   syncSidebar();
@@ -74,7 +74,7 @@ function initializeWorkspace() {
     if (isScreenerFullscreen) toggleScreenerFullscreen();
     if (event.matches) {
       document.getElementById('chart-section').classList.remove('hidden');
-      sidebar.classList.toggle('hidden',isChartFullscreen || preferences.read('sidebar') === false);
+      sidebar.classList.toggle('hidden',isChartFullscreen || preferences.read('sidebar') !== true);
     } else mobileSwitchView('chart');
     syncSidebar();
     resizeWorkspace();

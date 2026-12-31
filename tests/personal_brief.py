@@ -13,7 +13,6 @@ with sync_playwright() as pw:
     page.wait_for_selector('#sentiment')
     assert page.evaluate("localResearchMode() && document.querySelector('meta[name=gozi-local]').content==='Historical validation'")
     page.wait_for_function("document.querySelector('#shell-page').innerText.includes('deskriptif')")
-    page.click('#sentiment button')
     page.wait_for_selector('.sentiment-track i')
     assert page.evaluate("""async()=>{
       const row=(await privateStatus('/regime')).at(-1);

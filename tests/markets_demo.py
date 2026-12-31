@@ -16,7 +16,6 @@ with sync_playwright() as pw:
             assert p.evaluate('document.body.scrollWidth<=innerWidth')
             if width==1440 or name=='rotation':
                 p.screenshot(path=f'docs/screenshots/v1.5/{name}-{width}.png')
-        p.locator('#sentiment button').click()
         p.wait_for_selector('.sentiment-track')
         assert not p.locator('.sentiment-track i').count()
         shot('overview')
@@ -29,7 +28,6 @@ with sync_playwright() as pw:
         p.evaluate("""document.querySelector('.session-line small').textContent='Synthetic demonstration · test membership only'""")
         for mode,name in [('sector','rotation'),('theme','themes')]:
             p.select_option('[aria-label=Universe]',mode)
-            p.get_by_text('Calculate rotation',exact=True).click()
             p.wait_for_selector('.rotation-plot g')
             shot(name)
         p.get_by_text('Manage personal baskets').click()

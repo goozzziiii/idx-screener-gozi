@@ -11,10 +11,10 @@ function initShell() {
   });
   const groups={
     MARKET:[['market/overview','Market Overview','DES'],['market/rotation','Sector Rotation','rotation'],
-      ['dividends','Dividend Calendar','calendar'],['economic-calendar','Economic Calendar','backtest']],
-    CHART:[['chart','Chart','chart'],['symbols','Symbols Explorer','all'],['watchlist','Watchlist','watch']],
+      ['market/heatmap','Sector Heatmap','matrix']],
+    CHART:[['chart','Chart','chart']],
     DISCOVER:[['screener','Advanced Screener','screener'],['financials','Financials','FA']],
-    RESEARCH:[['research/factors','Factor Lab','matrix'],['workbench','Quantitative Workbench','script'],['backtest','Backtest','backtest'],
+    RESEARCH:[['research/factors','Factor Lab','matrix'],['workbench','Strategy Lab','script'],
       ['market/correlations','Correlations','matrix'],['market/network','Market Network','network']],
     NEWS:[['news','News','NEWS']],
     // Preserve bookmarked routes without advertising them in navigation or search.
@@ -42,7 +42,7 @@ function initShell() {
   }
   function restoreMode(){
     const saved=preferences.read(phone.matches?'mobileNav':'desktopNav');
-    mode(['expanded','icons'].includes(saved)?saved:'hidden',false);
+    mode(['expanded','icons','hidden'].includes(saved)?saved:phone.matches?'hidden':innerWidth<1150?'icons':'expanded',false);
   }
   phone.addEventListener('change',restoreMode);
   for(const button of switches){
@@ -57,6 +57,14 @@ function initShell() {
   const theme=action(head,'◐',toggleTheme);
   theme.className='desk-theme';theme.title=theme.ariaLabel='Switch color theme';
   const search=action(head,'Features',()=>showFeatures());search.className='feature-open';
+  const shortcuts=deskNode('chart-shortcuts');
+  deskNode('chart-tools-button').textContent='Position size';
+  deskNode('inspect-toggle').textContent='Setup info';
+  deskNode('tester-toggle').textContent='Strategy tester';
+  deskNode('favorites').before(deskNode('btn-replay-mode'),deskNode('btn-syariah-toggle'));
+  for(const [label,open] of [['Script',openScriptModal],['Objects',toggleObjectTreeModal]]){
+    deskNode('favorites').before(action(shortcuts,label,open));
+  }
   const dock=deskNode('mobile-bottom-nav');
   for(const key of ['mob-nav-search','mob-nav-ind','rail-toggle']){
     const tool=deskNode(key);
@@ -73,7 +81,7 @@ function initShell() {
   const dockHome=document.createComment('Chart dock');
   dock.before(dockHome);
   const links=new Map(),scrollPositions=new Map();
-  const archived=new Map([['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
+  const archived=new Map([['research','Research Center'],['backtest','Strategy Lab'],['dividends','Dividend Calendar'],['economic-calendar','Economic Calendar'],['trading-journal','Trading Journal'],['portfolio','Portfolio'],['risk','Risk Management']]);
   function link(path,title,icon){
     const planned=path!=='dividends' && (analyticsRoute(path)?.available===false||path==='risk');
     const a=element(nav,'a');
@@ -86,11 +94,7 @@ function initShell() {
     links.set(path,a);
   }
   for(const [group,items] of Object.entries(groups)){
-    if(group==='RESEARCH') {
-      link('research',group,'launch');
-      links.get('research').className='nav-group';
-    }
-    else element(nav,'div',group).className='nav-group';
+    element(nav,'div',group).className='nav-group';
     for(const item of items) link(...item);
   }
   const directory=action(nav,'Find features',()=>{if(phone.matches)mode('hidden');showFeatures();});
@@ -101,12 +105,25 @@ function initShell() {
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && phone.matches && body.dataset.nav!=='hidden') mode('hidden');
   });
+  const strategy=element(head,'nav');
+  strategy.className='strategy-switch';
+  for(const [name,path] of [['Studies','workbench'],['Backtest','backtest']]){
+    action(strategy,name,()=>navigate(path)).dataset.path=path;
+  }
   function navigate(path,run=false){
     if(route!==path) history.pushState(null,'','#/'+path);
     render(run);
   }
   function render(run=false){
     const requested=location.hash.replace(/^#\/?/,'');
+    if(['symbols','watchlist'].includes(requested)){
+      history.replaceState(null,'','#/chart');
+      render();
+      if(innerWidth<768)mobileSwitchView('screener');
+      else if(sidebar.classList.contains('hidden'))toggleScreenerDrawer();
+      switchScreenerTab(requested==='symbols'?'all':'watch');
+      return;
+    }
     const path=links.has(requested)||archived.has(requested)?requested:'chart';
     if(route===path) return;
     if(route&&!page.hidden)scrollPositions.set(route,page.scrollTop);
@@ -118,8 +135,10 @@ function initShell() {
     }
     restoreDrawer?.();restoreDrawer=null;
     route=body.dataset.route=path;
+    strategy.hidden=!['workbench','backtest'].includes(path);
+    for(const b of strategy.children)b.setAttribute('aria-pressed',String(b.dataset.path===path));
     for(const [key,a] of links) {
-      if(key===path) a.setAttribute('aria-current','page');
+      if(key===(path==='backtest'?'workbench':path)) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     }
     heading.textContent=archived.get(path)||links.get(path).querySelector('span').textContent;
@@ -146,11 +165,8 @@ function initShell() {
     else if(path==='screener'){
       ResearchDesk.mount(page);
       restoreDrawer=()=>ResearchDesk.mount(sidebar);
-    } else if(['symbols','watchlist'].includes(path)){
-      const marker=document.createComment('drawer'), tab=activeScreenerTab;
-      sidebar.before(marker);page.append(sidebar);
-      switchScreenerTab(path==='symbols'?'all':'watch');
-      restoreDrawer=()=>{marker.replaceWith(sidebar);switchScreenerTab(tab);};
+    } else if(path==='market/heatmap'){
+      MarketDesk.map(page);
     } else if(['news','research','financials'].includes(path)){
       if(path==='research'){
         const center=element(page,'article');element(center,'h2','Research Center');
@@ -186,10 +202,19 @@ function initShell() {
       select.onchange();
     } else if(path==='settings'){
       const group=label=>{const box=element(page,'section');element(box,'h2',label);return box;};
-      const appearance=group('Appearance & chart');
-      buildIdentity(element(group('System'),'article'));
-      dataHealth(group('Data & sources'));
-      transferSettings(group('Preferences'));
+      const center=element(page,'div');center.className='system-center';
+      const tabs=element(center,'nav');tabs.ariaLabel='System Control Center';
+      const sections=['Data Health','Appearance','Workspace','Storage','About'].map(group);
+      function show(i){
+        sections.forEach((s,j)=>{s.hidden=i!==j;tabs.children[j].setAttribute('aria-pressed',i===j);});
+      }
+      sections.forEach((s,i)=>{action(tabs,s.firstChild.textContent,()=>show(i));center.append(s);});
+      const [health,appearance,workspace,storage,about]=sections;
+      dataHealth(health);transferSettings(storage);buildIdentity(element(about,'article'));
+      action(workspace,'Open chart',()=>navigate('chart'));
+      action(workspace,'Keyboard shortcuts',shortcutHelp);
+      action(workspace,'Manage favorites',()=>{navigate('chart');deskNode('manage-favorites').click();});
+      show(0);
       action(appearance,'Toggle theme',toggleTheme);
       action(appearance,'Toggle density',()=>deskNode('density-toggle').click());
     } else if(path==='dividends') renderMarketView(element(page,'section'),path);

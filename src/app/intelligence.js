@@ -255,7 +255,13 @@ const ResearchDesk=(()=>{
     const search=input(bar,'Ticker or sector','',()=>{offset=0;render();});
     const historical=element(bar,'label','Include stale ');
     const check=element(historical,'input');check.type='checkbox';check.onchange=()=>run();
-    const scan=action(bar,'Run scan',run);scan.className='primary';
+    let pending;
+    function queueScan(){
+      clearTimeout(pending);
+      pending=setTimeout(()=>{if(root.isConnected)run();},300);
+    }
+    panels.builder.addEventListener('input',e=>{if(e.target.closest('.rule-group'))queueScan();});
+    panels.builder.addEventListener('click',e=>{if(e.target.closest('button'))queueScan();});
     const cancel=action(bar,'Cancel',()=>{job++;status.textContent='Cancelled';cancel.hidden=true;});
     const columns=element(tablePanel,'details');
     element(columns,'summary','Columns');
@@ -409,7 +415,11 @@ const ResearchDesk=(()=>{
     }
     async function run(){
       const group=structuredClone(state.filter),include=check.checked;
-      try{api.validate(group);}catch(e){return showToast(e.message);}
+      clearTimeout(pending);
+      try{api.validate(group);}catch(e){
+        job++;cancel.hidden=true;records=[];offset=0;chips.replaceChildren();
+        status.textContent=e.message;render();return;
+      }
       const id=++job,output=[],rules=api.leaves(group);
       if(!state.columns.includes(sort)&&!rules.some(r=>r.key===sort)&&!['ticker','asOf','periodLabel','partial'].includes(sort)){
         sort='ticker';order=1;

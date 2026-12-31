@@ -12,7 +12,6 @@ with sync_playwright() as pw:
         p.goto(os.environ['GOZI_DEMO_URL']+'#/market/correlations')
         p.wait_for_selector('.relations')
         assert p.evaluate("screenerData.metadata.scope==='demo'")
-        p.get_by_text('Calculate matrix',exact=True).click()
         p.wait_for_selector('.relations canvas')
         assert p.locator('.relations table td').count()==9
         assert not p.get_by_text('Export matrix CSV').count()
@@ -24,10 +23,8 @@ with sync_playwright() as pw:
             p.screenshot(path=path/f'correlations-{w}.png')
         p.locator('.relations [aria-label=Correlation]').select_option('spearman')
         p.locator('.relations [aria-label=Timeframe]').select_option('1w')
-        p.get_by_text('Calculate matrix',exact=True).click()
         p.wait_for_selector('.relations canvas')
         p.evaluate("goziShell.navigate('market/network')")
-        p.get_by_text('Build network',exact=True).click()
         p.wait_for_selector('.relations svg circle')
         assert p.locator('.relations svg line').count()==2
         p.locator('.relations svg circle').first.press('Enter')

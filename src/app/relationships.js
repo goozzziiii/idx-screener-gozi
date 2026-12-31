@@ -19,8 +19,8 @@ function relationshipDesk(page,network=false){
     update();
   });
   const eligibility=network?element(controls,'p'):null;
-  const run=action(bar,network?'Build network':'Calculate matrix',compute);run.className='primary';
-  const cancel=action(bar,'Cancel',()=>{invalidate();status.textContent='Cancelled';});
+
+  const cancel=action(bar,'Cancel',()=>{invalidate(false);status.textContent='Cancelled';});
   cancel.hidden=true;
   const config=element(controls,'details');
   element(config,'summary','Choose instruments & baskets');
@@ -45,8 +45,12 @@ function relationshipDesk(page,network=false){
   const status=element(controls,'p');status.role='status';
   const diagnostics=element(controls,'section');
   const out=block(root,'relationship-results');
-  function invalidate(){
-    ticket++;cancel.hidden=true;run.disabled=false;
+  let timer;
+
+  function invalidate(auto=true){
+    clearTimeout(timer);
+    if(auto!==false)timer=setTimeout(()=>{if(root.isConnected)compute();},180);
+    ticket++;cancel.hidden=true;
     if(eligibility)eligibility.textContent='Eligibility · ≥'+Math.ceil(+windowSize.value*.8)+' shared '+tf.selectedOptions[0].text.toLowerCase()+
       ' returns in '+windowSize.value+' bars. Constant series are excluded.'+(basis.value==='excess'?' IHSG is the benchmark only.':'');
     diagnostics.replaceChildren();out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
@@ -73,11 +77,11 @@ function relationshipDesk(page,network=false){
   }
   update();
   async function compute(){
-    invalidate();
+    invalidate(false);
     if(selected.size<2){status.textContent='Select at least two instruments to continue.';return;}
     const id=ticket,frame=tf.value,lookback=+windowSize.value;
     const active=()=>id===ticket&&root.isConnected;
-    cancel.hidden=false;run.disabled=true;
+    cancel.hidden=false;
     try{
       const index=(await Intelligence.history('IHSG'))?.[frame]?.candles;
       if(!index?.length)throw Error('Missing IHSG calendar');
@@ -119,7 +123,7 @@ function relationshipDesk(page,network=false){
       }
       else correlationMatrix(out,model);
     }catch(error){if(active())status.textContent=error.message;}
-    finally{if(active()){run.disabled=false;cancel.hidden=true;}}
+    finally{if(active()){cancel.hidden=true;}}
   }
 }
 

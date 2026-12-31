@@ -26,7 +26,6 @@ with sync_playwright() as pw:
         click('Filter Builder')
         p.select_option('[aria-label=Preset]','Momentum')
         p.locator('[aria-label="Value or low,high"]').fill('0')
-        click('Run scan')
         p.wait_for_function("document.querySelector('#intelligence [role=status]').textContent.startsWith('2 matches')")
         shot('builder')
         p.once('dialog',lambda d:d.accept('My scan'))

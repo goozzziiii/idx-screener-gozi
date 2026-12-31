@@ -55,7 +55,6 @@ with sync_playwright() as pw:
         p.wait_for_selector('#equity-map')
         scroll=p.evaluate("()=>{const el=document.querySelector('#shell-page');el.scrollTop=225;return el.scrollTop}")
         visit('market/network')
-        p.get_by_text('Build network',exact=True).click()
         p.wait_for_selector('.relations svg circle')
         assert 'minimum total distance' in p.inner_text('.relations')
         p.select_option('[aria-label="Network type"]','threshold')

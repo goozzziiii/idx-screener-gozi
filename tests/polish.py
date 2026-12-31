@@ -38,7 +38,6 @@ with sync_playwright() as pw:
         field.select_option('confluence')
         field.select_option('close')
         p.locator('[aria-label="Value or low,high"]').first.fill('999999999')
-        p.get_by_text('Run scan',exact=True).click()
         p.wait_for_function("document.querySelector('#intelligence [role=status]').textContent.startsWith('0 matches')")
         preset.select_option('')
         p.wait_for_selector('.scan-grid tbody tr')

@@ -21,7 +21,6 @@ with sync_playwright() as pw:
             p.screenshot(path=out/f'{name}-{width}.png')
         shot('journal-access')
         p.evaluate("goziShell.navigate('market/network')")
-        p.get_by_text('Build network',exact=True).click()
         p.wait_for_selector('.relations svg circle')
         shot('network')
         p.evaluate("goziShell.navigate('screener')")
@@ -41,8 +40,6 @@ with sync_playwright() as pw:
           Intelligence.history=async s=>s.startsWith('Z')?sample:old(s);
           goziShell.navigate('market/overview');
         }""")
-        p.wait_for_selector('#sentiment button')
-        p.locator('#sentiment button').click()
         p.wait_for_selector('.sentiment-track i')
         assert p.locator('.part-fill').count()==5
         p.locator('#sentiment').scroll_into_view_if_needed()

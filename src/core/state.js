@@ -83,15 +83,15 @@ const DEFAULT_IND_CONFIG = {
     bullColor: '#4af6c3', bearColor: '#ff433d', przColor: '#fb8b1e',
     showPrz: true, showTargets: true
   },
-  ma1: { active: true, visible: true, type: 'EMA', period: 9, color: '#00d2ff', width: 1.5 },
-  ma2: { active: true, visible: true, type: 'EMA', period: 14, color: '#fb8b1e', width: 1.5 },
-  crt: { active: true, visible: true },
+  ma1: { active: false, visible: true, type: 'EMA', period: 9, color: '#00d2ff', width: 1.5 },
+  ma2: { active: false, visible: true, type: 'EMA', period: 14, color: '#fb8b1e', width: 1.5 },
+  crt: { active: false, visible: true },
   divLines: { active: false, visible: true, bullColor: '#4af6c3', bearColor: '#ff433d' },
   autoPattern: { active: false, visible: true, bullColor: '#4af6c3', bearColor: '#ff433d' },
   autoFibo: { active: false, visible: true, color: '#eab308', goldenColor: '#fb8b1e' },
   flow: { active: false, visible: true, color: '#a855f7' },
-  rsi: { active: true, visible: true, period: 14, color: '#a855f7', showMa: true, maPeriod: 14, maColor: '#fb8b1e' },
-  stoch: { active: true, visible: true, rsiLen: 10, stochLen: 10, smoothK: 5, smoothD: 5, colorK: '#0068ff', colorD: '#fb8b1e' },
+  rsi: { active: false, visible: true, period: 14, color: '#a855f7', showMa: true, maPeriod: 14, maColor: '#fb8b1e' },
+  stoch: { active: false, visible: true, rsiLen: 10, stochLen: 10, smoothK: 5, smoothD: 5, colorK: '#0068ff', colorD: '#fb8b1e' },
   macd: { active: false, visible: true, fast: 12, slow: 26, sig: 9, colorLine: '#0068ff', colorSig: '#fb8b1e' }
 };
 

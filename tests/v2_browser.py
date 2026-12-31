@@ -87,7 +87,6 @@ with sync_playwright() as pw:
             assert 'TEST' in p.locator('.factor-plots .factor-bar').last.inner_text()
             assert 'TEST' in p.locator('.factor-plots output').first.inner_text()
             p.select_option('[aria-label="Return window"]','126')
-            p.get_by_role('button',name='Calculate',exact=True).click()
             p.wait_for_selector('.factor-scroll tbody tr')
             p.select_option('[aria-label="Path metric"]','Vol')
             if width>=1000:
@@ -123,7 +122,7 @@ with sync_playwright() as pw:
     p.wait_for_selector('.factor-results details')
     assert 'History unavailable' in p.locator('.factor-results details').text_content()
     p.unroute('**/charts/TEST.json')
-    p.get_by_text('Calculate',exact=True).first.click()
+    p.get_by_text('Retry history',exact=True).click()
     p.wait_for_function("document.querySelectorAll('.factor-scroll tbody tr').length===2")
     print('Isolated failure and retry passed')
     p.close()
@@ -134,7 +133,6 @@ with sync_playwright() as pw:
     p.wait_for_function('!!paneStates[1].data')
     p.evaluate("setActivePane(1);goziShell.navigate('research/factors')")
     p.select_option('[aria-label="Study universe"]','selected')
-    p.get_by_role('button',name='Calculate',exact=True).click()
     p.wait_for_selector('.factor-scroll tbody')
     assert p.locator('.factor-scroll tbody button').all_inner_texts()==['TEST']
     p.evaluate("goziShell.navigate('settings');goziShell.navigate('research/factors')")
@@ -147,6 +145,6 @@ with sync_playwright() as pw:
     p.wait_for_selector('.factor-results details')
     assert p.locator('.factor-scroll tbody button').all_inner_texts()==['DEMO']
     p.unroute('**/charts/TEST.json')
-    p.get_by_role('button',name='Calculate',exact=True).click()
+    p.get_by_text('Retry history',exact=True).click()
     p.wait_for_function("document.querySelectorAll('.factor-scroll tbody tr').length===2")
     print('Active pane, restored scope and malformed history recovery passed')

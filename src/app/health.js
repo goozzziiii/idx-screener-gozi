@@ -32,11 +32,18 @@ function marketClock(parent){
 }
 function dataHealth(page){
   const body=element(page,'article');
-  element(body,'h2','Data health');
+  element(body,'h2','Dataset coverage');
   const rows=market.getSymbols().filter(s=>s!=='IHSG').map(market.getSnapshot);
   const asof=market.getSnapshot('IHSG')?.last_date;
-  const aligned=rows.filter(r=>asof&&r.last_date===asof).length;
-  element(body,'p',dailySource()+' · IHSG '+(asof||'—')+' · aligned '+aligned+'/'+rows.length+' · stale or missing '+(rows.length-aligned));
+  const aligned=rows.filter(r=>asof&&r?.last_date===asof).length;
+  const snapshot=snapshotFreshness(asof);
+  const facts=element(body,'dl');facts.className='health-summary';
+  for(const [title,value] of [['Source',dailySource()],['IHSG session',asof||'—'],['Aligned',aligned+' / '+rows.length],
+    ['Stale or missing',rows.length-aligned],['Last successful import',snapshot.refreshed||'Unavailable'],['Freshness',snapshot.status]]){
+    const pair=element(facts,'div');element(pair,'dt',title);
+    if(title==='Freshness'&&snapshot.stale)pair.className='warning';
+    element(pair,'dd',String(value));
+  }
   const metaInfo=screenerData.metadata||{};
   const environment=localResearchMode()?'Personal · loopback':metaInfo.scope==='demo'?'Synthetic demonstration' :metaInfo.scope==='public'?'Public IDX · snapshot':'Archive · delivery unverified';
   element(body,'p',environment+' · '+location.hostname+' · '+(metaInfo.research?'Precomputed studies '+metaInfo.research.slice(0,12):'Dataset identity recorded per historical study'));

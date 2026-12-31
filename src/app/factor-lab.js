@@ -175,18 +175,24 @@ const FactorLab=(()=>{
     const demo=screenerData.metadata?.scope==='demo';
     const options={selected:'Watchlist + chart',all:'All equities'};
     if(screening)options.matches='Screen results · '+screening.size;
-    const universe=select(bar,'Study universe',options,saved.universe??(demo?'all':'selected'),reset);
-    const n=select(bar,'Return window',{21:'1 month · 21D',63:'3 months · 63D',126:'6 months · 126D',252:'1 year · 252D'},saved.n,reset);
-    const run=action(bar,'Calculate',scan);run.className='primary';
+    const universe=select(bar,'Study universe',options,saved.universe??(demo?'all':'selected'),schedule);
+    const n=select(bar,'Return window',{21:'1 month · 21D',63:'3 months · 63D',126:'6 months · 126D',252:'1 year · 252D'},saved.n,schedule);
+
     const cancel=action(bar,'Stop',reset);cancel.hidden=true;
     const status=element(root,'p');status.setAttribute('role','status');
     const body=block(root,'factor-results');
     const info=element(root,'details');element(info,'summary','Methodology & limitations');
     element(info,'p','Complete daily price paths only. Rank is the return mid-percentile of the eligible universe before ticker search. Active is return minus IHSG in percentage points. TE and volatility use sample standard deviations of daily active and raw returns × √252. Max DD measures the worst decline from a preceding peak within the window. Beta and Pearson correlation use matching daily returns.');
     element(info,'p','Observed IHSG sessions may have gaps. Current membership can bias history. Prices may reflect corporate actions. Liquidity, dividends, fees and fills are not modeled. A complete series can still be illiquid. Screening carries selected tickers into the latest snapshot.');
-    let job=0;
+    let job=0,timer;
+
+    function schedule(){
+      clearTimeout(timer);reset();
+      status.textContent='Aligning sessions…';
+      timer=setTimeout(()=>{if(root.isConnected)scan();},160);
+    }
     function reset(){
-      job++;body.replaceChildren();run.disabled=false;cancel.hidden=true;
+      job++;body.replaceChildren();cancel.hidden=true;
       status.textContent='Ready · '+dailySource()+' · All equities loads each available daily history.';
     }
     async function scan(){
@@ -196,7 +202,7 @@ const FactorLab=(()=>{
       const members=saved.universe==='matches'?screening:saved.universe==='selected'?new Set([activeSymbol(),...pinnedTickers]):null;
       const symbols=market.getSymbols().filter(s=>s!=='IHSG'&&(!members||members.has(s))).sort();
       const end=market.getSnapshot('IHSG')?.last_date,key=[dailySource(),end,saved.n,...symbols].join('/');
-      run.disabled=true;cancel.hidden=false;
+      cancel.hidden=false;
       try{
         status.textContent='Checking benchmark…';
         const index=(await Intelligence.history('IHSG'))?.['1d'].candles;
@@ -224,11 +230,11 @@ const FactorLab=(()=>{
         }
         status.textContent=dailySource()+'   /   '+w.start+' → '+w.end+'   /   Daily close · IHSG benchmark';
         results(body,cache);
-      }catch(e){if(alive())status.textContent=e.message+' · Check history or shorten the window.';}
-      finally{if(alive()){run.disabled=false;cancel.hidden=true;}}
+        if(cache.excluded.some(r=>r.reason==='History unavailable'))action(body,'Retry history',scan);
+      }catch(e){if(alive()){status.textContent=e.message+' · Check history or shorten the window.';action(body,'Retry history',scan);}}
+      finally{if(alive()){cancel.hidden=true;}}
     }
-    reset();
-    if(demo||saved.universe!=='all'||cache)scan();
+    scan();
   }
   return {mount,fromScreen};
 })();

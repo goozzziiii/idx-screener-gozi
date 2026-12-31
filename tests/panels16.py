@@ -25,14 +25,20 @@ with sync_playwright() as pw:
  p.wait_for_selector('#shell-page .criteria button')
  p.click('#dock-scan')
  p.wait_for_selector('.compact-scan .criteria button')
- for key in ['watch','all','screener']:
-    p.click('#workspace-rail [data-action='+key+']')
-    assert p.locator('#screener-drawer').bounding_box()['width']==(500 if key=='screener' else 470)
+ for expanded in (True,False):
+    if not expanded:p.click('#global-toggle')
+    for key in ['watch','all','screener']:
+        p.click('#workspace-rail [data-action='+key+']')
+        expected=500 if key=='screener' else (1440*.29 if expanded else 470)
+        assert abs(p.locator('#screener-drawer').bounding_box()['width']-expected)<.02
  p.reload()
  p.wait_for_selector('.compact-scan .criteria button')
  assert p.locator('#screener-drawer').bounding_box()['width']==500
- p.click('#global-toggle')
- for path in ['symbols','watchlist','screener','settings','chart']:
+ for alias,panel in [('symbols','all'),('watchlist','watch')]:
+    p.evaluate('key=>goziShell.navigate(key)',alias)
+    p.wait_for_selector(f'#screener-drawer[data-panel="{panel}"]:visible')
+ if not p.is_visible('#global-nav'):p.click('#global-toggle')
+ for path in ['screener','settings','chart']:
     p.click(f'#global-nav a[href="#/{path}"]')
     p.wait_for_selector(f'body[data-route="{path}"]')
     if path=='settings':

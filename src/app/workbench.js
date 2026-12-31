@@ -75,7 +75,17 @@ function researchWorkbench(page){
   }
   element(notes,'p','Last ten runs on this device. Recheck dataset identity before comparing. Current baskets carry survivorship bias. Returns exclude execution costs in event studies.');
   element(notes,'p',personal?'Private loopback · Python + Node · IHSG calendar. No remote uploads.':!demo?'Archive · browser backtests only. No live refresh verified.':'Synthetic demo · precomputed event studies, browser backtests. No real market observations.');
+  let delay;
+  function scheduleComparison(){
+    clearTimeout(delay);
+    if(mode.value==='calendar')delay=setTimeout(()=>{
+      if(root.isConnected&&!button.disabled)run();
+    },350);
+  }
+  config.addEventListener('input',scheduleComparison);
   function toggle(){
+    button.hidden=mode.value==='calendar';
+    scheduleComparison();
     trade.hidden=mode.value!=='trade';setup.hidden=mode.value!=='study';tf.parentElement.hidden=mode.value==='calendar'||(mode.value==='study'&&kind.value.startsWith('p'));
     if(trade.hidden)costs.remove();else trade.prepend(costs);
     if(demo){
@@ -116,7 +126,8 @@ function researchWorkbench(page){
         if(list.some(s=>!all.includes(s)&&s!=='IHSG'))throw Error('Unknown instrument');
         const reports=await compareHistory(results,list,from.value,through.value);
         exportResult({values,reports});
-        save('Daily comparison · '+list.join(', '),values,{});
+        const store=action(results,'Save comparison',()=>{save('Comparison · '+list.join(', '),values,{});store.disabled=true;status.textContent='Saved locally';});
+        status.textContent='Comparison ready';return;
       }else if(mode.value==='trade'){
         if(list.length!==1||!all.includes(list[0]))throw Error('Choose one available equity');
         const ticker=list[0],frame=tf.value,code=SCRIPT_PRESETS[template.value];

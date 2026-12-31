@@ -22,12 +22,12 @@ const MarketDesk=(()=>{
     const color=value>0?'var(--bull)':value<0?'var(--bear)':'var(--text-muted)';
     el.style.background='color-mix(in srgb,'+color+' '+Math.min(74,18+Math.abs(value)*6)+'%,var(--bg-sub))';
   };
-  async function load(root,tf,symbols,progress){
+  async function load(root,tf,symbols,progress,current=()=>true){
     const index=(await Intelligence.history('IHSG'))?.[tf]?.candles;
     if(!index?.length)throw Error('Missing benchmark');
     const series=new Map();
     for(let i=0;i<symbols.length;i+=8){
-      if(!root.isConnected||!progress.isConnected)return;
+      if(!current()||!root.isConnected||!progress.isConnected)return;
       progress.textContent='Loading '+tf+' · '+i+' / '+symbols.length;
       await Promise.all(symbols.slice(i,i+8).map(async symbol=>{
         const data=await Intelligence.history(symbol);
@@ -107,10 +107,9 @@ const MarketDesk=(()=>{
     const box=element(root,'article');box.id='sentiment';
     const header=block(box,'intel-bar');
     element(header,'strong','IDX Sentiment');
-    const progress=element(header,'small','Historical universe · on demand');
+    const progress=element(header,'small','Loading historical universe…');
     const content=block(box,'sentiment-data');
-    const button=action(header,'Calculate breadth & sentiment',async()=>{
-      button.disabled=true;
+    async function refreshSentiment(){
       try{
         const members=stocks().map(r=>r.ticker);
         const result=await load(box,'1d',members,progress);
@@ -156,8 +155,9 @@ const MarketDesk=(()=>{
           if(label)dist[label]=(dist[label]||0)+1;
         }
         element(gauge,'small','Last confirmed structure · '+(Object.entries(dist).map(([k,n])=>k+' '+n).join(' · ')||'unavailable'));
-      }catch(e){progress.textContent=e.message;}finally{button.disabled=false;}
-    });
+      }catch(e){progress.textContent=e.message;}
+    }
+    refreshSentiment();
     const info=element(box,'details');element(info,'summary','Methodology & limitations');
     element(info,'p','Equal-weight midrank percentiles vs up to 120 prior sessions (60 required). IHSG 20-session return and inverse realized volatility, net advances, net new 20-session highs and signed volume share. Minimum 20 stocks and half of archive membership. Point-in-time membership unavailable. Missing sessions omitted. Five 20-point bands from Extreme Fear to Extreme Greed.');
   }
@@ -199,7 +199,7 @@ const MarketDesk=(()=>{
     action(panel,'News Intelligence',()=>goziShell.navigate('news'));
     if(!news.length)element(panel,'p','No archived headlines available');
     element(panel,'small','Economic schedule · '+(calendar?.events?.length??0)+' archived entries');
-    action(panel,'View calendar',()=>goziShell.navigate('economic-calendar'));
+
   }
   function rotation(root,data,table,svg){
     const hero=block(root,'session-line');element(hero,'strong','Sector Intelligence');
@@ -242,7 +242,10 @@ const MarketDesk=(()=>{
     const progress=element(root,'p');
     const canvas=block(root,'rotation-board'),tiles=block(root,'tiles'),matrix=element(root,'article');matrix.id='rotation-matrix';
     let universe=[],results=[],version=0;
+    let timer;
     function reset(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>{if(root.isConnected)calculate();},180);
       version++;
       universe=groups(data).filter(g=>g.mode===mode.value);
       pick.replaceChildren(...universe.map((g,i)=>new Option(g.name,i)));
@@ -250,16 +253,16 @@ const MarketDesk=(()=>{
         const archived=data?.[g.mode]?.find?.(r=>r.sector===g.name);
         return {...g,tail:frame.value==='1d'?archived?.tail?.slice(-Number(trail.value))||[]:[],archived:true};
       });
-      progress.textContent=universe.length+' baskets · '+new Set(universe.flatMap(g=>g.members)).size+' unique members · Archived trails · window and continuity unverified. Calculate for selected window and interval.';
+      progress.textContent=universe.length+' baskets · '+new Set(universe.flatMap(g=>g.members)).size+' unique members · Archived trails · window and continuity unverified. Updating selected window…';
       draw();
     }
-    const calc=action(root,'Calculate rotation',async()=>{
+    async function calculate(){
       const token=++version,tf=frame.value;
       const names=[...new Set(universe.flatMap(g=>g.members))];
       if(!names.length)return;
       const status=element(progress,'span');
       try{
-        const input=await load(root,tf,names,status);
+        const input=await load(root,tf,names,status,()=>token===version);
         if(token!==version||!input)return;
         const {index,series}=input;
         results=universe.map(g=>({...g,history:input,tail:MarketMath.rotation(index,series,g.members,+windowSize.value,+trail.value)}));
@@ -268,8 +271,7 @@ const MarketDesk=(()=>{
         progress.textContent+=' · '+results.filter(g=>g.tail.length).length+' / '+results.length+' eligible baskets';
         draw();
       }catch(e){progress.textContent=e.message;}
-    });
-    progress.before(calc);
+    }
     function draw(){
       canvas.replaceChildren();matrix.replaceChildren();tiles.replaceChildren();
       const chart=element(canvas,'article'),detail=element(canvas,'article');
@@ -290,7 +292,7 @@ const MarketDesk=(()=>{
       const extent=k=>Math.max(.01,...points.map(p=>Math.abs(p[k]-100)));
       const dx=extent('x'),dy=extent('y');
       if(!points.length){
-        const reason=rows.length?(rows[0].history?'Insufficient shared observations for these baskets.':'Calculate rotation to populate trails. Missing histories stay unranked.'):
+        const reason=rows.length?(rows[0].history?'Insufficient shared observations for these baskets.':'Waiting for aligned observations. Missing histories stay unranked.'):
           results.length?'No trails in this quadrant. Reset the quadrant filter.':'No matching classifications. Create a personal basket with available symbols.';
         const notice=element(chart,'p',reason);
         notice.className='rotation-notice';
@@ -368,5 +370,5 @@ const MarketDesk=(()=>{
     if(destination&&Object.hasOwn(modes,destination))mode.value=destination;
     destination=null;reset();
   }
-  return {jump,rotation,overview,groups};
+  return {jump,rotation,overview,groups,map:root=>heatmap(root,current())};
 })();

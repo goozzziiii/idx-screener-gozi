@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     else:
         print('Legacy tabs visible',p.is_visible('#tab-screener'),p.is_visible('#tab-all'))
     capture('compact')
-    p.click('#global-toggle')
+    if not p.is_visible('#global-nav'):p.click('#global-toggle')
     p.click('#global-nav a[href="#/screener"]')
     p.wait_for_selector('#shell-page #intelligence')
     capture('advanced')
@@ -42,12 +42,13 @@ with sync_playwright() as pw:
         p.locator('#intelligence').get_by_role('button',name='Filter Builder',exact=True).click()
         p.wait_for_selector('[aria-label=Field]')
         capture('builder')
-        for path in ['symbols','watchlist','settings','chart']:
+        for path in ['market/heatmap','settings','chart']:
             p.click(f'#global-nav a[href="#/{path}"]')
             capture(path)
         for key in ['watch','all','screener']:
             p.click(f'#workspace-rail [data-action={key}]')
             p.wait_for_selector(f'#screener-drawer[data-panel="{key}"]:visible')
+            capture('dock-'+key)
         p.click('#maximize-scan')
         p.wait_for_selector('#shell-page #intelligence')
         p.locator('.scan-views [aria-label=Presentation]').select_option('heat')
@@ -56,11 +57,9 @@ with sync_playwright() as pw:
         def visit(path):
             p.click(f'#global-nav a[href="#/{path}"]')
         visit('market/correlations')
-        p.get_by_text('Calculate matrix',exact=True).click()
         p.wait_for_selector('.relations canvas')
         capture('correlations')
         visit('market/network')
-        p.get_by_text('Build network',exact=True).click()
         p.wait_for_selector('.relations svg circle')
         capture('network')
         visit('workbench')
@@ -75,11 +74,10 @@ with sync_playwright() as pw:
         p.evaluate("document.querySelector('#bt-report').scrollTop=99999")
         capture('validation')
         p.keyboard.press('Escape')
-        for hidden in ['trading-journal','portfolio','risk']:
+        for hidden in ['trading-journal','portfolio','risk','economic-calendar','dividends','symbols','watchlist','backtest']:
             assert not p.locator(f'#global-nav a[href="#/{hidden}"]').count()
         assert not p.get_by_text('Record trade',exact=True).count()
         visit('market/overview')
-        p.click('#sentiment button')
         p.wait_for_selector('.sentiment-track')
         capture('overview')
         p.locator('#equity-map').scroll_into_view_if_needed()

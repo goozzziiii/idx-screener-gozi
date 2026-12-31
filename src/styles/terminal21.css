@@ -1,0 +1,79 @@
+/* Graphite 2.1 · shared chrome and research surfaces */
+:root{--chrome:var(--bg-panel);--figures:"JetBrains Mono",Consolas,"Liberation Mono",monospace}
+:root.dark{
+ --bg-main:#0a0c10;--chrome:#0d1015;--bg-panel:#101319;--bg-sub:#131720;--bg-hover:#191f29;
+ --border-main:#242832;--text-main:#edf0f5;--text-muted:#9ca6b8;--accent:#e2be50;
+ --accent-soft:#d4af3720;--bull:#31bdad;--bear:#f46b72;--cyan:#63baf8
+}
+body[data-nav=expanded]{--nav-width:206px}
+#global-nav,#shell-head,#terminal-top-header,#chart-shortcuts,#workspace-rail{background:var(--chrome)}
+#global-nav{padding:0 8px 12px}
+#global-nav>div:first-child{height:54px;border-bottom:var(--hairline);margin-bottom:8px}
+#global-nav strong{letter-spacing:2px;font-size:15px;line-height:16px;padding-left:36px;position:relative}
+#global-nav strong:after{content:"TERMINAL";display:block;color:var(--accent);font-size:9px;letter-spacing:2px}
+#global-nav strong:before{content:"";position:absolute;inset:0 auto 0 0;width:28px;background:var(--accent);clip-path:polygon(50% 0,96% 23%,96% 77%,50% 100%,4% 77%,4% 23%,50% 0,50% 9%,12% 28%,12% 72%,50% 91%,88% 72%,88% 28%,50% 9%,50% 25%,75% 39%,75% 65%,64% 72%,64% 44%,54% 39%,54% 77%,44% 77%,44% 49%,34% 54%,34% 71%,24% 65%,24% 46%,50% 32%)}
+#global-nav a{color:var(--text-muted);border-radius:5px;min-height:36px;font-weight:500}
+#global-nav .nav-group{font:600 10px var(--figures);letter-spacing:1.6px;margin-top:10px}
+#global-nav a[aria-current]{color:var(--accent);background:var(--accent-soft);box-shadow:inset 2px 0 var(--accent)}
+#shell-head h1{font:600 17px "Space Grotesk",var(--ui-font);letter-spacing:-.45px}
+#shell-head .pro-source,#shell-page :is(td,dd,.session-line),.factor-band strong{font-family:var(--figures);font-variant-numeric:tabular-nums}
+#shell-page{padding:16px;background:var(--bg-main)}
+#shell-page article,.factor-plots>div,.factor-scroll,#shell-page .intel-layout>article{border:var(--hairline);border-radius:8px;background:var(--bg-panel)}
+#shell-page :is(th,.factor-band small){text-transform:uppercase;font:600 10px var(--figures);letter-spacing:.075em;color:var(--text-muted)}
+#shell-page :is(th,td){padding:9px 10px}
+#shell-page tr:hover td{background-color:var(--bg-hover)}
+#shell-page tr td:first-child{font-weight:600}
+#shell-page h2,#shell-page h3{letter-spacing:-.015em}
+#shell-page .factor-band{background:none;border:0;display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#shell-page .factor-band>div{background:var(--bg-panel);border:var(--hairline);border-radius:7px;padding:14px}
+#shell-page .factor-band strong{font-size:21px}
+#shell-page .factor-lab>.factor-bar,#shell-page .scan-tools,.system-center nav{background:var(--bg-panel);border:var(--hairline);padding:8px;border-radius:7px}
+.factor-plots svg{height:clamp(200px,28vh,360px)}
+#shell-page .pro-pulse{grid-template-columns:1.65fr 1fr 1fr;gap:12px}
+#shell-page .pro-pulse .breadth{grid-template-columns:repeat(2,minmax(0,1fr));order:1}
+#shell-page .pro-pulse .pro-mood{order:2}
+.pro-pulse svg{height:174px}
+#shell-page .pro-pulse>article:first-child h2{font:600 26px var(--figures)}
+#shell-page .session-line{border-block:var(--hairline);padding:8px 0}
+body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 218px)!important;max-height:none}
+#shell-head .strategy-switch:not([hidden]),.system-center nav{display:flex;gap:4px;overflow-x:auto}
+#shell-head .strategy-switch{order:1;margin-right:auto}
+#shell-head .strategy-switch button,.system-center nav button{white-space:nowrap;padding-inline:10px;color:var(--text-muted);font:600 12px var(--ui-font)}
+#shell-head .strategy-switch [aria-pressed=true],#shell-page .system-center nav [aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
+#shell-page .system-center{max-width:1080px;margin:auto}
+#shell-page .system-center section[hidden]{display:none}
+.system-center>section{margin-top:16px}
+#chart-shortcuts{overflow-x:auto;scrollbar-width:thin}
+#chart-shortcuts button{white-space:nowrap}
+#chart-shortcuts #favorites{min-width:74px}
+@media(max-width:1080px){
+ #shell-page .pro-pulse{grid-template-columns:1fr 1fr}
+ #shell-page .pro-pulse>article:first-child{grid-column:1/-1}
+ #shell-head .pro-source{display:none}
+}
+@media(max-width:767px){
+ body[data-nav=expanded]{--nav-width:min(280px,84vw)}
+ #shell-page{padding:10px}
+ #shell-page .pro-pulse{grid-template-columns:100%}
+ #shell-page .factor-band{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #global-nav a,#shell-head .strategy-switch button,#chart-shortcuts button,.system-center nav button{min-height:44px}
+ #shell-head:has(.strategy-switch:not([hidden])){height:auto;flex-wrap:wrap;gap:4px}
+ #shell-head .strategy-switch{width:100%}
+ #shell-head .strategy-switch button{flex:1}
+ #shell-head h1{font-size:15px}
+ #shell-head .feature-open{margin-left:auto}
+ #chart-shortcuts{border-bottom:2px solid var(--border-main);scrollbar-color:var(--accent) var(--bg-main)}
+}
+[data-route=settings] #shell-page{display:block}
+#shell-page .system-center{min-width:0;width:100%;overflow-wrap:anywhere}
+.system-center nav{flex-wrap:wrap}
+#shell-page .system-center>section>h2{margin:16px 0}
+.system-center article{padding:16px}
+#shell-page .health-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px;margin:12px 0}
+#shell-page .health-summary div{background:var(--bg-sub);padding:12px;border-radius:5px}
+.health-summary dt{font-size:11px;color:var(--text-muted)}
+.health-summary dd{font:600 14px var(--figures);margin-top:6px}
+#shell-page .health-summary .warning{color:var(--accent)}
+#shell-page .system-center section[hidden]{display:none}
+#shell-page .system-center button{margin-right:6px}
+#shell-page .system-center nav button{margin:0}

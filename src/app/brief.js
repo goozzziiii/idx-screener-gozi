@@ -58,6 +58,7 @@ const DailyBrief=(()=>{
       const label=element(mood,'small','IHSG · '+coverage+' aligned');
       label.className=stale?'coverage-warning':'coverage-caption';
       mood.append(regime);
+      action(mood,'Sentiment & breadth',()=>deskNode('sentiment')?.scrollIntoView());
     }
     const metrics=element(box,'details');
     element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');

@@ -36,8 +36,8 @@ async function compareHistory(root,list,start,end){
 }
 function extremesPanel(root){
   const box=element(root,'article');box.id='annual-range';
-  const button=action(box,'Calculate 52-week range',async()=>{
-    button.disabled=true;
+  element(box,'h3','52-week range');
+  async function calculate(){
     const result=element(box,'section');
     try{
       const index=(await Intelligence.history('IHSG'))['1d'].candles;
@@ -63,6 +63,7 @@ function extremesPanel(root){
           active.sort((a,b)=>b.fromHigh-a.fromHigh).map(r=>[r.s,r.sector,r.high,r.low,(100*r.fromHigh).toFixed(2),(100*r.fromLow).toFixed(2),[r.newHigh?'High':'',r.newLow?'Low':''].join(' ')]));
       }
       draw();
-    }catch{result.textContent='History unavailable';button.disabled=false;}
-  });
+    }catch{result.textContent='History unavailable';}
+  }
+  calculate();
 }

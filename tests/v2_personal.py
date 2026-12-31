@@ -16,7 +16,6 @@ with sync_playwright() as pw:
     assert p.evaluate("localResearchMode() && document.querySelector('meta[name=gozi-local]').content==='Historical validation'")
     p.select_option('[aria-label="Study universe"]','all')
     started=perf_counter()
-    p.get_by_text('Calculate',exact=True).first.click()
     p.wait_for_selector('.factor-scroll tbody tr')
     print('All symbols 63 sessions',p.locator('.factor-band strong').nth(1).inner_text(),round(perf_counter()-started,2),'seconds')
     assert p.locator('.factor-scroll tbody tr').count()==25

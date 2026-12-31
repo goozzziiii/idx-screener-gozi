@@ -1,4 +1,10 @@
-# GOZI Terminal · v2.0.0
+# GOZI Terminal · v2.1.0
+
+Graphite workspace refresh. The 12 primary destinations share a compact shell. Chart starts with daily candles and volume on clean profiles. Symbols and Watchlist open the chart dock. Strategy Lab keeps both Studies and Backtest URLs. Calendar engines remain accessible by saved URLs only. Settings groups coverage and import evidence, appearance, workspace, local storage and build identity.
+
+Factor Lab, seasonality, relationships, rotation, sentiment and screener rule changes respond to inputs. Execution and robustness retain explicit controls. No data activation or analytical formula changes. Personal verification used the historical archive, not live ingestion. Pages remains synthetic. Use `tests/terminal21.py` with `GOZI_DEMO_URL` set to the local synthetic build alongside the navigation and numerical suites. Rollback reference `backup/pre-v2.1-54fd63d9`.
+
+## v2.0.0
 
 **Application release from `168e18c3`.** [P1 fixes, evidence and operational limits](docs/v2-readiness.md). Production rollback reference `backup/production-v2-88891602`. Pages ships the synthetic assembly only. The Personal archive is historical through 2026-12-18. Live intake and authenticated cloud storage remain unverified.
 

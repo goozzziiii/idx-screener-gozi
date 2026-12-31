@@ -12,7 +12,6 @@ with sync_playwright() as pw:
     assert p.evaluate("""()=>market.coverage.as_of===market.getSnapshot('IHSG').last_date&&
       document.querySelector('.overview-grid article small').textContent.includes(market.coverage.as_of)""")
     assert p.locator('#equity-map .tiles button').count()==613
-    p.locator('#sentiment button').click()
     p.wait_for_selector('.sentiment-track i')
     p.wait_for_selector('.gauge small')
     p.click('#sentiment-research summary')
@@ -25,7 +24,6 @@ with sync_playwright() as pw:
     assert p.locator('[aria-label=Basket] option').count()==31
     for tf in ['1d','1w']:
         p.select_option('[aria-label=Interval]',tf)
-        p.get_by_text('Calculate rotation',exact=True).click()
         p.wait_for_selector('.rotation-plot g')
         print(tf,'eligible baskets',p.locator('.rotation-plot g').count())
         p.click(".rotation-research summary")
