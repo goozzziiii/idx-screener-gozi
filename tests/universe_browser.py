@@ -62,9 +62,10 @@ with sync_playwright() as pw:
     visit('market/rotation')
     page.wait_for_selector('.rotation-research', state='attached')
     assert page.locator('#shell-page [aria-label=Universe]').input_value() == 'sector'
-    page.select_option('[aria-label=Basket]', label='B')
+    page.locator('[data-picker=Basket]').click()
+    page.locator('.rrg-menu:popover-open [data-value=B]').click()
     reads = page.evaluate('reads')
-    page.select_option('[aria-label=Trail]', '5')
+    page.locator('[aria-label="Trail length"]').fill('5')
     page.wait_for_selector('.rotation-research', state='attached')
     assert page.evaluate('reads') == reads
     visit('market/heatmap')
@@ -72,7 +73,7 @@ with sync_playwright() as pw:
     visit('market/rotation')
     page.wait_for_selector('.rotation-research', state='attached')
     assert page.locator('[aria-label=Basket] option:checked').text_content() == 'B'
-    assert page.locator('[aria-label=Trail]').input_value() == '5'
+    assert page.locator('[aria-label="Trail length"]').input_value() == '5'
     for path, label in [('screener','Sector or theme'), ('workbench','Universe'),
                         ('market/correlations','Member of')]:
         visit(path)

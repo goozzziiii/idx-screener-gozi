@@ -5,8 +5,8 @@ const MarketDesk=(()=>{
     destination=id;
     goziShell.navigate(path);
     if(path==='market/rotation'){
-      const picker=document.querySelector('#shell-page [aria-label=Universe]');
-      if(picker){picker.value=id;picker.onchange();destination=null;}
+      const view=document.querySelector('#shell-page .rotation-workspace');
+      if(view){view.chooseRotationMode(id);destination=null;}
     }else if(document.getElementById(id)){
       const node=document.getElementById(id);
       if(id==='sentiment')node.closest('.market-home')?.showDepth(true);

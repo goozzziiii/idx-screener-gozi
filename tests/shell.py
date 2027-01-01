@@ -41,7 +41,9 @@ with sync_playwright() as pw:
             assert page.is_visible('#terminal-top-header')==(route=='chart')
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             if route=='market/rotation':
-                page.select_option('[aria-label=Universe]',value='rrg_theme')
+                page.locator('.rotation-tabs:visible').get_by_role('button',name='Thematic').click()
+                page.locator('[data-picker=Universe]').click()
+                page.locator('.rrg-menu:popover-open [data-value=rrg_theme]').click()
                 page.locator('#rotation-matrix .market-table button').first.click()
                 assert page.locator('#rotation-matrix .market-table button').first.inner_text() in page.inner_text('.rotation-board article:last-child h3')
             if route=='market/overview':

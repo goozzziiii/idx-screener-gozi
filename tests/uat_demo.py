@@ -61,7 +61,8 @@ with sync_playwright() as pw:
         p.get_by_text('Sector & industry dashboard',exact=False).click()
         p.wait_for_selector('details .market-table td')
         assert 'Synthetic group' in p.locator('details .market-table').first.inner_text()
-        p.select_option('details [aria-label=Presentation]','industry')
+        p.locator('details [data-picker=Presentation]').click()
+        p.locator('.rrg-menu:popover-open [data-value=industry]').click()
         assert p.locator('details .market-table td').count()>=5
         assert not errors,errors
         print('Synthetic UAT passed', width)

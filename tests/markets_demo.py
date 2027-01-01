@@ -24,10 +24,9 @@ with sync_playwright() as pw:
           Object.assign(market.getSnapshot('TEST'),{sector:'Demo B',industry:'Thermal Coal'});
           MarketDesk.jump('market/rotation','sector');
         }""")
-        p.wait_for_selector('[aria-label=Universe]')
-        p.evaluate("""document.querySelector('.session-line small').textContent='Synthetic demonstration · test membership only'""")
+        p.wait_for_selector('[data-picker=Universe]')
         for mode,name in [('sector','rotation'),('theme','themes')]:
-            p.select_option('[aria-label=Universe]',mode)
+            if mode=='theme':p.locator('.rotation-tabs:visible').get_by_role('button',name='Thematic').click()
             p.wait_for_selector('.rotation-plot g')
             shot(name)
         p.get_by_text('Manage personal baskets').click()

@@ -25,15 +25,17 @@ with sync_playwright() as pw:
     expected=p.evaluate("market.getSymbols().filter(s=>s!=='IHSG'&&market.getSnapshot(s).last_date===market.coverage.as_of).length")
     assert p.locator('#equity-map .tiles button').count()==expected
     p.evaluate("goziShell.navigate('market/rotation')")
-    p.select_option('[aria-label=Universe]','theme')
+    p.locator('.rotation-tabs:visible').get_by_role('button',name='Thematic').click()
     assert p.locator('[aria-label=Basket] option').count()==31
     for tf in ['1d','1w']:
-        p.select_option('[aria-label=Interval]',tf)
+        p.locator('[data-picker=Interval]').click()
+        p.locator(f'.rrg-menu:popover-open [data-value="{tf}"]').click()
         p.wait_for_selector('.rotation-plot g')
         print(tf,'eligible baskets',p.locator('.rotation-plot g').count())
         p.click(".rotation-research summary")
         p.wait_for_selector(".rotation-research table")
-        p.select_option("[aria-label='Forward bars']","20")
+        p.locator('[data-picker="Forward bars"]').click()
+        p.locator('.rrg-menu:popover-open [data-value="20"]').click()
         assert p.locator(".rotation-research table").count()==2
     p.get_by_text('Screen members ↗').click()
     p.wait_for_selector('#intelligence')
