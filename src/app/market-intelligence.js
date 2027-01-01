@@ -1,5 +1,5 @@
 const MarketDesk=(()=>{
-  const {block,select,fmt,spark,open}=ResearchDesk;
+  const {block,select,fmt,open}=ResearchDesk;
   let destination;
   function jump(path,id){
     destination=id;
@@ -106,6 +106,97 @@ const MarketDesk=(()=>{
     }
     draw();
   }
+  function historyChart(graph,sample,key,name){
+    graph.replaceChildren();
+    const values=sample.map(r=>r[key]).filter(Number.isFinite);
+    if(!values.length)return element(graph,'p','No eligible observations');
+    let low=key==='score'?0:Math.min(...values),high=key==='score'?100:Math.max(...values);
+    if(low===high){low--;high++;}
+    const plot=block(graph,'history-grid');
+    const x=i=>sample.length===1?50:100*i/(sample.length-1);
+    const y=value=>100*(high-value)/(high-low);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-label',name);
+    svg.setAttribute('role','img');
+    plot.append(svg);
+    const intervals=key==='ad'?Math.min(4,high-low):4;
+    for(let i=0;i<=intervals;i++){
+      const rule=block(plot,'history-rule');rule.style.top=100*i/intervals+'%';
+      const label=element(plot,'small',fmt(Math.round(high-(high-low)*i/intervals)));
+      label.className='history-y';
+      label.style.top=100*i/intervals+'%';
+    }
+    for(const i of new Set([0,Math.floor(sample.length/2),sample.length-1])){
+      const label=element(plot,'small',sample[i].time);
+      label.className='history-x';
+      label.style.left=x(i)+'%';
+      label.style.transform='translateX('+(i===0?0:i===sample.length-1?-100:-50)+'%)';
+    }
+    // Draw each contiguous run independently, leaving missing observations blank.
+    let points=[];
+    function flush(){
+      if(!points.length)return;
+      if(points.length===1){
+        const dot=block(plot,'history-dot');
+        dot.style.left=points[0][0]+'%';dot.style.top=points[0][1]+'%';
+      }else{
+        for(const area of [true,false]){
+          const shape=document.createElementNS(svg.namespaceURI,area?'polygon':'polyline');
+          shape.setAttribute('points',area?points[0][0]+',100 '+points.join(' ')+' '+points.at(-1)[0]+',100':points.join(' '));
+          shape.setAttribute('vector-effect','non-scaling-stroke');
+          svg.append(shape);
+        }
+      }
+      points=[];
+    }
+    sample.forEach((row,i)=>{
+      if(Number.isFinite(row[key]))points.push([x(i),y(row[key])]);
+      else flush();
+    });
+    flush();
+    const cross=block(plot,'history-cross'),tip=element(plot,'output');
+    function hide(){cross.hidden=tip.hidden=true;}
+    function inspect(i){
+      const row=sample[i],value=row[key],available=Number.isFinite(value);
+      cross.hidden=tip.hidden=false;
+      const rect=plot.getBoundingClientRect();
+      cross.style.setProperty("--plot-width",rect.width+"px");
+      cross.style.setProperty("--plot-height",rect.height+"px");
+      cross.style.setProperty("--cross-x",-x(i)+"%");
+      cross.style.setProperty("--cross-y",available?-y(value)+"%":"0%");
+      cross.style.left=x(i)+'%';
+      cross.style.top=available?y(value)+'%':'0';
+      cross.classList.toggle('missing',!available);
+      tip.textContent=row.time+' · '+(key==='ad'?'A/D':'Sentiment')+' '+(available?fmt(value):'—');
+      tip.style.left=x(i)>50?'4px':'auto';
+      tip.style.right=x(i)>50?'auto':'4px';
+      tip.style.top=available&&y(value)<30?'70%':'4px';
+    }
+    hide();
+    plot.onpointermove=e=>{
+      const rect=plot.getBoundingClientRect();
+      inspect(Math.round(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width))*(sample.length-1)));
+    };
+    plot.onpointerleave=hide;
+    element(graph,'small',values.length+' / '+sample.length+' observations');
+  }
+
+  function methodology(root){
+    for(const [title,description] of [
+      ['Daily Market Brief','The brief compares the archived IHSG change with advances and declines on the same date. Breadth requires at least 20 equities and half the universe. The next session means the session following the archive date. Scenarios are conditional, not forecasts or trading signals.'],
+      ['Prices and breadth','The IHSG chart uses the last 30 trading sessions. MA20 requires 20 consecutive observed closes, including the plotted close. Opportunity matches are descriptive only. Value is a proxy. The advance–decline line accumulates net advances on eligible sessions. Rounding affects only the displayed percentages.'],
+      ['IDX Sentiment','Equal-weight midrank percentiles versus up to 120 prior sessions (60 required). Components are the IHSG 20-session return, net advances, net new 20-session highs, signed volume share and inverse realized volatility. Minimum 20 stocks and half the archive membership. Point-in-time membership is unavailable. Missing observations are omitted. Five 20-point bands range from Extreme Fear to Extreme Greed.'],
+      ['Volatility','Sample standard deviation of 20 daily price returns × √252. Mid-percentile versus the previous 60–252 overlapping windows. Quiet ≤20, Elevated ≥80. Observed sessions only.'],
+      ['Sentiment Regimes','Earlier and held-out samples use a chronological 70/30 split. Forward observations overlap. All includes all eligible dates. Excess compares a current-member proxy with IHSG. Component correlations omit one component at a time. Historical associations do not establish future performance.'],
+      ['52-Week Range','Uses complete histories on the observed IHSG grid over 364 calendar days. Missing coverage can reduce the eligible universe.']
+    ]){
+      const card=element(root,'article');
+      element(card,'h3',title);element(card,'p',description);
+    }
+  }
+
   function sentiment(root,report){
     const box=element(root,'article');box.id='sentiment';
     const header=block(box,'intel-bar');
@@ -137,7 +228,7 @@ const MarketDesk=(()=>{
         element(parts,'h3','Component percentiles');
         ['Momentum','Breadth','20D strength','Volume balance','Inverse volatility'].forEach((name,i)=>{
           const value=row.parts?.[i],line=block(parts,'part');
-          element(line,'span',name);element(line,'strong',fmt(value));
+          element(line,'span',name);element(line,'strong',Number.isFinite(value)?Math.round(value)+'%':'—');
           const fill=block(line,'part-bar');
           if(Number.isFinite(value))block(fill,'part-fill').style.width=value+'%';
         });
@@ -146,24 +237,13 @@ const MarketDesk=(()=>{
           const range=select(plot,name+' range',{21:'1M',63:'3M',126:'6M',252:'1Y',all:'All'},'252',draw);
           const graph=block(plot,'history-plot');
           function draw(){
-            graph.replaceChildren();
             const sample=range.value==='all'?sessions:sessions.slice(-Number(range.value));
-            const values=sample.filter(r=>Number.isFinite(r[k]));
-            spark(graph,values.map(r=>r[k]));
-            const line=graph.querySelector('polyline');
-            if(line){
-              const area=line.cloneNode();
-              area.setAttribute('points','0,88 '+line.getAttribute('points')+' 300,88');
-              area.setAttribute('fill',k==='ad'?'var(--accent)':'var(--cyan)');
-              area.setAttribute('opacity','.09');
-              line.before(area);
-            }
-            element(graph,'small',values.length?values[0].time+' — '+values.at(-1).time+' · '+values.length+' observations':'No eligible observations');
+            historyChart(graph,sample,k,name);
           }
           draw();
         }
         element(gauge,'p','20D highs / lows · '+row.high+' / '+row.low+' of '+row.extremes);
-        sentimentResearch(content,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions);
+        sentimentResearch(root,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions,true);
         const dist={};
         for(const [s,a] of series){
           if(!a.at(-1))continue;
@@ -176,8 +256,6 @@ const MarketDesk=(()=>{
       }catch(e){progress.textContent=e.message;report(null);}finally{content.removeAttribute('aria-busy');}
     }
     refreshSentiment();
-    const info=element(box,'details');element(info,'summary','Methodology & limitations');
-    element(info,'p','Equal-weight midrank percentiles vs up to 120 prior sessions (60 required). IHSG 20-session return and inverse realized volatility, net advances, net new 20-session highs and signed volume share. Minimum 20 stocks and half of archive membership. Point-in-time membership unavailable. Missing sessions omitted. Five 20-point bands from Extreme Fear to Extreme Greed.');
   }
   async function overview(root,grid){
     const rows=current();
@@ -189,7 +267,7 @@ const MarketDesk=(()=>{
     const ma=rows.filter(r=>r.ma200>0);
 
     element(summary,'span','Value proxy '+(total.length?fmt(total.reduce((s,r)=>s+r.tx_miliar,0))+' bn · '+total.length+' symbols':'—'));
-    element(summary,'span','Above MA200 · '+(ma.length?pct(100*ma.filter(r=>r.close>r.ma200).length/ma.length)+' / '+ma.length:'—'));
+    element(summary,'span','Above MA200 · '+(ma.length?Math.round(100*ma.filter(r=>r.close>r.ma200).length/ma.length)+'%'+' / '+ma.length:'—'));
     const provenance=element(summary,'details');
     element(provenance,'summary','Sources');
     const info=block(provenance,'source-info');
@@ -203,7 +281,7 @@ const MarketDesk=(()=>{
     const opportunities=element(grid,'article');
     opportunities.append(section.querySelector('.pro-setups'));
     grid.prepend(opportunities);
-    section.querySelector('.pro-brief').append(root.querySelector('.overview-links'));
+    opportunities.append(root.querySelector('.overview-links'));
     pulse.after(grid,section);
     pulse.before(summary);
     summary.prepend(root.querySelector('.coverage-note'));
@@ -213,26 +291,28 @@ const MarketDesk=(()=>{
     const tabs=element(root,'nav');tabs.className='market-tabs';
     document.querySelector('#shell-head h1').after(tabs);
     const mobile=tabs.cloneNode();root.prepend(mobile);
-    const home=action(tabs,'Overview',()=>root.showDepth(false));
-    const detail=action(tabs,'Sentiment & Breadth',()=>root.showDepth(true));
-    const mobileHome=action(mobile,'Overview',()=>root.showDepth(false));
-    const mobileDetail=action(mobile,'Sentiment & Breadth',()=>root.showDepth(true));
     const breadth=pulse.querySelector('.breadth');
-    root.showDepth=active=>{
-      mobileHome.setAttribute('aria-pressed',!active);
-      mobileDetail.setAttribute('aria-pressed',active);
-      root.classList.toggle('with-depth',active);
-      home.setAttribute('aria-pressed',!active);
-      detail.setAttribute('aria-pressed',active);
-      if(active){
-        risk.before(breadth);
-        if(!depth.querySelector('#annual-range'))extremesPanel(depth);
-      }else pulse.append(breadth);
-      root.parentElement.scrollTop=0;
-    };
     const risk=root.querySelector('.risk-strip');
+    const range=block(root,'range-view');
+    const controls=[];
+    for(const bar of [tabs,mobile]){
+      for(const [id,title] of [['overview','Overview'],['sentiment','Sentiment & Breadth'],['range','52-Week Range']]){
+        controls.push([id,action(bar,title,()=>show(id))]);
+      }
+    }
+    function show(id){
+      for(const [key,button] of controls)button.setAttribute('aria-pressed',id===key);
+      root.classList.toggle('with-depth',id!=='overview');
+      depth.hidden=id!=='sentiment';
+      range.hidden=id!=='range';
+      if(id==='sentiment')risk.before(breadth);
+      else pulse.append(breadth);
+      if(id==='range'&&!range.childElementCount)extremesPanel(range);
+      root.parentElement.scrollTop=0;
+    }
+    root.showDepth=active=>show(active?'sentiment':'overview');
     sentiment(depth,report);
-    depth.append(risk);
+    depth.append(risk,section.querySelector('.participation'));
     root.showDepth(destination==='sentiment');
     destination=null;
     const panel=element(section,'article');panel.className='overview-news';
@@ -249,6 +329,7 @@ const MarketDesk=(()=>{
       element(line,'small',[a.source,a.day||'Time unverified'].filter(Boolean).join(' · '));
     }
     if(!news.length)element(panel,'p','No archived headlines available');
+    discoveryLinks(panel,market.getSnapshot('IHSG'));
 
 
   }
@@ -421,5 +502,5 @@ const MarketDesk=(()=>{
     if(destination&&Object.hasOwn(modes,destination))mode.value=destination;
     destination=null;reset();
   }
-  return {jump,rotation,overview,groups,map:root=>heatmap(root,current())};
+  return {jump,rotation,overview,methodology,groups,map:root=>heatmap(root,current())};
 })();

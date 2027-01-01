@@ -133,7 +133,7 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home.with-depth>.pro-pulse{display:none}
 #shell-page .market-home .sentiment-data[aria-busy]{height:230px;background:linear-gradient(110deg,var(--chrome),var(--bg-sub),var(--chrome));border-radius:10px}
 #shell-page .market-home #sentiment{padding:0;background:none;border:0}
-#shell-page .market-home #sentiment .sentiment-data{grid-template-columns:5fr 7fr;gap:14px}
+#shell-page .market-home #sentiment .sentiment-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #shell-page .market-home #sentiment :is(.gauge,.sentiment-parts,.breadth-line){border:var(--hairline);border-radius:12px;background:var(--bg-panel);padding:16px}
 #shell-page .market-home #sentiment .sentiment-track{width:min(245px,100%)}
 #shell-page .market-home #sentiment .sentiment-track:before{background:conic-gradient(from 270deg,var(--bear),var(--accent) 24%,var(--bull) 48%);mask:radial-gradient(closest-side,transparent 84%,black 85%)}
@@ -145,9 +145,6 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home .part:nth-child(4) .part-fill{background:var(--bear)}
 #shell-page .market-home .breadth-line h3{display:inline-block}
 #shell-page .market-home .breadth-line select{float:right;margin:0}
-#shell-page .market-home .history-plot{clear:both;padding-top:12px}
-#shell-page .market-home .history-plot svg{width:100%;height:158px;background:repeating-linear-gradient(transparent 0 38px,var(--border-main) 39px)}
-#shell-page .market-home .breadth-line:nth-child(4) polyline{stroke:var(--accent)}
 @media(min-width:1140px){
  #shell-page .market-home .market-tabs{display:none}
  #shell-head:has(.market-tabs){height:56px}
@@ -230,3 +227,62 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home .overview-bottom .brief-lead{max-width:none}
 #shell-page .market-home .session-line details{margin-left:auto}
 #shell-page .market-home .overview-grid .snapshot-tabs h3{font:700 15px var(--ui-font);text-transform:none;letter-spacing:0}
+
+/* Market commentary and analytical views */
+#shell-page .market-home .overview-bottom .pro-brief{padding:18px 20px;gap:12px;align-content:center}
+#shell-page .market-home .overview-bottom .pro-brief p{font:400 15px/1.65 var(--ui-font);color:var(--text-main)}
+.pro-brief .direction-bull{color:var(--bull)}
+.pro-brief .direction-bear{color:var(--bear)}
+.pro-brief .direction-mixed{color:var(--trajectory)}
+#shell-page .market-home .snapshot-card .market-table table{font:12px/1.35 var(--figures);font-variant-numeric:tabular-nums}
+#shell-page .market-home .snapshot-card .market-table :is(th,td){padding:0 6px;height:32px;vertical-align:middle;text-align:right}
+#shell-page .market-home .snapshot-card .market-table :is(th,td):first-child{text-align:left}
+#shell-page .market-home .snapshot-card .market-table button:not(#screener-drawer *){font:600 12px/1.35 var(--figures);color:var(--text-main);margin:0;padding:0;border:0;background:none;min-height:0}
+#shell-page .market-home .snapshot-card .market-table button:hover{color:var(--accent);text-decoration:underline}
+#shell-page .market-home>[hidden],.history-grid [hidden]{display:none}
+#shell-page .market-home .market-depth:not([hidden]){display:flex;flex-direction:column;gap:14px;min-width:0}
+#shell-page .market-home .market-depth>*{margin:0;min-width:0}
+#shell-page .market-home .market-depth .breadth{height:auto;min-height:0;flex:none;grid-template-rows:auto;grid-auto-rows:auto;gap:7px;border:0;background:transparent}
+#shell-page .market-home .market-depth .breadth>div{min-height:0;padding:9px 12px}
+#shell-page .market-home .market-depth .breadth-strip{height:5px;grid-column:1/-1}
+#shell-page .market-home .market-depth .participation{font:11px/1.55 var(--figures);color:var(--text-muted)}
+#shell-page .market-home .market-depth .participation p{margin:3px 0}
+#shell-page .market-home .market-depth #sentiment-research{order:1}
+#shell-page .market-home #sentiment .sentiment-data{align-items:stretch}
+#shell-page .market-home #sentiment .sentiment-parts{display:grid;grid-template-rows:auto repeat(5,1fr);align-items:center}
+#shell-page .market-home #sentiment .part{margin:0}
+#shell-page .market-home #sentiment .breadth-line{padding:14px 16px;--trace:var(--cyan)}
+#shell-page .market-home #sentiment .breadth-line:nth-child(4){--trace:var(--trajectory)}
+#shell-page .market-home .history-plot{clear:both;padding-top:1px}
+.market-home .history-grid{position:relative;height:clamp(155px,20vh,200px);margin:18px 6px 24px 56px;cursor:crosshair;touch-action:pan-y}
+#shell-page .market-home .history-grid svg{display:block;width:100%;height:100%;overflow:visible}
+.history-grid polygon{fill:var(--trace);opacity:.09}
+.history-grid polyline{stroke:var(--trace);stroke-width:1.7;stroke-linejoin:round;fill:none}
+.history-grid small{position:absolute;white-space:nowrap;pointer-events:none}
+.history-y{right:100%;transform:translateY(-50%);padding-right:8px}
+.history-rule{position:absolute;width:100%;height:1px;background:var(--border-main);pointer-events:none}
+.history-x{top:calc(100% + 6px)}
+.history-grid output{position:absolute;background:var(--chrome);color:var(--text-main);padding:7px 9px;font:11px var(--figures);border:var(--hairline);border-radius:5px;pointer-events:none}
+.history-cross,.history-dot{position:absolute;pointer-events:none;width:7px;height:7px;border-radius:50%;background:var(--trace);transform:translate(-50%,-50%)}
+.history-cross.missing{background:transparent}
+.history-cross:after,.history-cross:not(.missing):before{content:'';position:absolute;left:50%;top:50%;opacity:.65}
+.history-cross:after{height:var(--plot-height);border-left:1px dashed var(--text-muted);transform:translateY(var(--cross-y))}
+.history-cross:not(.missing):before{width:var(--plot-width);border-top:1px dashed var(--text-muted);transform:translateX(var(--cross-x))}
+@media(max-width:740px){
+ #shell-page .market-home .market-tabs{flex-wrap:wrap;gap:2px}
+ #shell-page .market-home .market-tabs button:not(#screener-drawer *){font-size:11px;padding:6px 3px;margin:0}
+ #shell-page .market-home .history-grid{margin-left:46px}
+ #shell-page .market-home .history-x{font-size:10px}
+ #shell-page .market-home .overview-bottom .pro-brief{padding:14px}
+}
+#shell-page .market-home #sentiment-research{padding:16px}
+#shell-page .market-home #sentiment-research>h3{display:inline-block;margin-right:12px}
+#shell-page .market-home #sentiment-research>section{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#shell-page .market-home #sentiment-research>section>:is(p,.market-table:first-of-type){grid-column:1/-1}
+#shell-page .market-home #sentiment-research p{margin:0;color:var(--text-muted);font:12px/1.5 var(--figures)}
+#shell-page .market-home #sentiment-research .market-table{min-width:0;overflow:auto}
+#shell-page .market-home #sentiment-research td{font-size:12px}
+#shell-page .market-home .range-view .market-table{max-height:none}
+@media(max-width:850px){
+ #shell-page .market-home #sentiment-research>section{grid-template-columns:100%}
+}

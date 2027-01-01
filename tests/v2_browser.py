@@ -50,9 +50,7 @@ with sync_playwright() as pw:
                         assert 'equities' in p.locator('.coverage-note').inner_text()
                         p.get_by_role('button', name='View details →').click()
                         assert 'annualized' in p.locator('.risk-strip').inner_text()
-                        p.locator('.risk-strip summary').click()
-                        assert '252' in p.locator('.risk-strip details').inner_text()
-                        p.locator('.risk-strip summary').click()
+                        assert not p.locator('.market-depth details').count()
                 if route=='screener':
                     p.wait_for_selector('.intel tbody button')
                 if width<768:

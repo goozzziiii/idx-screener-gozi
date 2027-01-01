@@ -36,28 +36,55 @@ const DailyBrief=(()=>{
     const seen=new Set();
     return sorted.filter(r=>key!=='Sector Leaders'||(!seen.has(r.sector)&&seen.add(r.sector)));
   }
+  // Direction and participation come from the same dated sample used by summary().
+  function commentary(index,{enough,up,down}){
+    const date=index?.last_date,change=index?.change_pct;
+    if(!date||!valid(change))return {
+      tone:'mixed',lead:'Arah IHSG belum tersedia',reason:'karena perubahan indeks tidak tercatat.',
+      condition:'Jika data penutupan tersedia,',outlook:'arah indeks dapat dibandingkan dengan partisipasi saham pada sesi berikutnya.'
+    };
+    const move=change>0?'IHSG menguat':change<0?'IHSG melemah':'IHSG ditutup mendatar';
+    if(!enough)return {
+      tone:'mixed',lead:move,reason:'tetapi cakupan saham belum cukup untuk menilai kekuatan pergerakan ini.',
+      condition:'Jika cakupan membaik',outlook:'pada sesi berikutnya, perbandingan saham naik dan turun dapat menunjukkan apakah pasar mengikuti arah indeks.'
+    };
+    if(change>0&&up>down)return {
+      tone:'bull',lead:move,reason:'dan lebih banyak saham naik daripada turun.',
+      condition:'Jika kenaikan tetap meluas',outlook:'pada sesi berikutnya, IHSG berpeluang melanjutkan penguatan. Dominasi saham turun akan melemahkan dukungan itu.'
+    };
+    if(change<0&&down>up)return {
+      tone:'bear',lead:move,reason:'dan lebih banyak saham turun daripada naik.',
+      condition:'Jika saham turun kembali mendominasi',outlook:'pada sesi berikutnya, tekanan jual bisa berlanjut. Pemulihan yang meluas akan melemahkan sinyal ini.'
+    };
+    return {
+      tone:'mixed',lead:move,reason:up===down?'dengan jumlah saham naik dan turun yang seimbang.':
+        (change===0?'sementara ':'meski ')+(up>down?'lebih banyak saham naik.':'lebih banyak saham turun.'),
+      condition:'Jika partisipasi tetap beragam',outlook:'pada sesi berikutnya, arah pasar masih sulit dinilai. Pergerakan indeks yang sejalan dengan mayoritas saham akan memberi petunjuk lebih kuat.'
+    };
+  }
   function mount(parent,rows,size){
     const {block,select,fmt,open}=ResearchDesk;
     const index=market.getSnapshot('IHSG'),date=index?.last_date;
-    const {up,down,flat,n,enough,groups}=summary(index,rows,size);
-    const box=element(parent,'article'),head=block(box,'intel-bar');
-    element(head,'h2','Daily Market Brief');
-    const change=index?.change_pct;
-    const direction=!valid(change)?'belum tersedia':change===0?'tidak berubah':(change>0?'menguat ':'melemah ')+fmt(Math.abs(change))+'%';
-    const participation=!enough?'Cakupan terbatas untuk membaca partisipasi pasar.':
-      up===down?'Jumlah saham yang naik dan turun berimbang.':
-      up>down?'Lebih banyak saham menguat daripada melemah.':'Lebih banyak saham melemah daripada menguat.';
-    element(box,'p','IHSG '+direction+'. '+participation).className='brief-lead';
-    const regime=element(box,'div');
+    const sample=summary(index,rows,size);
+    const {up,down,flat,n,enough,groups}=sample;
+    const box=element(parent,'article');
+    box.className='pro-brief';
+    element(box,'h2','Daily Market Brief');
+    const copy=commentary(index,sample);
+    for(const [prefix,phrase,body] of [[date?'Pada '+date+', ':'',copy.lead,copy.reason],['',copy.condition,copy.outlook]]){
+      const paragraph=element(box,'p',prefix);
+      element(paragraph,'strong',phrase).className='direction-'+copy.tone;
+      paragraph.append(' '+body);
+    }
+    const regime=element(parent,'div');
     regime.className='brief-regime';
     const mood=parent.parentElement.querySelector('.pro-mood');
     if(mood){
       mood.append(regime);
       action(mood,'View details →',()=>parent.parentElement.showDepth(true));
     }
-    const metrics=element(box,'details');
-    element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
-    element(metrics,'small','Minimal 20 saham dan separuh universe. Regime memakai 5 komponen sentimen berbobot sama. Lihat IDX Sentiment untuk rincian.');
+    const metrics=block(parent,'participation');
+    element(metrics,'strong','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
     if(enough){
       const lines=[];
       if(up/n>=.7)lines.push('Kenaikan meluas ≥70%');
@@ -69,13 +96,10 @@ const DailyBrief=(()=>{
         if(pool.length>=Math.max(20,size/2))lines.push(label+' pada '+pool.filter(r=>r[field]>=cut).length+'/'+pool.length);
       }
       if(lines.length)element(metrics,'p',lines.join(' · '));
-      if(lines.some(l=>l.includes('tetapi')||l.includes('meski')))element(box,'p',lines.find(l=>l.includes('tetapi')||l.includes('meski')));
-      if(groups.length>=2)element(box,'p','Sektor terkuat / terlemah · rata-rata setara ≥5 saham · '+
+      if(groups.length>=2)element(metrics,'p','Sektor terkuat / terlemah · rata-rata setara ≥5 saham · '+
         [groups[0],groups.at(-1)].map(g=>g.name+' '+fmt(g.mean)+'% (n='+g.n+')').join(' / '));
     }
-    box.className='pro-brief';
-    const setups=block(box,'pro-setups');
-    discoveryLinks(box,index);
+    const setups=block(parent,'pro-setups');
     const bar=block(setups,'intel-bar');
     element(bar,'strong','Market Opportunities');
     const picker=select(bar,'Setup',Object.fromEntries(Object.keys(rules).map(k=>[k,k])),Object.keys(rules)[0],draw);
@@ -85,7 +109,7 @@ const DailyBrief=(()=>{
     async function draw(){
       const id=++job,key=picker.value,[field,,reason,sign=1]=rules[key];
       list.replaceChildren();
-      element(list,'small',reason+' · value proxy ≥ Rp10 bn · missing excluded · descriptive only');
+      element(list,'small',reason+' · value proxy ≥ Rp10 bn · missing excluded');
       const pool=rows.filter(r=>valid(r.tx_miliar)&&r.tx_miliar>=10);
       let data=pool;
       if(key.startsWith('Confirmed')||field==='compression'){
@@ -127,7 +151,6 @@ const DailyBrief=(()=>{
       }
     }
     draw();
-    element(metrics,'small','Sentimen deskriptif, bukan prediksi.');
     let resolved=false;
     const gauge=element(regime,'span');
     gauge.className='sentiment-track empty';
@@ -161,6 +184,6 @@ const DailyBrief=(()=>{
       }
     }
   }
-  return {summary,rank,mount};
+  return {summary,rank,commentary,mount};
 })();
 if(typeof module!=='undefined')module.exports=DailyBrief;

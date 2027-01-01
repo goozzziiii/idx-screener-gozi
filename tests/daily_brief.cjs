@@ -19,3 +19,11 @@ assert.deepEqual(articles[0].symbols,[]);
 assert.deepEqual(articles[2].sectors,['Banks']);
 assert.equal(articles[2].category,'Corporate');
 console.log('Daily brief and news fixtures passed');
+for(const [change,up,down,tone] of [[2,14,6,'bull'],[-1,4,16,'bear'],[1,8,12,'mixed'],[0,10,10,'mixed']]){
+  const index={...base,change_pct:change};
+  const summary=brief.summary(index,rows.map((row,i)=>({...row,change_pct:i<up?1:-1})),20);
+  assert.equal(summary.down,down);
+  assert.equal(brief.commentary(index,summary).tone,tone);
+  assert.equal(brief.commentary(index,{...summary,enough:false}).tone,'mixed');
+}
+assert.equal(brief.commentary(null,{}).tone,'mixed');

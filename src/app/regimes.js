@@ -6,9 +6,10 @@ function regimeTable(parent,headers,rows){
     row.forEach(v=>element(tr,'td',v??'—'));
   }
 }
-function sentimentResearch(parent,index,universe,sessions){
-  const box=element(parent,'details');box.id='sentiment-research';
-  element(box,'summary','Forward research · sentiment regimes');
+function sentimentResearch(parent,index,universe,sessions,inline=false){
+  const box=element(parent,inline?'article':'details');box.id='sentiment-research';
+  if(inline)element(box,'h3','Sentiment Regimes');
+  else element(box,'summary','Forward research · sentiment regimes');
   const horizon=ResearchDesk.select(box,'Sentiment horizon',{1:'1 session',5:'5 sessions',20:'20 sessions'},'5',draw);
   const panel=element(box,'section');
   function draw(){
@@ -16,14 +17,15 @@ function sentimentResearch(parent,index,universe,sessions){
     const {summary,components,reference,counts}=RegimeStudy.sentiment(index,universe,sessions,+horizon.value);
     const pct=v=>v==null?'—':(100*v).toFixed(2)+'%',r=v=>v==null?'—':v.toFixed(3);
     if(!summary[0].n)return element(panel,'p','Insufficient eligible forward observations');
-    element(panel,'p','IHSG mean forward return · first 70% vs held-out 30%. Overlapping observations, no optimization. All = unconditional eligible dates. Excess uses current-member proxy minus IHSG.');
+    element(panel,'p',inline?'IHSG mean forward return · earlier 70% / held-out 30% · overlapping sessions':'IHSG mean forward return · first 70% vs held-out 30%. Overlapping observations, no optimization. All = unconditional eligible dates. Excess uses current-member proxy minus IHSG.');
     regimeTable(panel,['Regime','n','Earlier','Later','Later n','Excess','Paired n'],
       summary.map(s=>[s.label,s.n,pct(s.early),pct(s.late),s.held,pct(s.excess),s.paired]));
-    element(panel,'p','Pearson vs future IHSG · equal weights '+r(reference)+' · omit one component at a time. Descriptive only.');
+    element(panel,'p','Pearson vs future IHSG · equal weights '+r(reference)+(inline?'':' · omit one component at a time. Descriptive only.'));
     regimeTable(panel,['Component','r','Omitted score r'],components.map(c=>[c.name,r(c.r),r(c.leaveOut)]));
     regimeTable(panel,['Consecutive sessions','Count'],counts);
   }
-  box.ontoggle=()=>{if(box.open&&!panel.childElementCount)draw();};
+  if(inline)draw();
+  else box.ontoggle=()=>{if(box.open&&!panel.childElementCount)draw();};
 }
 function rotationResearch(parent,group,window,tf){
   const box=element(parent,'details');box.className='rotation-research';

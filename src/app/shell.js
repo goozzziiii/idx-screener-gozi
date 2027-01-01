@@ -205,12 +205,13 @@ function initShell() {
       const group=label=>{const box=element(page,'section');element(box,'h2',label);return box;};
       const center=element(page,'div');center.className='system-center';
       const tabs=element(center,'nav');tabs.ariaLabel='System Control Center';
-      const sections=['Data Health','Appearance','Workspace','Storage','About'].map(group);
+      const sections=['Data Health','Appearance','Workspace','Storage','About','Methodology & Disclosures'].map(group);
       function show(i){
         sections.forEach((s,j)=>{s.hidden=i!==j;tabs.children[j].setAttribute('aria-pressed',i===j);});
       }
       sections.forEach((s,i)=>{action(tabs,s.firstChild.textContent,()=>show(i));center.append(s);});
-      const [health,appearance,workspace,storage,about]=sections;
+      const [health,appearance,workspace,storage,about,methods]=sections;
+      MarketDesk.methodology(methods);
       dataHealth(health);transferSettings(storage);buildIdentity(element(about,'article'));
       action(workspace,'Open chart',()=>navigate('chart'));
       action(workspace,'Keyboard shortcuts',shortcutHelp);

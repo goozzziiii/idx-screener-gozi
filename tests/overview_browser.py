@@ -15,7 +15,7 @@ with sync_playwright() as pw:
         assert 'Insufficient' in page.locator('.brief-regime').inner_text()
         assert not page.locator('#sentiment').is_visible()
         assert not page.locator('#equity-map,#annual-range,.market-leaders').count()
-        assert page.locator('.overview-news a').count() <= 4
+        assert page.locator('.overview-news > p > a').count() <= 4
         plot = page.locator('.pro-pulse svg')
         assert plot.locator('[data-series=ma]').evaluate('line=>line.points.length') == 30
         history = page.evaluate("async()=> (await Intelligence.history('IHSG'))['1d'].candles")
@@ -32,13 +32,23 @@ with sync_playwright() as pw:
             sizes = page.locator('.pro-pulse > *').evaluate_all('els=>els.map(e=>[e.offsetWidth,e.offsetHeight])')
             assert len(set(h for w,h in sizes)) == 1
             assert abs(sizes[0][0]/sum(w for w,h in sizes)-.4) < .01
-        for label in ('High RVOL', 'Global', 'View details →', 'Overview'):
+        brief = page.locator('.pro-brief')
+        assert brief.locator('p').count() == 2
+        assert brief.locator('strong.direction-mixed').count() == 2
+        assert not brief.locator('button,details').count()
+        assert page.evaluate("document.querySelector('.pro-brief').textContent.includes(market.getSnapshot('IHSG').last_date)")
+        for label in ('High RVOL', 'Global', 'View details →', '52-Week Range', 'Overview'):
             page.get_by_role('button', name=label, exact=True).click()
             assert page.evaluate('document.querySelector("#shell-page").scrollWidth<=document.querySelector("#shell-page").clientWidth')
             if label == 'High RVOL':
                 assert page.locator('.market-home').get_by_text('RVOL', exact=True).is_visible()
-            if label == 'View details →':
+            if label == '52-Week Range':
                 page.wait_for_selector('#annual-range table')
+                assert not page.locator('#sentiment').is_visible()
+            if label == 'View details →':
+                assert not page.locator('#annual-range').count()
+                assert page.locator('article#sentiment-research').is_visible()
+                assert not page.locator('.market-depth details').count()
                 assert page.locator('#sentiment').is_visible()
                 page.select_option('[aria-label="Sentiment history range"]', '21')
                 assert page.locator('.history-plot').count() == 2
@@ -58,6 +68,9 @@ with sync_playwright() as pw:
             assert plot.locator('[data-series=ma]').evaluate_all('lines=>lines.map(l=>l.points.length)') == [5,5]
             plot.hover()
             assert 'MA20 —' in page.locator('.pro-pulse output').inner_text()
+        page.evaluate("goziShell.navigate('settings')")
+        page.get_by_role('button', name='Methodology & Disclosures').click()
+        assert 'midrank' in page.locator('.system-center section:visible').inner_text()
         assert not errors, errors
         page.close()
         print('Passed', width)

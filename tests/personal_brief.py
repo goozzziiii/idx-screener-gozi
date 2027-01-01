@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     page.goto(f'http://127.0.0.1:{port}/#/market/overview')
     page.wait_for_selector('.pro-mood')
     assert page.evaluate("localResearchMode() && document.querySelector('meta[name=gozi-local]').content==='Historical validation'")
-    page.wait_for_function("document.querySelector('.pro-brief').textContent.includes('deskriptif')")
+    page.wait_for_function("document.querySelectorAll('.pro-brief p').length===2")
     page.wait_for_selector('.sentiment-track i')
     assert page.evaluate("""async()=>{
       const row=(await privateStatus('/regime')).at(-1);

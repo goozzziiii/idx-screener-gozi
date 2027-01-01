@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     p.wait_for_selector('.sentiment-track i')
     p.get_by_role('button',name='View details →').click()
     p.wait_for_selector('.gauge small')
-    p.click('#sentiment-research summary')
+    assert p.locator('article#sentiment-research').is_visible()
     p.wait_for_selector('#sentiment-research table')
     p.select_option('[aria-label="Sentiment horizon"]','20')
     assert p.locator('#sentiment-research table').count()==3

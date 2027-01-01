@@ -141,7 +141,7 @@ async function renderMarketView(root,path) {
   for(const [key,title] of Object.entries({up:'Advancing',down:'Declining',flat:'Unchanged',above_ma20_pct:'Above MA20',above_ma50_pct:'Above MA50',bear_crt_count:'Bear CRT'})){
     const tile=element(stats,'div'),v=aligned?.breadth?.[key];
     const sample=key==='above_ma20_pct'?aligned?.breadth.ma20_count:key==='above_ma50_pct'?aligned?.breadth.ma50_count:null;
-    element(tile,'small',title+(sample!=null?' · '+sample:''));element(tile,'strong',number(v)+(key.endsWith('pct')&&Number.isFinite(v)?'%':''));
+    element(tile,'small',title+(sample!=null?' · '+sample:''));element(tile,'strong',key.endsWith('pct')&&Number.isFinite(v)?Math.round(v)+'%':number(v));
   }
   const count=element(stats,'small','MARKET BREADTH');
   stats.prepend(count);
@@ -153,8 +153,8 @@ async function renderMarketView(root,path) {
     strip.ariaLabel='Advancing, declining and unchanged';
     const total=counts.reduce((sum,n)=>sum+n,0);
     const legend=element(stats,'footer');
-    element(legend,'span',number(+(100*counts[0]/total).toFixed(1))+'% Up');
-    element(legend,'span',number(+(100*counts[1]/total).toFixed(1))+'% Down');
+    element(legend,'span',Math.round(100*counts[0]/total)+'% Up');
+    element(legend,'span',Math.round(100*counts[1]/total)+'% Down');
     counts.forEach((n,i)=>{
       const segment=element(strip,'span');
       segment.style.flex=n;
@@ -235,11 +235,9 @@ async function renderMarketView(root,path) {
     track.min=0;track.max=100;track.value=state.percentile;
     track.ariaLabel='Volatility percentile';
     element(risk,'small','Percentile '+number(state.percentile)+' · '+state.n+' prior windows');
-    const details=element(risk,'details');
-    element(details,'summary','Method');
-    element(details,'p','Sample SD of 20 daily price returns × √252. Mid-percentile versus the previous 60–252 overlapping windows. Quiet ≤20, Elevated ≥80. Observed sessions only. Descriptive, no forecast.');
   }else element(risk,'small','Unavailable · requires aligned coverage and at least 81 valid closes.');
   action(risk,'Factor Lab',()=>goziShell.navigate('research/factors'));
+  list.className='snapshot-card';
   const switcher=element(list,'div');switcher.className='snapshot-tabs';
   const title=element(switcher,'h3');
   const globalPanel=element(list,'section'),volumePanel=element(list,'section');
@@ -258,7 +256,12 @@ async function renderMarketView(root,path) {
   if(domestic)macro.unshift(['IHSG',domestic]);
   if(!macro.length) element(chart,'p','Macro snapshot unavailable');
   if(macro.length) show(...(macro.find(([k])=>k==='IHSG')||macro[0]));
-  table(globalPanel,['Market','Date','Close','Change'],macro.map(([name,r])=>[td=>action(td,name,()=>{show(name,r);chart.scrollIntoView({block:'nearest'});}),r.last_date,number(r.close),td=>change(td,r.change_pct)]));
+  const sameSession=Boolean(last?.time)&&macro.every(([,r])=>r.last_date===last.time);
+  const headings=sameSession?['Market','Close','Change']:['Market','Session','Close','Change'];
+  table(globalPanel,headings,macro.map(([name,r])=>{
+    const symbol=td=>action(td,name,()=>{show(name,r);chart.scrollIntoView({block:'nearest'});});
+    return [symbol,...(sameSession?[]:[r.last_date||'—']),number(r.close),td=>change(td,r.change_pct)];
+  }));
   const stocks=(aligned?.eligible||[]).map(market.getSnapshot).filter(r=>r?.last_date===last?.time&&Number.isFinite(r?.change_pct));
   const volume=stocks.filter(r=>Number.isFinite(r.vol_ratio)).sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8);
   element(volumePanel,'small','Highest relative volume · aligned equities');

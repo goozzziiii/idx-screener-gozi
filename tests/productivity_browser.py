@@ -16,7 +16,7 @@ with sync_playwright() as pw:
         p.locator('.lab details summary').first.click()
         assert '95% Wilson range' in p.locator('.lab details').first.inner_text()
         p.evaluate("goziShell.navigate('market/overview')")
-        p.get_by_role('button', name='View details →').click()
+        p.get_by_role('button', name='52-Week Range').click()
         p.wait_for_selector('#annual-range table')
         assert p.locator('#annual-range tr').count()==3
         assert not errors,errors
