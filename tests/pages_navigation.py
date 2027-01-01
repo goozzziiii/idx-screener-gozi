@@ -80,6 +80,7 @@ with sync_playwright() as pw:
         visit('market/overview')
         p.wait_for_selector('.sentiment-track')
         capture('overview')
+        visit('market/heatmap')
         p.locator('#equity-map').scroll_into_view_if_needed()
         p.locator('#equity-map .tiles button').first.hover()
         capture('treemap')

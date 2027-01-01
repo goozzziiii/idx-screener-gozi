@@ -9,7 +9,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.goto(os.getenv('GOZI_DEMO_URL','http://127.0.0.1:8139/')+'#/market/overview')
-        p.wait_for_selector('#sentiment')
+        p.wait_for_selector('.pro-mood')
         assert p.evaluate("screenerData.metadata.scope==='demo'")
         def shot(name):
             p.wait_for_timeout(300)

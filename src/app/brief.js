@@ -42,9 +42,6 @@ const DailyBrief=(()=>{
     const {up,down,flat,n,enough,groups}=summary(index,rows,size);
     const box=element(parent,'article'),head=block(box,'intel-bar');
     element(head,'h2','Daily Market Brief');
-    const {stale,status}=snapshotFreshness(date);
-    const coverage=(date||'—')+' · '+status+' · '+n+'/'+size;
-    element(head,'small',coverage);
     const change=index?.change_pct;
     const direction=!valid(change)?'belum tersedia':change===0?'tidak berubah':(change>0?'menguat ':'melemah ')+fmt(Math.abs(change))+'%';
     const participation=!enough?'Cakupan terbatas untuk membaca partisipasi pasar.':
@@ -55,8 +52,6 @@ const DailyBrief=(()=>{
     regime.className='brief-regime';
     const mood=parent.parentElement.querySelector('.pro-mood');
     if(mood){
-      const label=element(mood,'small','IHSG · '+coverage+' aligned');
-      label.className=stale?'coverage-warning':'coverage-caption';
       mood.append(regime);
       action(mood,'View details →',()=>parent.parentElement.showDepth(true));
     }
@@ -90,7 +85,7 @@ const DailyBrief=(()=>{
     async function draw(){
       const id=++job,key=picker.value,[field,,reason,sign=1]=rules[key];
       list.replaceChildren();
-      element(list,'small',reason+' · 1D · '+date+' · value proxy ≥ Rp10 bn · '+field+(sign===1?' ↓':' ↑')+' · missing excluded · descriptive only');
+      element(list,'small',reason+' · value proxy ≥ Rp10 bn · missing excluded · descriptive only');
       const pool=rows.filter(r=>valid(r.tx_miliar)&&r.tx_miliar>=10);
       let data=pool;
       if(key.startsWith('Confirmed')||field==='compression'){
@@ -111,7 +106,7 @@ const DailyBrief=(()=>{
       }
       const found=rank(data,key,date);
       if(!found.length)return element(list,'p','No eligible observations in this snapshot.');
-      if(stale)element(list,'strong','Archived matches only · not active signals');
+
       action(list,'Advanced Screener · '+found.length,()=>ResearchDesk.launch({dailySetup:reason+' · '+field+(sign===1?' ↓':' ↑')+' · Rp10 bn minimum',basket:{name:key+' · '+date,members:found.map(r=>r.ticker)}}));
       const shown=found.slice();
       if(sort.value==='ticker')shown.sort((a,b)=>a.ticker.localeCompare(b.ticker));
@@ -129,15 +124,6 @@ const DailyBrief=(()=>{
           const sel=document.querySelector('#shell-page [aria-label=Instrument]');
           if(sel){sel.value=r.ticker;sel.onchange();}
         });
-      }
-      const feed=await market.getNews();
-      if(id!==job||!list.isConnected||!feed?.articles)return;
-      const articles=NewsDesk.classify(feed.articles,shown.slice(0,5));
-      for(const line of list.querySelectorAll('[data-candidate]')){
-        const item=articles.find(a=>a.day===date&&a.symbols.includes(line.dataset.candidate));
-        if(!item)continue;
-        const ref=element(line,'a',item.source+' · '+item.title);
-        ref.href=item.url;ref.target='_blank';ref.rel='noopener noreferrer';
       }
     }
     draw();

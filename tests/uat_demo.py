@@ -42,8 +42,10 @@ with sync_playwright() as pw:
         }""")
         p.wait_for_selector('.sentiment-track i')
         assert p.locator('.part-fill').count()==5
+        p.get_by_role('button',name='View details →').click()
         p.locator('#sentiment').scroll_into_view_if_needed()
         shot('gauge-fixture')
+        p.evaluate("goziShell.navigate('market/heatmap')")
         p.locator('#equity-map').scroll_into_view_if_needed()
         assert p.locator('#equity-map .tiles button').count()==50
         p.locator('#equity-map .tiles button').first.hover()

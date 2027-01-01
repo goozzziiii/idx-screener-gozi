@@ -182,21 +182,29 @@ const MarketDesk=(()=>{
   async function overview(root,grid){
     const rows=current();
     const summary=block(root,'session-line');
-    const clock=block(root,'market-clock');marketClock(clock);
+    const freshness=snapshotFreshness(date());
+    const status=element(summary,'strong',freshness.status+(freshness.stale?' · not active signals':''));
+    if(freshness.stale)status.className='archive-warning';
     const total=rows.filter(r=>Number.isFinite(r.tx_miliar));
     const ma=rows.filter(r=>r.ma200>0);
-    element(summary,'strong','IDX · '+(date()||'—'));
+
     element(summary,'span','Value proxy '+(total.length?fmt(total.reduce((s,r)=>s+r.tx_miliar,0))+' bn · '+total.length+' symbols':'—'));
     element(summary,'span','Above MA200 · '+(ma.length?pct(100*ma.filter(r=>r.close>r.ma200).length/ma.length)+' / '+ma.length:'—'));
-    element(summary,'small','Last successful refresh '+(snapshotFreshness().refreshed||'unavailable'));
+    const provenance=element(summary,'details');
+    element(provenance,'summary','Sources');
+    const info=block(provenance,'source-info');
+    info.append(root.querySelector('.macro-source'));
+    element(info,'small','Last successful refresh '+(freshness.refreshed||'unavailable'));
+    marketClock(info);
 
-    const section=block(root,'research-stack');
+    const section=block(root,'overview-grid overview-bottom');
     const report=DailyBrief.mount(section,rows.filter(r=>market.coverage?.eligible?.includes(r.ticker)),stocks().length);
-    const pulse=root.querySelector('.pro-pulse'),leaders=root.querySelector('.market-leaders');
+    const pulse=root.querySelector('.pro-pulse');
     const opportunities=element(grid,'article');
     opportunities.append(section.querySelector('.pro-setups'));
     grid.prepend(opportunities);
-    pulse.after(grid,leaders,section);
+    section.querySelector('.pro-brief').append(root.querySelector('.overview-links'));
+    pulse.after(grid,section);
     pulse.before(summary);
     summary.prepend(root.querySelector('.coverage-note'));
     const depth=block(root,'research-stack');
@@ -217,39 +225,31 @@ const MarketDesk=(()=>{
       home.setAttribute('aria-pressed',!active);
       detail.setAttribute('aria-pressed',active);
       if(active){
-        pulse.after(depth);
-        depth.append(breadth);
-      }else{
-        pulse.append(breadth);
-        section.after(depth);
-      }
+        risk.before(breadth);
+        if(!depth.querySelector('#annual-range'))extremesPanel(depth);
+      }else pulse.append(breadth);
       root.parentElement.scrollTop=0;
     };
-    root.showDepth(destination==='sentiment');
+    const risk=root.querySelector('.risk-strip');
     sentiment(depth,report);
-    heatmap(root,rows);
-    extremesPanel(root);
-    if(destination&&destination!=='sentiment')document.getElementById(destination)?.scrollIntoView();
+    depth.append(risk);
+    root.showDepth(destination==='sentiment');
     destination=null;
-    const panel=element(root,'article');
-    element(panel,'h3','Archived headlines & releases');
-    const [feed,calendar,macro]=await Promise.all([market.getNews(),market.getCalendar(),market.getObservations()]);
+    const panel=element(section,'article');panel.className='overview-news';
+    const header=block(panel,'intel-bar');
+    element(header,'h3','Latest Headlines');
+    action(header,'News Intelligence →',()=>goziShell.navigate('news'));
+    const feed=await market.getNews();
     if(!panel.isConnected)return;
-    for(const item of Object.values(macro?.series||{})){
-      const value=item.history?.[item.as_of];
-      if(!Number.isFinite(value)||!item.name||!item.unit)continue;
-      element(panel,'p','BLS · '+item.name+' · '+item.as_of+' · '+fmt(value)+' '+item.unit+' · latest vintage, not a release timestamp');
-    }
     const news=NewsDesk.classify(feed?.articles||[],rows);
     for(const a of news.slice(0,4)){
       const line=element(panel,'p');
       const link=element(line,'a',a.title);
       link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
-      element(line,'small',' · '+[a.category,a.source,a.day||'Time unverified',a.symbols.join(', ')].filter(Boolean).join(' · '));
+      element(line,'small',[a.source,a.day||'Time unverified'].filter(Boolean).join(' · '));
     }
-    action(panel,'News Intelligence',()=>goziShell.navigate('news'));
     if(!news.length)element(panel,'p','No archived headlines available');
-    element(panel,'small','Economic schedule · '+(calendar?.events?.length??0)+' archived entries');
+
 
   }
   function rotation(root,data,table,svg){

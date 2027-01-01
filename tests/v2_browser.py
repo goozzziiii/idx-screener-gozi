@@ -47,7 +47,8 @@ with sync_playwright() as pw:
                 if route=='market/overview':
                     p.wait_for_selector('.pro-pulse svg')
                     if not old:
-                        assert 'aligned' in p.locator('.pro-mood').inner_text()
+                        assert 'equities' in p.locator('.coverage-note').inner_text()
+                        p.get_by_role('button', name='View details →').click()
                         assert 'annualized' in p.locator('.risk-strip').inner_text()
                         p.locator('.risk-strip summary').click()
                         assert '252' in p.locator('.risk-strip details').inner_text()

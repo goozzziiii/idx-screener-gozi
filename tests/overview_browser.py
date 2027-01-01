@@ -9,19 +9,55 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(os.environ['GOZI_DEMO_URL'] + '#/market/overview')
-        page.wait_for_selector('#sentiment .gauge')
+        page.wait_for_selector('#sentiment .gauge', state='attached')
         assert page.evaluate("screenerData.metadata.scope==='demo'")
         assert not page.locator('.sentiment-track i').count()
         assert 'Insufficient' in page.locator('.brief-regime').inner_text()
-        for label in ('Full history', '30 sessions', 'View details →', 'Overview'):
+        assert not page.locator('#sentiment').is_visible()
+        assert not page.locator('#equity-map,#annual-range,.market-leaders').count()
+        assert page.locator('.overview-news a').count() <= 4
+        plot = page.locator('.pro-pulse svg')
+        assert plot.locator('[data-series=ma]').evaluate('line=>line.points.length') == 30
+        history = page.evaluate("async()=> (await Intelligence.history('IHSG'))['1d'].candles")
+        rect = plot.bounding_box()
+        for offset in (0, 29):
+            window = history[len(history)-49+offset:len(history)-29+offset]
+            mean = sum(candle['close'] for candle in window) / 20
+            plot.hover(position={'x': 1 if offset == 0 else rect['width']-1, 'y': 30})
+            tip = page.locator('.pro-pulse output').inner_text()
+            assert window[-1]['time'] in tip
+            assert abs(float(tip.split('MA20 ')[1].replace(',', '.'))-mean) < .00051
+        if width >= 1366:
+            assert page.locator('#shell-page').evaluate('e=>e.scrollHeight<=innerHeight*1.5')
+            sizes = page.locator('.pro-pulse > *').evaluate_all('els=>els.map(e=>[e.offsetWidth,e.offsetHeight])')
+            assert len(set(h for w,h in sizes)) == 1
+            assert abs(sizes[0][0]/sum(w for w,h in sizes)-.4) < .01
+        for label in ('High RVOL', 'Global', 'View details →', 'Overview'):
             page.get_by_role('button', name=label, exact=True).click()
             assert page.evaluate('document.querySelector("#shell-page").scrollWidth<=document.querySelector("#shell-page").clientWidth')
+            if label == 'High RVOL':
+                assert page.locator('.market-home').get_by_text('RVOL', exact=True).is_visible()
             if label == 'View details →':
+                page.wait_for_selector('#annual-range table')
+                assert page.locator('#sentiment').is_visible()
                 page.select_option('[aria-label="Sentiment history range"]', '21')
                 assert page.locator('.history-plot').count() == 2
                 assert page.locator('.market-depth .breadth').is_visible()
         page.select_option('[aria-label="Setup"]', 'Unusual Volume')
         assert 'RVOL' in page.locator('.brief-list').inner_text()
+        # A missing session close breaks twenty windows, without compressing the timeline.
+        if width == 1440:
+            page.evaluate("""async()=>{
+              const source=await Intelligence.history('IHSG'), prior=Intelligence.history;
+              const copy=structuredClone(source);
+              copy['1d'].candles.at(-25).close=null;
+              Intelligence.history=async symbol=>symbol==='IHSG'?copy:prior(symbol);
+              goziShell.navigate('chart');goziShell.navigate('market/overview');
+            }""")
+            page.wait_for_selector('.pro-pulse svg')
+            assert plot.locator('[data-series=ma]').evaluate_all('lines=>lines.map(l=>l.points.length)') == [5,5]
+            plot.hover()
+            assert 'MA20 —' in page.locator('.pro-pulse output').inner_text()
         assert not errors, errors
         page.close()
         print('Passed', width)

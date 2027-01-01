@@ -22,7 +22,7 @@ with sync_playwright() as pw:
               source:'Synthetic · fixture',url:'https://example.org/'+i,tickers:[],
               title:['DEMO · Inflation update','DEMO · Earnings review','DEMO · Oil price bulletin','DEMO · Monetary policy'][i%4]+' #'+i,
               published_at:'2025-12-31T08:'+String(59-i)+':00Z'}))})""")
-            for path,selector in [('market/overview','#sentiment'),('news','.headlines a'),('screener','#intelligence'),('settings','#shell-page article')]:
+            for path,selector in [('market/overview','.pro-pulse svg'),('news','.headlines a'),('screener','#intelligence'),('settings','#shell-page article')]:
                 p.evaluate('path=>goziShell.navigate(path)',path)
                 p.locator(selector).first.wait_for()
                 p.wait_for_timeout(300)

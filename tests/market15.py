@@ -8,17 +8,22 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('request',lambda r:errors.append(r.url) if not r.url.startswith('http://127.0.0.1:8787/') else None)
     p.goto('http://127.0.0.1:8787/#/market/overview')
-    p.wait_for_selector('#sentiment')
+    p.wait_for_selector('.pro-pulse svg')
     assert p.evaluate("""()=>market.coverage.as_of===market.getSnapshot('IHSG').last_date&&
-      document.querySelector('.overview-grid article small').textContent.includes(market.coverage.as_of)""")
-    assert p.locator('#equity-map .tiles button').count()==613
+      document.querySelector('#shell-head .pro-source').textContent.includes(market.coverage.as_of)""")
+    assert not p.locator('#equity-map').count()
     p.wait_for_selector('.sentiment-track i')
+    p.get_by_role('button',name='View details →').click()
     p.wait_for_selector('.gauge small')
     p.click('#sentiment-research summary')
     p.wait_for_selector('#sentiment-research table')
     p.select_option('[aria-label="Sentiment horizon"]','20')
     assert p.locator('#sentiment-research table').count()==3
     print('sentiment passed')
+    p.evaluate("goziShell.navigate('market/heatmap')")
+    p.wait_for_selector('#equity-map .tiles button',state='attached')
+    expected=p.evaluate("market.getSymbols().filter(s=>s!=='IHSG'&&market.getSnapshot(s).last_date===market.coverage.as_of).length")
+    assert p.locator('#equity-map .tiles button').count()==expected
     p.evaluate("goziShell.navigate('market/rotation')")
     p.select_option('[aria-label=Universe]','theme')
     assert p.locator('[aria-label=Basket] option').count()==31
