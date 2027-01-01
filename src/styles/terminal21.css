@@ -335,3 +335,128 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
  background:var(--digest-tag);color:var(--digest-muted);font:400 10px/1.5 var(--digest-mono);
 }
 @media(max-width:1023px){#shell-page .market-home .overview-grid.overview-bottom{grid-template-columns:100%}}
+
+/* Sector Rotation · synchronized plot, momentum ranking and inspector */
+#shell-page>.rotation-workspace{
+  --rrg-mono:"Overview JetBrains Mono",var(--figures);
+  --rrg-ui:"Overview Inter",var(--ui-font);
+  max-width:none;font:12px/1.45 var(--rrg-ui);display:flex;flex-direction:column;gap:10px;
+}
+#shell-page .rotation-workspace [hidden]{display:none}
+#shell-page .rotation-tabs{display:flex;gap:4px}
+#shell-page .rotation-tabs button:not(#screener-drawer *),#shell-head .rotation-tabs button{
+  transition:background .16s,color .16s;white-space:nowrap;padding-inline:12px;
+  font:600 13px "Overview Inter",var(--ui-font);border-radius:0;border:0;border-bottom:2px solid transparent;
+  background:none;color:var(--text-muted);margin:0;
+}
+#shell-head .rotation-tabs button:hover,#shell-page .rotation-tabs button:not(#screener-drawer *):hover{color:var(--text-main);background:var(--bg-hover)}
+#shell-head .rotation-tabs button[aria-pressed=true],#shell-page .rotation-tabs button:not(#screener-drawer *)[aria-pressed=true]{
+  color:var(--accent);background:var(--accent-soft);border-bottom-color:var(--accent)
+}
+@media(min-width:1140px){#shell-page .rotation-tabs{display:none}}
+#shell-page .rotation-workspace :is(button,select,input):not(#screener-drawer *){
+  max-width:100%;min-height:24px;margin:0;padding:4px 7px;font:500 11px/1.4 var(--rrg-mono);
+  border:var(--hairline);border-radius:5px;background:var(--bg-main);color:var(--text-main);accent-color:var(--accent)
+}
+#shell-page .rotation-workspace button:not(#screener-drawer *):hover{color:var(--accent);border-color:var(--accent)}
+#shell-page .rotation-workspace button:disabled{opacity:.45;cursor:default}
+#shell-page .rotation-workspace .rotation-tabs button:not(#screener-drawer *){flex:1;min-height:36px;padding-inline:3px}
+#shell-page .rotation-workspace .rotation-tabs button:not(#screener-drawer *)[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.rrg-controls,.rrg-options,.rrg-head,.rrg-foot,.rrg-actions,.rrg-preview,.rrg-name,.rrg-controls label,.rrg-phases{
+  display:flex;align-items:center;gap:8px;min-width:0
+}
+.rrg-controls,.rrg-options,.rrg-foot,.rrg-preview{flex-wrap:wrap}
+.rrg-controls{background:var(--bg-panel);border:var(--hairline);border-radius:8px;padding:8px 12px}
+.rrg-controls,.rrg-status,.rrg-options,.rrg-foot,.rrg-head span,.rrg-inspect p{
+  color:var(--text-muted);font:11px/1.5 var(--rrg-mono)
+}
+.rrg-status{padding-inline:3px;overflow-wrap:anywhere}
+.rrg-status span{margin-left:8px}
+#shell-page .rrg-controls select:not(#screener-drawer *){max-width:min(175px,100%)}
+#shell-page .rrg-controls input[type=range]:not(#screener-drawer *){width:78px;cursor:pointer;border:0;padding:0}
+.rrg-benchmark,.rrg-controls time,.rrg-phases{border:var(--hairline);padding:4px 7px;background:var(--bg-main);border-radius:5px}
+.rrg-benchmark{color:var(--accent)}
+.rrg-phases{gap:2px;padding:2px;flex-wrap:wrap}
+#shell-page .rrg-phases button:not(#screener-drawer *){font-size:10.5px;border:0;color:var(--text-muted);min-height:22px;padding:3px 6px}
+#shell-page .rrg-phases button:not(#screener-drawer *):is([aria-pressed=true],:hover){background:color-mix(in srgb,var(--phase) 14%,transparent);color:var(--phase)}
+#shell-page .rrg-controls .rrg-play:not(#screener-drawer *){margin-left:auto;background:var(--accent);color:#0a0c10;font-weight:700;min-width:97px}
+#shell-page .rotation-workspace .rotation-board{
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(365px,1fr);gap:12px;margin:0;
+  height:clamp(465px,calc(100dvh - 216px),980px)
+}
+#shell-page .rotation-board>article{margin:0;display:flex;flex-direction:column;padding:0;min-height:0;max-height:none;overflow:visible}
+.rrg-head,.rrg-foot{justify-content:space-between;padding:9px 13px;flex:none}
+.rrg-head{border-bottom:var(--hairline)}
+.rrg-head strong{font:600 12px var(--rrg-ui)}
+.rrg-head span,.rrg-foot{font-size:10px}
+.rrg-foot{border-top:var(--hairline);padding-block:7px}
+.rrg-surface{flex:1;position:relative;min-height:0;background:var(--bg-main)}
+#shell-page .rotation-workspace .rotation-plot{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;cursor:crosshair}
+#shell-page .rotation-workspace .rotation-plot text{font:600 10.5px var(--rrg-mono);stroke:var(--bg-main);stroke-width:2px}
+#shell-page .rotation-workspace .rotation-plot .rrg-tick{fill:var(--text-muted);font:10px var(--rrg-mono);stroke:none}
+#shell-page .rotation-workspace .rotation-plot .rrg-zone{opacity:.78;letter-spacing:.04em;stroke:none}
+.rotation-plot g{transition:opacity .14s}
+.rotation-plot g path{stroke-width:1.65px}
+.rotation-plot .rrg-focus path{stroke-width:2.6px}
+.rotation-plot .rrg-dim{opacity:.16}
+.rotation-plot g:not(.rrg-focus) :is(.rrg-ring,.rrg-extra){display:none}
+@media(prefers-reduced-motion:no-preference){
+  .rotation-plot .rrg-advance{stroke-dasharray:1;animation:rrg-step .48s ease-out}
+  @keyframes rrg-step{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.rrg-surface output,.rrg-surface .rotation-notice{position:absolute;pointer-events:none;background:var(--bg-panel);border:var(--hairline);border-radius:6px;padding:7px 10px;font:11px/1.5 var(--rrg-mono);max-width:calc(100% - 8px)}
+.rrg-surface .rotation-notice{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#shell-page #rotation-matrix .rrg-head select:not(#screener-drawer *){width:min(48%,200px);min-width:0}
+#rotation-matrix>.market-table{flex:1;min-height:0;scrollbar-width:thin}
+#shell-page #rotation-matrix table{table-layout:fixed;font:11px/1.4 var(--rrg-mono);border-collapse:separate;border-spacing:0}
+#shell-page #rotation-matrix :is(td,th){padding:7px 5px;font:inherit;vertical-align:middle}
+#shell-page #rotation-matrix :is(td,th):first-child{width:37%;padding-left:9px}
+#shell-page #rotation-matrix :is(td,th):last-child{width:20%;padding-right:9px}
+#shell-page #rotation-matrix th{font-size:9.5px;letter-spacing:.035em}
+#shell-page #rotation-matrix tr{cursor:pointer}
+#shell-page #rotation-matrix .rrg-hover td{background:var(--bg-hover)}
+#shell-page #rotation-matrix .rrg-current td{background:var(--accent-soft)}
+#shell-page #rotation-matrix .rrg-current td:first-child{box-shadow:inset 2px 0 var(--accent)}
+.rrg-name{gap:5px}
+.rrg-name i{width:7px;height:7px;border-radius:50%;flex:none}
+#shell-page #rotation-matrix .rrg-name input:not(#screener-drawer *){min-height:0;width:12px;height:12px;flex:none;padding:0}
+#shell-page #rotation-matrix .rrg-name button:not(#screener-drawer *){overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;min-width:0;min-height:0;color:inherit;padding:0;white-space:nowrap}
+#shell-page #rotation-matrix .rrg-current .rrg-name{color:var(--accent)}
+.rrg-badge{font:600 9.5px/1.5 var(--rrg-mono);padding:2px 4px;border-radius:4px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.rrg-inspect{background:color-mix(in srgb,var(--bg-main) 68%,var(--bg-panel));border-top:var(--hairline);border-radius:0 0 8px 8px;padding:11px 12px;display:grid;gap:8px}
+.rrg-inspect:empty,.rrg-more:empty{display:none}
+.rrg-inspect .rrg-head{padding:0;border:0}
+#shell-page .rrg-inspect h3{margin:0;text-transform:none;color:var(--text-main);font:700 14px var(--rrg-ui);overflow-wrap:anywhere}
+.rrg-inspect p{font-size:10px}
+.rrg-actions button{flex:1}
+#shell-page .rrg-actions button:not(#screener-drawer *):last-child{color:var(--accent);background:var(--accent-soft)}
+#shell-page .rrg-preview button:not(#screener-drawer *){font-size:10px;min-height:22px;padding:2px 5px}
+.rrg-preview{gap:5px}
+#shell-page .rrg-preview small{font:10px var(--rrg-mono)}
+.rrg-options{font-size:10.5px}
+.rrg-more{display:flex;flex-wrap:wrap;align-items:start;gap:8px}
+.rrg-more>details{flex:1 1 320px;min-width:0}
+.rotation-workspace details{padding:9px 12px;border:var(--hairline);border-radius:7px;background:var(--bg-panel)}
+.rotation-workspace summary{cursor:pointer;font-size:12px;color:var(--text-muted)}
+.rotation-workspace summary:hover{color:var(--accent)}
+.rotation-workspace details[open]>summary{margin-bottom:8px}
+.rotation-workspace details>.market-table{max-height:340px}
+@media(max-width:1200px){
+  #shell-page .rotation-workspace .rotation-board{grid-template-columns:minmax(0,7fr) minmax(345px,5fr)}
+}
+@media(max-width:960px){
+  #shell-page .rotation-workspace .rotation-board{grid-template-columns:minmax(0,1fr);height:auto}
+  #shell-page .rotation-board>article:first-child{height:clamp(375px,60dvh,580px)}
+  #shell-page #rotation-matrix{height:525px}
+  #shell-page .rrg-controls .rrg-play:not(#screener-drawer *){margin-left:0}
+}
+@media(max-width:520px){
+  #shell-page:has(.rotation-workspace){padding:8px}
+  .rrg-controls{padding:7px;gap:6px}
+  .rrg-controls .rrg-phases{width:100%;gap:0;justify-content:space-between}
+  #shell-page .rrg-phases button:not(#screener-drawer *){font-size:10px;padding-inline:4px}
+  .rrg-head>span:not(.rrg-badge){display:none}
+  #shell-page #rotation-matrix table{min-width:340px}
+  #shell-page .rrg-controls input[type=range]:not(#screener-drawer *){width:52px}
+  #shell-page .rotation-workspace .rotation-plot text{font-size:9px}
+}
