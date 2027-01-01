@@ -38,3 +38,7 @@ The selected historical store, its IHSG comparison calendar and archived profile
 Profile sectors and industries describe the current snapshot. Industry themes are derived from industry names. The archived `rrg` groups are sample baskets. Rotation uses equal-weight returns of eligible members even when a verified index list is selected.
 
 An optional daily equity row `membership` object must contain `verified: true`, a nonempty `source` and an `as_of` matching the IHSG session. The data producer must validate the source before setting this flag. Supported fields are `indices` (array of exact codes), `board`, `fca` and `syariah`. Verified ISSI, JII or JII70 membership supports the Syariah filter when there is no explicit Syariah flag. The archived dataset lacks this evidence. Missing classifications stay unavailable. A legacy boolean, stock price or traded value cannot establish eligibility. No membership feed is enabled.
+
+## Universe Master · BEI index membership
+
+[BEI index directory](https://www.idx.co.id/id/data-pasar/data-saham/indeks-saham) · [terms](https://idx.co.id/id/syarat-penggunaan/) · [offline review and coverage](docs/index-membership.md). Public redistribution permission has not been established. The only activation path is a manually reviewed, permitted local bundle for the exact Personal IHSG session. Both public assemblers reject membership in screener rows. No official constituent list is included here.

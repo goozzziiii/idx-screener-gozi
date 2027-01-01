@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from backend.gozi.personal import outside_git
-from backend.gozi import versions, archive, build_info
+from backend.gozi import versions, archive, build_info, membership
 from backend.gozi.production import load
 
 APP = Path(__file__).resolve().parents[2]
@@ -161,6 +161,8 @@ def server(directory, port=8787, historical=False):
             if path.resolve() != path or not path.is_file():
                 return self.send_error(404)
             content = path.read_bytes()
+            if name == "screener_idx.json":
+                content = membership.attach(root, content)
             if name == "index.html":
                 content = build_info.stamp(content.decode("utf-8"), build).encode()
                 content = content.replace(b"<head>", b'<head><meta name="gozi-local" content="' + status.encode() + b'">', 1)

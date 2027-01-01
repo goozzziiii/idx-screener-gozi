@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from backend.gozi import daily, personal, production, build_info
+from backend.gozi import daily, personal, production, build_info, public_assets
 
 
 OVERVIEW_FONTS = {"src/styles/overview-inter.woff2", "src/styles/overview-jetbrainsmono.woff2"}
@@ -38,6 +38,7 @@ def verify_site(site):
     if seen != expected:
         raise ValueError("incomplete synthetic data")
     screen = production.load(site / "data/screener_idx.json")
+    public_assets.reject_membership(screen)
     if (screen["metadata"]["scope"] != "demo" or screen["metadata"]["source"] != "Synthetic"
             or set(screen["1d"]["all_data"]) != symbols):
         raise ValueError("unexpected Pages universe")

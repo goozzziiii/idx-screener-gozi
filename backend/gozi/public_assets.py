@@ -10,7 +10,15 @@ from tempfile import TemporaryDirectory
 from . import build_info, production
 
 
+def reject_membership(screen):
+    # Personal reviews never establish redistribution rights on either public target.
+    for frame in production.FRAMES:
+        if any("membership" in row for row in screen.get(frame, {}).get("all_data", {}).values()):
+            raise ValueError("no public membership grant")
+
+
 def market_files(screen, coverage):
+    reject_membership(screen)
     meta = screen["metadata"]
     rows = screen["1d"]["all_data"]
     day = rows["IHSG"]["last_date"]
