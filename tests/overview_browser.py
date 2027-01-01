@@ -55,6 +55,7 @@ with sync_playwright() as pw:
                 assert page.locator('.market-depth .breadth').is_visible()
         page.select_option('[aria-label="Setup"]', 'Unusual Volume')
         assert 'RVOL' in page.locator('.brief-list').inner_text()
+        assert not page.locator('.snapshot-card td small').count()
         # A missing session close breaks twenty windows, without compressing the timeline.
         if width == 1440:
             page.evaluate("""async()=>{
@@ -62,9 +63,16 @@ with sync_playwright() as pw:
               const copy=structuredClone(source);
               copy['1d'].candles.at(-25).close=null;
               Intelligence.history=async symbol=>symbol==='IHSG'?copy:prior(symbol);
+              const test=market.getSnapshot('TEST');
+              market.getMacro=async()=>({macro:{
+                TEST:{...test,last_date:copy['1d'].candles.at(-2).time},
+                DEMO:market.getSnapshot('DEMO'),
+                UNDATED:{...test,last_date:null}
+              }});
               goziShell.navigate('chart');goziShell.navigate('market/overview');
             }""")
             page.wait_for_selector('.pro-pulse svg')
+            assert page.locator('.snapshot-card td small').all_inner_texts()==[history[-2]['time'],'Date unavailable']
             assert plot.locator('[data-series=ma]').evaluate_all('lines=>lines.map(l=>l.points.length)') == [5,5]
             plot.hover()
             assert 'MA20 —' in page.locator('.pro-pulse output').inner_text()

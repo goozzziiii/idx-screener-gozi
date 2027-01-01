@@ -252,15 +252,16 @@ async function renderMarketView(root,path) {
   snapshot(false);
   const macro=Object.entries(data?.macro||{}).filter(([k])=>k!=='IHSG');
   if(!macro.length)element(globalPanel,'p','Macro snapshot unavailable');
-  else element(globalPanel,'small','Independent sessions · archived close');
+  else element(globalPanel,'small',last?.time?'Archived close · '+last.time+' unless dated separately':'Independent sessions · archived close');
   if(domestic)macro.unshift(['IHSG',domestic]);
   if(!macro.length) element(chart,'p','Macro snapshot unavailable');
   if(macro.length) show(...(macro.find(([k])=>k==='IHSG')||macro[0]));
-  const sameSession=Boolean(last?.time)&&macro.every(([,r])=>r.last_date===last.time);
-  const headings=sameSession?['Market','Close','Change']:['Market','Session','Close','Change'];
-  table(globalPanel,headings,macro.map(([name,r])=>{
-    const symbol=td=>action(td,name,()=>{show(name,r);chart.scrollIntoView({block:'nearest'});});
-    return [symbol,...(sameSession?[]:[r.last_date||'—']),number(r.close),td=>change(td,r.change_pct)];
+  table(globalPanel,['Market','Close','Change'],macro.map(([name,r])=>{
+    const symbol=td=>{
+      action(td,name,()=>{show(name,r);chart.scrollIntoView({block:'nearest'});});
+      if(!last?.time||r.last_date!==last.time)element(td,'small',r.last_date||'Date unavailable');
+    };
+    return [symbol,number(r.close),td=>change(td,r.change_pct)];
   }));
   const stocks=(aligned?.eligible||[]).map(market.getSnapshot).filter(r=>r?.last_date===last?.time&&Number.isFinite(r?.change_pct));
   const volume=stocks.filter(r=>Number.isFinite(r.vol_ratio)).sort((a,b)=>b.vol_ratio-a.vol_ratio).slice(0,8);

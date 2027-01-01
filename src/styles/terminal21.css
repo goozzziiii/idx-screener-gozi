@@ -133,7 +133,7 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home.with-depth>.pro-pulse{display:none}
 #shell-page .market-home .sentiment-data[aria-busy]{height:230px;background:linear-gradient(110deg,var(--chrome),var(--bg-sub),var(--chrome));border-radius:10px}
 #shell-page .market-home #sentiment{padding:0;background:none;border:0}
-#shell-page .market-home #sentiment .sentiment-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#shell-page .market-home #sentiment .sentiment-data{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}
 #shell-page .market-home #sentiment :is(.gauge,.sentiment-parts,.breadth-line){border:var(--hairline);border-radius:12px;background:var(--bg-panel);padding:16px}
 #shell-page .market-home #sentiment .sentiment-track{width:min(245px,100%)}
 #shell-page .market-home #sentiment .sentiment-track:before{background:conic-gradient(from 270deg,var(--bear),var(--accent) 24%,var(--bull) 48%);mask:radial-gradient(closest-side,transparent 84%,black 85%)}
@@ -238,7 +238,8 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home .snapshot-card .market-table :is(th,td){padding:0 6px;height:32px;vertical-align:middle;text-align:right}
 #shell-page .market-home .snapshot-card .market-table :is(th,td):first-child{text-align:left}
 #shell-page .market-home .snapshot-card .market-table button:not(#screener-drawer *){font:600 12px/1.35 var(--figures);color:var(--text-main);margin:0;padding:0;border:0;background:none;min-height:0}
-#shell-page .market-home .snapshot-card .market-table button:hover{color:var(--accent);text-decoration:underline}
+#shell-page .market-home .snapshot-card .market-table td small{display:inline-block;margin-left:9px;font:11px var(--figures)}
+#shell-page .market-home .snapshot-card .market-table button:not(#screener-drawer *):hover{color:var(--accent);text-decoration:underline}
 #shell-page .market-home>[hidden],.history-grid [hidden]{display:none}
 #shell-page .market-home .market-depth:not([hidden]){display:flex;flex-direction:column;gap:14px;min-width:0}
 #shell-page .market-home .market-depth>*{margin:0;min-width:0}
