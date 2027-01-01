@@ -11,10 +11,13 @@ import pandas as pd
 from backend.gozi import daily, personal, production, build_info
 
 
+OVERVIEW_FONTS = {"src/styles/overview-inter.woff2", "src/styles/overview-jetbrainsmono.woff2"}
+
+
 def verify_site(site):
     """Fail closed before Pages upload, including unexpected files outside data/."""
     symbols = {"DEMO", "TEST", "IHSG"}
-    expected = {"data/research.json", "data/coverage.json", "data/screener_idx.json", "data/screener_multi_tf.json",
+    expected = {*OVERVIEW_FONTS, "data/research.json", "data/coverage.json", "data/screener_idx.json", "data/screener_multi_tf.json",
                 *(f"data/charts/{symbol}.json" for symbol in symbols)}
     static = {"index.html", "search-filter-ui.js", "vendor/Charts-LICENSE.txt",
               "vendor/Tailwind-LICENSE.txt", "vendor/NOTICE.txt"}
@@ -87,7 +90,7 @@ def build(site):
     for directory in ("src", "vendor", "docs/licenses"):
         for name in subprocess.check_output(
                 ["git","ls-files",directory], text=True).splitlines():
-            if Path(name).suffix in (".js",".css",".svg",".txt"):
+            if name in OVERVIEW_FONTS or Path(name).suffix in (".js",".css",".svg",".txt"):
                 (site / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(name,site / name)
     shutil.copyfile("search-filter-ui.js",site / "search-filter-ui.js")

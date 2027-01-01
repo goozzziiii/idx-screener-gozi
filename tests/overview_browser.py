@@ -15,7 +15,7 @@ with sync_playwright() as pw:
         assert 'Insufficient' in page.locator('.brief-regime').inner_text()
         assert not page.locator('#sentiment').is_visible()
         assert not page.locator('#equity-map,#annual-range,.market-leaders').count()
-        assert page.locator('.overview-news > p > a').count() <= 4
+        assert page.locator('.overview-news li > a').count() <= 4
         plot = page.locator('.pro-pulse svg')
         assert plot.locator('[data-series=ma]').evaluate('line=>line.points.length') == 30
         history = page.evaluate("async()=> (await Intelligence.history('IHSG'))['1d'].candles")
@@ -82,3 +82,54 @@ with sync_playwright() as pw:
         assert not errors, errors
         page.close()
         print('Passed', width)
+
+    # Hold the second history pass while the charts are rendered and aria-busy is true.
+    page = browser.new_page()
+    page.goto(os.environ['GOZI_DEMO_URL'] + '#/chart')
+    page.wait_for_function('window.goziShell && currentChartData && !switching')
+    page.evaluate("""async()=>{
+      if(screenerData.metadata.scope!=='demo')throw Error('Synthetic build required');
+      const rows=screenerData['1d'].all_data,coverage=await market.loadCoverage();
+      const sample=await Intelligence.history('DEMO'),original=Intelligence.history;
+      const gate=new Promise(resolve=>window.finishHistory=resolve);
+      Intelligence.history=async symbol=>{
+        if(!symbol.startsWith('Z'))return original(symbol);
+        if(document.querySelector('.history-grid'))await gate;
+        return sample;
+      };
+      for(let i=0;i<24;i++){
+        const ticker='Z'+String(i).padStart(3,'0');
+        rows[ticker]={...rows.DEMO,ticker,rsi14:60+i,tx_miliar:i,sector:i%2?'A':'B'};
+        coverage.eligible.push(ticker);
+      }
+      market.loadCoverage=async()=>coverage;
+      goziShell.navigate('market/overview');
+    }""")
+    page.wait_for_selector('.history-grid', state='attached')
+    assert page.locator('.sentiment-data').get_attribute('aria-busy') == 'true'
+    assert page.locator('[data-candidate]').count() == 8
+    assert page.evaluate("""()=>{
+      const rows=market.coverage.eligible.map(market.getSnapshot);
+      const expected=DailyBrief.rank(rows,'Momentum Leaders',market.coverage.as_of);
+      return [...document.querySelectorAll('[data-candidate]')].every((e,i)=>e.dataset.candidate===expected[i].ticker);
+    }""")
+    for busy in (True, False):
+        if not busy:
+            page.evaluate('finishHistory()')
+            page.wait_for_selector('.sentiment-data:not([aria-busy])', state='attached')
+        for w,h in [(1280,720),(1366,768),(1440,900),(1920,1080)]:
+            page.set_viewport_size(dict(width=w, height=h))
+            page.get_by_role('button', name='Overview', exact=True).click()
+            assert page.evaluate("""()=>{
+              const cards=document.querySelectorAll('.overview-bottom>article');
+              return Math.abs(cards[0].offsetWidth-cards[1].offsetWidth)<=1;
+            }""")
+            page.get_by_role('button', name='Sentiment & Breadth', exact=True).click()
+            for scroll in (0,190,490,850):
+                assert page.evaluate("""y=>{
+                  document.querySelector('#shell-page').scrollTop=y;
+                  const boxes=['.breadth-line:last-child','.market-depth .breadth','.risk-strip',
+                    '.participation','#sentiment-research'].map(s=>document.querySelector(s).getBoundingClientRect());
+                  return boxes.slice(1).every((box,i)=>box.top>=boxes[i].bottom);
+                }""",scroll)
+    page.close()

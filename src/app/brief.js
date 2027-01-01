@@ -69,12 +69,26 @@ const DailyBrief=(()=>{
     const {up,down,flat,n,enough,groups}=sample;
     const box=element(parent,'article');
     box.className='pro-brief';
-    element(box,'h2','Daily Market Brief');
+    const head=block(box,'digest-head');
+    element(head,'h2','Daily Market Brief');
+    element(head,'time',date||'—');
     const copy=commentary(index,sample);
-    for(const [prefix,phrase,body] of [[date?'Pada '+date+', ':'',copy.lead,copy.reason],['',copy.condition,copy.outlook]]){
-      const paragraph=element(box,'p',prefix);
+    for(const [phrase,body] of [[copy.lead,copy.reason],[copy.condition,copy.outlook]]){
+      const paragraph=element(box,'p');
       element(paragraph,'strong',phrase).className='direction-'+copy.tone;
       paragraph.append(' '+body);
+    }
+    if(groups.length>=2){
+      const footer=element(box,'footer');
+      element(footer,'span','Sectors:');
+      for(const [label,group] of [['Strongest',groups[0]],['Weakest',groups.at(-1)]]){
+        const chip=element(footer,'span');
+        chip.className=group.mean>0?'direction-bull':group.mean<0?'direction-bear':'direction-mixed';
+        element(chip,'span',label);
+        const value=group.mean.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
+        chip.append(group.name.replace('Communication Services','Comm. Services')+' '+value+'%');
+        chip.title=group.name+' · n='+group.n;
+      }
     }
     const regime=element(parent,'div');
     regime.className='brief-regime';
@@ -137,7 +151,7 @@ const DailyBrief=(()=>{
       if(sort.value==='value')shown.sort((a,b)=>b.tx_miliar-a.tx_miliar);
       const headings=block(list,'opportunity-row');
       for(const key of ['Ticker','Close',field,'Rp bn','Actions'])element(headings,'small',key);
-      for(const r of shown.slice(0,5)){
+      for(const r of shown.slice(0,8)){
         const line=block(list,'opportunity-row');
         action(line,r.ticker,()=>open(r.ticker)).title=[r.company_name,r.sector].filter(Boolean).join(' · ');
         for(const value of [r.close,r[field],r.tx_miliar])element(line,'span',fmt(value));

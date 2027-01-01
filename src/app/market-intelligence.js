@@ -316,20 +316,24 @@ const MarketDesk=(()=>{
     root.showDepth(destination==='sentiment');
     destination=null;
     const panel=element(section,'article');panel.className='overview-news';
-    const header=block(panel,'intel-bar');
+    const header=block(panel,'digest-head');
     element(header,'h3','Latest Headlines');
-    action(header,'News Intelligence →',()=>goziShell.navigate('news'));
+    action(header,'Open News →',()=>goziShell.navigate('news'));
     const feed=await market.getNews();
     if(!panel.isConnected)return;
     const news=NewsDesk.classify(feed?.articles||[],rows);
+    const list=element(panel,'ul');
     for(const a of news.slice(0,4)){
-      const line=element(panel,'p');
+      const line=element(list,'li');
       const link=element(line,'a',a.title);
       link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
-      element(line,'small',[a.source,a.day||'Time unverified'].filter(Boolean).join(' · '));
+      link.title=a.title;
+      const source=element(line,'small',a.source.replace(/^IDX Channel$/,'IDX Ch.').replace(/^CNBC Indonesia$/,'CNBC ID'));
+      source.title=[a.source,a.day||'Time unverified'].join(' · ');
+      source.setAttribute('aria-label',source.title);
     }
     if(!news.length)element(panel,'p','No archived headlines available');
-    discoveryLinks(panel,market.getSnapshot('IHSG'));
+    discoveryLinks(info,market.getSnapshot('IHSG'));
 
 
   }
