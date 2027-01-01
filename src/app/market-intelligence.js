@@ -44,19 +44,38 @@ const MarketDesk=(()=>{
     const color=value>0?'var(--bull)':value<0?'var(--bear)':'var(--text-muted)';
     el.style.background='color-mix(in srgb,'+color+' '+Math.min(74,18+Math.abs(value)*6)+'%,var(--bg-sub))';
   };
+  // Reuse the same alignment in Overview, Rotation and basket studies. The benchmark
+  // array is scoped to the current snapshot and timeframe by Intelligence.history.
+  let alignments=new WeakMap();
+  function aligned(index,symbol,data){
+    if(!data?.candles?.length)return MarketMath.align(index,data);
+    if(!alignments.has(index))alignments.set(index,new Map());
+    const saved=alignments.get(index);
+    if(!saved.has(symbol)){
+      saved.set(symbol,MarketMath.align(index,data));
+      if(saved.size>1024)saved.delete(saved.keys().next().value);
+    }
+    return saved.get(symbol);
+  }
   async function load(root,tf,symbols,progress,current=()=>true,observe){
     const index=(await Intelligence.history('IHSG'))?.[tf]?.candles;
     if(!index?.length)throw Error('Missing benchmark');
-    const series=new Map();
-    for(let i=0;i<symbols.length;i+=8){
+    if(!alignments.has(index))alignments.set(index,new Map());
+    const saved=alignments.get(index),series=new Map();
+    const missing=[];
+    for(const symbol of symbols){
+      if(!observe&&saved.has(symbol))series.set(symbol,saved.get(symbol));
+      else missing.push(symbol);
+    }
+    for(let i=0;i<missing.length;i+=8){
       if(!current()||!root.isConnected||!progress.isConnected)return;
-      progress.textContent='Loading '+tf+' · '+i+' / '+symbols.length;
-      await Promise.all(symbols.slice(i,i+8).map(async symbol=>{
+      progress.textContent='Loading '+tf+' · '+series.size+' / '+symbols.length;
+      await Promise.all(missing.slice(i,i+8).map(async symbol=>{
         const data=await Intelligence.history(symbol);
         if(data?.[tf]?.candles.length){
-          const aligned=MarketMath.align(index,data[tf]);
-          series.set(symbol,aligned);
-          if(aligned.at(-1))observe?.(data[tf].candles);
+          const bars=aligned(index,symbol,data[tf]);
+          series.set(symbol,bars);
+          if(bars.at(-1))observe?.(data[tf].candles);
         }
       }));
       if(i%40===0)await new Promise(resolve=>setTimeout(resolve,0));
@@ -317,7 +336,7 @@ const MarketDesk=(()=>{
     depth.classList.add('market-depth');
     section.after(depth);
     const tabs=element(root,'nav');tabs.className='market-tabs';
-    document.querySelector('#shell-head h1').after(tabs);
+    goziShell.attachTabs(root,tabs);
     const mobile=tabs.cloneNode();root.prepend(mobile);
     const breadth=pulse.querySelector('.breadth');
     const risk=root.querySelector('.risk-strip');
@@ -347,20 +366,26 @@ const MarketDesk=(()=>{
     const header=block(panel,'digest-head');
     element(header,'h3','Latest Headlines');
     action(header,'Open News →',()=>goziShell.navigate('news'));
-    const feed=await market.getNews();
-    if(!panel.isConnected)return;
-    const news=NewsDesk.classify(feed?.articles||[],rows);
-    const list=element(panel,'ul');
-    for(const a of news.slice(0,4)){
-      const line=element(list,'li');
-      const link=element(line,'a',a.title);
-      link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
-      link.title=a.title;
-      const source=element(line,'small',a.source.replace(/^IDX Channel$/,'IDX Ch.').replace(/^CNBC Indonesia$/,'CNBC ID'));
-      source.title=[a.source,a.day||'Time unverified'].join(' · ');
-      source.setAttribute('aria-label',source.title);
-    }
-    if(!news.length)element(panel,'p','No archived headlines available');
+    let ticket=0;
+    root.refreshHeadlines=async()=>{
+      const id=++ticket;
+      const feed=await market.getNews();
+      if(!panel.isConnected||id!==ticket)return;
+      panel.replaceChildren(header);
+      const news=NewsDesk.classify(feed?.articles||[],rows);
+      const list=element(panel,'ul');
+      for(const a of news.slice(0,4)){
+        const line=element(list,'li');
+        const link=element(line,'a',a.title);
+        link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
+        link.title=a.title;
+        const source=element(line,'small',a.source.replace(/^IDX Channel$/,'IDX Ch.').replace(/^CNBC Indonesia$/,'CNBC ID'));
+        source.title=[a.source,a.day||'Time unverified'].join(' · ');
+        source.setAttribute('aria-label',source.title);
+      }
+      if(!news.length)element(panel,'p','No archived headlines available');
+    };
+    root.refreshHeadlines();
     discoveryLinks(info,market.getSnapshot('IHSG'));
 
 
@@ -369,5 +394,5 @@ const MarketDesk=(()=>{
     const target=destination;destination=null;
     RotationWorkspace.mount(root,data,table,svg,{groups,modes,current,custom,date,load,destination:target});
   }
-  return {jump,rotation,overview,methodology,groups,modes,groupLabel,groupKey,populate,map:root=>heatmap(root,current())};
+  return {aligned,reset(){alignments=new WeakMap();},jump,rotation,overview,methodology,groups,modes,groupLabel,groupKey,populate,map:root=>heatmap(root,current())};
 })();

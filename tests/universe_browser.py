@@ -60,18 +60,18 @@ with sync_playwright() as pw:
       Intelligence.history=s=>{if(s!=='IHSG')window.reads++;return original(s);};
     }""")
     visit('market/rotation')
-    page.wait_for_selector('.rotation-research', state='attached')
+    page.wait_for_selector('#rotation-matrix tbody tr')
     assert page.locator('#shell-page [aria-label=Universe]').input_value() == 'sector'
     page.locator('[data-picker=Basket]').click()
     page.locator('.rrg-menu:popover-open [data-value=B]').click()
     reads = page.evaluate('reads')
     page.locator('[aria-label="Trail length"]').fill('5')
-    page.wait_for_selector('.rotation-research', state='attached')
+    page.wait_for_selector('#rotation-matrix tbody tr')
     assert page.evaluate('reads') == reads
     visit('market/heatmap')
     assert page.locator('#equity-map [aria-label="Color by"]').input_value() == 'vol_ratio'
     visit('market/rotation')
-    page.wait_for_selector('.rotation-research', state='attached')
+    page.wait_for_selector('#rotation-matrix tbody tr')
     assert page.locator('[aria-label=Basket] option:checked').text_content() == 'B'
     assert page.locator('[aria-label="Trail length"]').input_value() == '5'
     for path, label in [('screener','Sector or theme'), ('workbench','Universe'),

@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         p.locator(f'.rrg-menu:popover-open [data-value="{tf}"]').click()
         p.wait_for_selector('.rotation-plot g')
         print(tf,'eligible baskets',p.locator('.rotation-plot g').count())
-        p.click(".rotation-research summary")
+        p.get_by_role('button',name='Quadrant Transitions',exact=True).click()
         p.wait_for_selector(".rotation-research table")
         p.locator('[data-picker="Forward bars"]').click()
         p.locator('.rrg-menu:popover-open [data-value="20"]').click()

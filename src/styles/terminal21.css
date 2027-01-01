@@ -456,7 +456,7 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page #rotation-matrix .rrg-current .rrg-name{color:var(--accent)}
 .rrg-badge{font:600 9.5px/1.5 var(--rrg-mono);padding:2px 4px;border-radius:4px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .rrg-inspect{background:color-mix(in srgb,var(--bg-main) 68%,var(--bg-panel));border-top:var(--hairline);border-radius:0 0 8px 8px;padding:11px 12px;display:grid;gap:8px}
-.rrg-inspect:empty,.rrg-more:empty{display:none}
+.rrg-inspect:empty{display:none}
 .rrg-inspect .rrg-head{padding:0;border:0}
 #shell-page .rrg-inspect h3{margin:0;text-transform:none;color:var(--text-main);font:700 14px var(--rrg-ui);overflow-wrap:anywhere}
 .rrg-inspect p{font-size:10px}
@@ -466,8 +466,47 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 .rrg-preview{gap:5px}
 #shell-page .rrg-preview small{font:10px var(--rrg-mono)}
 .rrg-options{font-size:10.5px}
-.rrg-more{display:flex;flex-wrap:wrap;align-items:start;gap:8px}
-.rrg-more>details{flex:1 1 320px;min-width:0}
+.rrg-analysis{border:var(--hairline);border-radius:8px;background:var(--bg-panel);min-width:0}
+.rrg-analysis>nav{display:flex;align-items:stretch;gap:5px;padding-inline:9px;border-bottom:var(--hairline)}
+#shell-page .rotation-workspace .rrg-analysis>nav button:not(#screener-drawer *){
+  background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;
+  padding:8px 10px;color:var(--text-muted);font:600 12px/1.35 var(--rrg-ui)
+}
+#shell-page .rotation-workspace .rrg-analysis>nav button[aria-pressed=true]:not(#screener-drawer *){
+  color:var(--accent);border-bottom-color:var(--accent)
+}
+.rrg-panel{padding:9px 12px;min-width:0}
+.rrg-panel>p,.rotation-research>p{color:var(--text-muted);font:11px/1.6 var(--rrg-mono);margin:0 0 6px}
+.rrg-panel>.market-table,.rrg-panel .rotation-research .market-table{max-height:none}
+.rrg-panel .market-table table{font:11px/1.4 var(--rrg-mono)}
+.rrg-panel .market-table :is(th,td){padding:5px 8px}
+.rrg-panel>details{margin-top:8px}
+@media(min-width:961px){
+  #shell-page:has(>.rotation-workspace){padding-block:10px}
+  #shell-page>.rotation-workspace{height:100%;min-height:580px;gap:8px}
+  .rotation-workspace>.rrg-controls{position:sticky;top:0;z-index:2}
+  .rotation-workspace>:is(.rrg-controls,.rrg-options,.rrg-phases,.rotation-tabs){flex:none}
+  #shell-page .rotation-workspace .rotation-board{flex:1 1 auto;height:auto;min-height:316px;grid-template-rows:minmax(0,1fr)}
+  #shell-page .rotation-workspace .rrg-analysis{display:flex;flex-direction:column;flex:0 0 clamp(128px,20dvh,245px);min-height:0}
+  .rrg-analysis>nav{flex:none}
+  .rrg-panel{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;scrollbar-width:thin}
+  #rotation-matrix>.market-table{overscroll-behavior:contain;overflow:auto}
+  #shell-page #rotation-matrix th{position:sticky;top:0;background:var(--bg-panel)}
+  .rrg-inspect{gap:5px;padding:7px 10px}
+  #shell-page .rrg-panel{padding-block:5px}
+  #shell-page .rrg-panel>.market-table :is(th,td){padding-block:3px}
+  #shell-page .rrg-panel>.market-table button:not(#screener-drawer *){padding:0 6px;min-height:20px}
+  .rrg-panel>p:first-child{display:inline-block;margin:2px 10px 5px 0}
+  #shell-page .rrg-panel .rotation-research{display:grid;grid-template-columns:1fr 1.5fr;gap:6px;align-items:start}
+  .rotation-research>:is(p,small){grid-column:1/-1}
+  .rotation-research>.market-table{min-width:0}
+}
+@media(max-width:960px){
+  #shell-page .rotation-workspace .rrg-analysis>nav button:not(#screener-drawer *){font-size:11px;padding:9px 4px;flex:auto}
+  #shell-page .rotation-workspace #rotation-matrix{height:auto}
+  #rotation-matrix>.market-table{flex:auto;max-height:none}
+  #shell-page .rrg-panel input:not(#screener-drawer *){min-width:0}
+}
 .rotation-workspace details{padding:9px 12px;border:var(--hairline);border-radius:7px;background:var(--bg-panel)}
 .rotation-workspace summary{cursor:pointer;font-size:12px;color:var(--text-muted)}
 .rotation-workspace summary:hover{color:var(--accent)}

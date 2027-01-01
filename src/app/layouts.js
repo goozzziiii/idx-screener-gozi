@@ -154,6 +154,7 @@ const listBar=document.getElementById('lists');
 function saveLists() {
   lists.items[lists.index].symbols=pinnedTickers;
   preferences.write('watchlists2',lists);
+  if(window.goziShell)ResearchDesk.watchChanged();
 }
 function chooseList(index) {
   lists.index=index;

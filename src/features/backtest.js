@@ -110,8 +110,10 @@ function openBacktestStudio(autoRun = false, fromShell = false) {
   if (window.goziShell && !fromShell) return goziShell.navigate('backtest',autoRun);
   document.getElementById('terminal-workspace').classList.add('hidden');
   document.getElementById('backtest-workspace').classList.remove('hidden');
-  document.getElementById('bt-ticker').value = currentTicker;
-  document.getElementById('bt-tf').value = activeChartTF;
+  if(!btPriceChart||autoRun){
+    document.getElementById('bt-ticker').value = currentTicker;
+    document.getElementById('bt-tf').value = activeChartTF;
+  }
   if (!document.getElementById('bt-script-code').value.trim()) {
     document.getElementById('bt-script-code').value = savedUserScript;
   }
@@ -178,7 +180,7 @@ async function runBacktestEngine() {
     report.textContent='Previous results';
     errBox.textContent=error.message;errBox.classList.remove('hidden');return;
   }
-  const json = await fetchJsonWithFallback(`data/charts/${ticker}.json`);
+  const json = await Intelligence.history(ticker);
   if(request!==backtestRequest)return;
   if (!json?.[tf]?.candles?.length) {
     report.textContent='History unavailable';
@@ -187,17 +189,19 @@ async function runBacktestEngine() {
   }
 
   try {
-    const result=evaluateStrategy(json[tf],code,options);
+    // User scripts receive a private copy, never the shared history objects.
+    const series=structuredClone(json[tf]);
+    const result=evaluateStrategy(series,code,options);
     lastBacktestTrades=result.trades;
     renderBacktestResults(result);
     report.disabled=false;report.textContent="Performance ↗";
     report.onclick=async()=>{
       report.disabled=true;
-      const index=await fetchJsonWithFallback('data/charts/IHSG.json').catch(()=>null);
+      const index=await Intelligence.history('IHSG');
       if(request!==backtestRequest)return;
       report.disabled=false;
       if(document.getElementById('backtest-workspace').classList.contains('hidden'))return;
-      try{performanceReport({result,options,ticker,tf,series:json[tf],code},index?.[tf]?.candles||[]);}
+      try{performanceReport({result,options,ticker,tf,series,code},index?.[tf]?.candles||[]);}
       catch(error){showToast(error.message);}
     };
   } catch(error) {

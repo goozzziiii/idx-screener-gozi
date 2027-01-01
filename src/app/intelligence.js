@@ -129,8 +129,6 @@ const ResearchDesk=(()=>{
       element(row,'small',info.company_name||info.sector||info.last_date||'—');
       const pin=action(row,'',e=>{
         togglePinTicker(e,s);
-        watchRows();
-        for(const button of panels.symbols.querySelectorAll('button[data-symbol]'))refreshPin(button);
       });
       pin.dataset.symbol=s;refreshPin(pin);
     }
@@ -140,7 +138,7 @@ const ResearchDesk=(()=>{
       element(watch,'h3','Watchlist');
       select(watch,'Active list',lists.items.map(l=>l.name),String(lists.index),i=>{chooseList(+i);symbols();});
       const members=pinnedTickers.filter(s=>market.getSnapshot(s));
-      action(watch,'Screen list',()=>{basket={name:lists.items[lists.index].name,members};run();}).disabled=!members.length;
+      action(watch,'Screen list',()=>{basket={name:lists.items[lists.index].name,members,watch:true};run();}).disabled=!members.length;
       for(const s of members)instrumentRow(watch,s);
       if(!members.length)element(watch,'small','Pin symbols with ☆');
     }
@@ -525,7 +523,12 @@ const ResearchDesk=(()=>{
         (tf!=='1m'&&keys['1m']&&api.snapshot('IHSG','1m')?' · monthly '+stamp(api.snapshot('IHSG','1m')):'');
       render();if(!panels.inspector.hidden)inspect(selected);
     }
-    instance={root,move,sync(symbol){
+    instance={root,move,watchChanged(){
+      watchRows();
+      for(const button of panels.symbols.querySelectorAll('button[data-symbol]'))refreshPin(button);
+      if(basket?.watch)basket={name:lists.items[lists.index].name,members:[...pinnedTickers],watch:true};
+      if(basket?.watch||universe.value==='watch')run();
+    },sync(symbol){
       if(!compact||!symbol||selected===symbol)return;
       selected=symbol;
       if(!panels.inspector.hidden)inspect(symbol);
@@ -535,6 +538,9 @@ const ResearchDesk=(()=>{
     }};
     symbols();builder();move(page);run();
   }
-  return {mount,launch,sync:s=>instance?.sync(s),open,select,block,spark,fmt,presets};
+  function reset(){
+    instance?.root.remove();instance=null;ranks.clear();
+  }
+  return {mount,reset,launch,watchChanged:()=>instance?.watchChanged(),sync:s=>instance?.sync(s),open,select,block,spark,fmt,presets};
 })();
 registerScreenCommands(ResearchDesk.presets);

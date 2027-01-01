@@ -68,7 +68,7 @@ const datasets = new Map();
 function dataset(file) {
   if(!datasets.has(file)){
     const pending=fetchJsonWithFallback(file).catch(()=>null).then(value=>{
-      if(!value) datasets.delete(file);
+      if(!value&&datasets.get(file)===pending)datasets.delete(file);
       return value;
     });
     datasets.set(file,pending);
@@ -92,8 +92,21 @@ function dailyStatus(row) {
 }
 const market = {
   coverage:null,
+  // One identity for the in-memory snapshot, including same-session revisions.
+  version:null,
+  syncVersion(){
+    const meta=screenerData?.metadata||{},rows=screenerData?.['1d']?.all_data;
+    const key=JSON.stringify([meta.scope,meta.source,meta.dataset,meta.version,meta.research,
+      meta.refreshed,meta.as_of,screenerData?.last_updated,rows?.IHSG?.last_date,Object.keys(rows||{}).length]);
+    if(this.version?.data===screenerData&&this.version.key===key)return false;
+    const changed=!!this.version;
+    this.version={key,data:screenerData};
+    if(changed){datasets.clear();requests.clear();this.coverage=null;}
+    return changed;
+  },
   async loadCoverage(){
-    const result=await dataset('coverage.json');
+    const version=this.version,result=await dataset('coverage.json');
+    if(version!==this.version)return null;
     if(result?.as_of===market.getSnapshot('IHSG')?.last_date && Array.isArray(result?.eligible))
       market.coverage=result;
     return market.coverage;

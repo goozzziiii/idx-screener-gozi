@@ -47,7 +47,7 @@ function extremesPanel(root){
         if(!box.isConnected)return;
         result.textContent='Loading '+i+' / '+stocks.length;
         await Promise.all(stocks.slice(i,i+8).map(async s=>{
-          const range=CalendarStudy.range(index,MarketMath.align(index,(await Intelligence.history(s))?.['1d']));
+          const range=CalendarStudy.range(index,MarketDesk.aligned(index,s,(await Intelligence.history(s))?.['1d']));
           if(range)rows.push({s,sector:market.getSnapshot(s).sector||'Unclassified',...range});
         }));
       }

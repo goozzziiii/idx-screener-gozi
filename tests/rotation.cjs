@@ -25,3 +25,14 @@ const values=[null,NaN,-1,0,.25,1,9,10,99,100,500];
 const buckets=rotation.liquidity(values.map((tx_miliar,i)=>({ticker:String(i),tx_miliar})));
 assert.deepEqual(buckets.map(g=>g.members),[['9','10'],['7','8'],['5','6'],['4']]);
 console.log('Rotation benchmark, pairing, missing sessions and liquidity thresholds passed');
+
+// Projection changes pixels only. Even a distant head must be on the plot and reversible.
+const observations=[96,97,98,99,100,101,102,103,104,105,5000];
+const axis=rotation.axisScale(observations);
+assert.ok(axis.compressed);
+assert.ok(axis.project(104)>.3);
+assert.equal(axis.project(5000),1);
+assert.equal(axis.project(100),0);
+for(const v of observations)assert.ok(Math.abs(axis.value(axis.project(v))-v)<1e-8);
+assert.equal(rotation.axisScale([100,100,100]).project(100),0);
+assert.equal(rotation.axisScale([96,97,98,101,103]).compressed,false);

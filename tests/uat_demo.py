@@ -58,12 +58,12 @@ with sync_playwright() as pw:
         p.get_by_text('Exit fullscreen',exact=True).click()
         p.wait_for_function("!document.fullscreenElement")
         p.evaluate("goziShell.navigate('market/rotation')")
-        p.get_by_text('Sector & industry dashboard',exact=False).click()
-        p.wait_for_selector('details .market-table td')
-        assert 'Synthetic group' in p.locator('details .market-table').first.inner_text()
-        p.locator('details [data-picker=Presentation]').click()
+        p.get_by_text('Sector Dashboard',exact=True).click()
+        p.wait_for_selector('.rrg-panel:visible .market-table td')
+        assert 'Synthetic group' in p.locator('.rrg-panel:visible .market-table').first.inner_text()
+        p.locator('.rrg-panel:visible [data-picker=Presentation]').click()
         p.locator('.rrg-menu:popover-open [data-value=industry]').click()
-        assert p.locator('details .market-table td').count()>=5
+        assert p.locator('.rrg-panel:visible .market-table td').count()>=5
         assert not errors,errors
         print('Synthetic UAT passed', width)
         p.close()

@@ -11,6 +11,7 @@ const FactorLab=(()=>{
   const activeSymbol=()=>paneStates[activePaneIdx]?.ticker||currentTicker;
   function fromScreen(symbols){
     screening=new Set(symbols);
+    goziShell.invalidate('research/factors');
     saved.universe='matches';
     goziShell.navigate('research/factors');
   }
@@ -236,5 +237,5 @@ const FactorLab=(()=>{
     }
     scan();
   }
-  return {mount,fromScreen};
+  return {mount,fromScreen,reset(){cache=screening=null;saved.universe=saved.symbol=null;}};
 })();

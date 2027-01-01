@@ -76,9 +76,12 @@ with sync_playwright() as pw:
     page.set_viewport_size(dict(width=390, height=844))
     tab('Sector')
     assert page.evaluate("document.querySelector('#shell-page').scrollWidth<=innerWidth")
-    page.get_by_text('Daily members', exact=False).click()
-    page.wait_for_selector('.rrg-more details[open] tbody tr')
-    assert page.locator('.rrg-more details[open] tbody tr').count() == 2
+    assert page.locator('.rrg-panel:visible tbody tr').count() == 2
+    for panel, selector in [('Quadrant Transitions','.rotation-research'),('Sector Dashboard','.scan-views'),
+                            ('Members','.rrg-panel:visible tbody tr')]:
+        page.get_by_role('button',name=panel,exact=True).click()
+        page.wait_for_selector(selector)
+        assert page.locator('.rrg-panel:visible').count() == 1
     assert not errors, errors
     # Compare the UI catalog with Universe Master without reading a private review.
     source = Path(__file__).resolve().parents[1] / 'backend/gozi/membership.py'

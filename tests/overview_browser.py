@@ -69,6 +69,7 @@ with sync_playwright() as pw:
                 DEMO:market.getSnapshot('DEMO'),
                 UNDATED:{...test,last_date:null}
               }});
+              screenerData.metadata.version='missing-session-fixture';
               goziShell.navigate('chart');goziShell.navigate('market/overview');
             }""")
             page.wait_for_selector('.pro-pulse svg')
@@ -102,7 +103,7 @@ with sync_playwright() as pw:
         rows[ticker]={...rows.DEMO,ticker,rsi14:60+i,tx_miliar:i,sector:i%2?'A':'B'};
         coverage.eligible.push(ticker);
       }
-      market.loadCoverage=async()=>coverage;
+      market.loadCoverage=async()=>market.coverage=coverage;
       goziShell.navigate('market/overview');
     }""")
     page.wait_for_selector('.history-grid', state='attached')

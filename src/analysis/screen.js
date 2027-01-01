@@ -131,16 +131,24 @@ const Intelligence=(()=>{
     return row;
   }
   const histories=new Map(),computed=new Map();
+  // Keep one archive-sized set of stripped OHLCV only. Cap long histories by bar count too.
+  let retained=0;
+  function reset(){
+    histories.clear();computed.clear();retained=0;
+  }
+  function trim(){
+    while(histories.size>1024||retained>1200000){
+      const keys=histories.keys(),first=keys.next().value;
+      const victim=first==='IHSG'&&histories.size>1?keys.next().value:first;
+      retained-=histories.get(victim).bars||0;
+      histories.delete(victim);
+    }
+  }
   async function history(symbol){
     // Bound retained OHLCV payloads during universe scans. Keep the benchmark hot.
     if(histories.has(symbol)){
       const item=histories.get(symbol);
       histories.delete(symbol);histories.set(symbol,item);return item;
-    }
-    if(histories.size>=48){
-      const keys=histories.keys();
-      const first=keys.next().value;
-      histories.delete(first==='IHSG'?keys.next().value:first);
     }
     const pending=market.getCandles(symbol).then(data=>{
       // An empty or malformed success response must not poison retries.
@@ -148,9 +156,15 @@ const Intelligence=(()=>{
       if(!Array.isArray(daily)||!daily.length||daily.some(b=>typeof b?.time!=='string'))return null;
       return Object.fromEntries(frames.map(tf=>[tf,{candles:data[tf]?.candles||[],volume:data[tf]?.volume||[]}]));
     }).catch(()=>null);
-    histories.set(symbol,pending);
+    histories.set(symbol,pending);trim();
     const result=await pending;
-    if(!result&&histories.get(symbol)===pending)histories.delete(symbol);
+    if(histories.get(symbol)===pending){
+      if(!result)histories.delete(symbol);
+      else{
+        pending.bars=frames.reduce((sum,tf)=>sum+result[tf].candles.length,0);
+        retained+=pending.bars;trim();
+      }
+    }
     return result;
   }
   function period(label,day,tf){
@@ -182,7 +196,7 @@ const Intelligence=(()=>{
     return stamp&&{...base,...stamp,confluence:getConfluenceScore(base).score};
   }
   async function enrich(symbol,tf,keys){
-    const id=symbol+'/'+tf;
+    const version=market.version,id=symbol+'/'+tf;
     const cached=computed.get(id)||{previous:{}};
     const need=keys.filter(k=>!Object.hasOwn(cached,k));
     if(need.length){
@@ -196,10 +210,10 @@ const Intelligence=(()=>{
         stamp.partial?observed((index?.[tf]?.candles||[]).filter(b=>b.time<=stamp.last_date)):index?.[tf]?.candles||[],need);
       Object.assign(cached,extra,{previous:{...cached.previous,...extra.previous}});
       for(const k of need)cached[k]??=null;
-      computed.set(id,cached);
+      if(version===market.version)computed.set(id,cached);
     }
     return cached;
   }
-  return {period,validMonth,fields,text,operators,frames,validate,leaves,test,evaluate,match,metrics,history,snapshot,enrich,studies};
+  return {reset,period,validMonth,fields,text,operators,frames,validate,leaves,test,evaluate,match,metrics,history,snapshot,enrich,studies};
 })();
 if(typeof module!=='undefined')module.exports=Intelligence;

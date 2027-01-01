@@ -1,4 +1,4 @@
-// Chart and Backtest stay mounted. Only the lightweight route body is replaced.
+// One live view per fixed route. Chart, Backtest and the shared Screener keep their own mounts.
 function initShell() {
   Object.assign(proPaths,{
     menu:'M3 6h18M3 12h18M3 18h18', rotation:'M4 12a8 8 0 1 1 3 6M4 5v7h7',
@@ -110,6 +110,38 @@ function initShell() {
   for(const [name,path] of [['Studies','workbench'],['Backtest','backtest']]){
     action(strategy,name,()=>navigate(path)).dataset.path=path;
   }
+  // Park inactive views outside document selectors without cancelling their in-flight work.
+  // No price data or rendered results are serialized. The router only admits fixed paths.
+  const parking=element(body,'div');parking.hidden=true;
+  const inactive=parking.attachShadow({mode:'closed'}),views=new Map();
+  function invalidate(path){
+    views.get(path)?.remove();views.delete(path);
+  }
+  function dependencies(path,parent){
+    const symbol=paneStates[activePaneIdx]?.ticker;
+    if(['financials','research','news'].includes(path))return symbol;
+    if(path==='research/factors'&&parent.querySelector('[aria-label="Study universe"]')?.value==='selected')
+      return JSON.stringify([symbol,pinnedTickers]);
+    if(path==='market/rotation')return JSON.stringify(preferences.read('baskets15'));
+    if(path==='workbench'){
+      const watching=parent.querySelector('[aria-label="Universe"]')?.value==='watch';
+      return JSON.stringify([preferences.read('filters15'),preferences.read('baskets15'),watching&&pinnedTickers]);
+    }
+    if(path==='market/correlations'||path==='market/network')
+      return JSON.stringify([parent.querySelector('.relations')?.inputs,preferences.read('baskets15')]);
+    return '';
+  }
+  function attachTabs(root,tabs){
+    const host=root.parentElement;
+    if(host===page)heading.after(tabs);
+    else if(host)host.tabs=tabs;
+  }
+  function refreshNews(){
+    datasets.delete('market_news.json');
+    invalidate('news');
+    const home=route==='market/overview'?page:views.get('market/overview');
+    home?.querySelector('.market-home')?.refreshHeadlines?.();
+  }
   function navigate(path,run=false){
     if(route!==path) history.pushState(null,'','#/'+path);
     render(run);
@@ -125,8 +157,28 @@ function initShell() {
       return;
     }
     const path=links.has(requested)||archived.has(requested)?requested:'chart';
-    if(route===path) return;
-    if(route&&!page.hidden)scrollPositions.set(route,page.scrollTop);
+    const changed=market.syncVersion();
+    if(route===path&&!changed)return;
+    if(changed){
+      inactive.replaceChildren();views.clear();scrollPositions.clear();
+      Intelligence.reset();ResearchDesk.reset();FactorLab.reset();
+      MarketDesk.reset();RotationWorkspace.reset();relationshipReturns=new WeakMap();
+      restoreDrawer=null;
+      provenance.textContent=[dailySource(),market.getSnapshot('IHSG')?.last_date].filter(Boolean).join('  ·  ');
+    }else if(route&&!page.hidden){
+      scrollPositions.set(route,page.scrollTop);
+      if(route!=='screener'){
+        const holder=element(inactive,'div');
+        holder.tabs=head.querySelector('.market-tabs');
+        holder.key=dependencies(route,page);
+        // Moving a subtree can reset inner scrolling independently of the page.
+        holder.offsets=[...page.querySelectorAll('div,article,section,ul,textarea,pre')]
+          .filter(el=>el.scrollTop||el.scrollLeft).map(el=>[el,el.scrollTop,el.scrollLeft]);
+        page.querySelector('.rotation-workspace')?.pause?.();
+        holder.append(...page.childNodes);
+        views.set(route,holder);
+      }
+    }
     if(route==='chart') {
       deskNode('compare-pane').closePanel?.();
       range=mainChart.timeScale().getVisibleLogicalRange();
@@ -157,6 +209,19 @@ function initShell() {
     page.replaceChildren();page.scrollTop=0;
     const restore=()=>{if(route===path&&scrollPositions.has(path))page.scrollTop=scrollPositions.get(path);};
     if(!page.hidden)requestAnimationFrame(restore);
+    const prior=views.get(path);
+    if(prior){
+      const shared=path==='market/correlations'||path==='market/network';
+      const inputs=shared?JSON.stringify(relationshipState.get(market.version)):null;
+      const valid=prior.key===dependencies(path,prior)&&(!shared||prior.querySelector('.relations')?.inputs===inputs);
+      invalidate(path);
+      if(valid){
+        if(prior.tabs)heading.after(prior.tabs);
+        page.append(...prior.childNodes);restore();
+        for(const [el,top,left] of prior.offsets)el.scrollTo(left,top);
+        return;
+      }
+    }
     if(path==='chart'){
       if(activeScreenerTab==='screener')ResearchDesk.mount(sidebar);
       if(phone.matches && deskNode('chart-section').classList.contains('hidden')) mobileSwitchView('chart');
@@ -238,7 +303,7 @@ function initShell() {
       action(view,'Return to chart',()=>navigate('chart'));
     } else renderMarketView(element(page,'section'),path).then(restore);
   }
-  window.goziShell={navigate,mode,get route(){return route;}};
+  window.goziShell={navigate,mode,invalidate,attachTabs,refreshNews,get route(){return route;}};
   restoreMode();
   for(const event of ['popstate','hashchange']) window.addEventListener(event,()=>render());
   render();

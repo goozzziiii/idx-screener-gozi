@@ -60,6 +60,7 @@ function dataHealth(page){
         try{
           const result=await fetch('/refresh-news',{method:'POST',headers:{'X-Gozi-Refresh':'1'}});
           if(!result.ok)throw Error();
+          goziShell.refreshNews();
           dataHealthReplacement();
         }catch{refresh.textContent='Retry news check';refresh.disabled=false;}
       });

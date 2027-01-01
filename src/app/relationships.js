@@ -1,6 +1,6 @@
 // Shared selection and retrieval for market relationship views.
 const relationshipState=new WeakMap();
-const relationshipReturns=new WeakMap();
+let relationshipReturns=new WeakMap();
 async function relationshipDesk(page,network=false){
   const {block,select}=ResearchDesk;
   const root=block(page,'intel relations');
@@ -9,8 +9,8 @@ async function relationshipDesk(page,network=false){
   const stocks=market.getSymbols().filter(s=>s!=='IHSG').sort();
   const groups=MarketDesk.groups(await market.getMacro()),assets=new Map();
   if(!root.isConnected)return;
-  const state=relationshipState.get(screenerData)||{};
-  relationshipState.set(screenerData,state);
+  const state=relationshipState.get(market.version)||{};
+  relationshipState.set(market.version,state);
   for(const s of ['IHSG',...stocks])assets.set(s,{name:s,mode:'stock',members:[s]});
   for(const g of groups)assets.set(MarketDesk.groupKey(g),{...g,name:MarketDesk.groupLabel(g)});
   const defaults=network?stocks.filter(s=>market.getSnapshot(s)?.last_date===market.getSnapshot('IHSG')?.last_date):stocks;
@@ -64,6 +64,7 @@ async function relationshipDesk(page,network=false){
     Object.assign(state,{selected:[...selected],tf:tf.value,windowSize:windowSize.value,method:method.value,basis:basis.value});
     clearTimeout(timer);
     if(auto!==false)timer=setTimeout(()=>{if(root.isConnected)compute();},180);
+    root.inputs=JSON.stringify(state);
     ticket++;cancel.hidden=true;
     if(eligibility)eligibility.textContent='Eligibility · ≥'+Math.ceil(+windowSize.value*.8)+' shared '+tf.selectedOptions[0].text.toLowerCase()+
       ' returns in '+windowSize.value+' bars. Constant series are excluded.'+(basis.value==='excess'?' IHSG is the benchmark only.':'');
@@ -71,6 +72,7 @@ async function relationshipDesk(page,network=false){
   }
   function choices(){
     Object.assign(state,{mode:mode.value,membership:membership.value,search:search.value,liquidity:liquidity.value,cap:cap.value});
+    root.inputs=JSON.stringify(state);
     matches.replaceChildren();
     const items=[...assets].filter(([id,a])=>a.mode===mode.value&&eligible(id)&&!(basis.value==='excess'&&id==='IHSG')
       && a.name.toLowerCase().includes(search.value.toLowerCase()));
@@ -113,7 +115,7 @@ async function relationshipDesk(page,network=false){
           if(saved.has(s)){cache.set(s,saved.get(s));return;}
           try{
             const data=(await Intelligence.history(s))?.[frame];
-            const values=Relationships.returns(MarketMath.align(index,data));
+            const values=Relationships.returns(MarketDesk.aligned(index,s,data));
             if(data?.candles?.length)saved.set(s,values);
             cache.set(s,values);
           }catch{cache.set(s,ref.map(()=>null));}
