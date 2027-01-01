@@ -215,6 +215,12 @@ body[data-route="market/heatmap"] #equity-map .sector-map{height:calc(100dvh - 2
 #shell-page .market-home .session-line details{margin-left:auto}
 #shell-page .market-home .overview-grid .snapshot-tabs h3{font:700 15px var(--ui-font);text-transform:none;letter-spacing:0}
 
+@media(max-width:767px){
+  #shell-page .market-home .opportunity-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #shell-page .market-home .opportunity-row>small:last-child{display:none}
+  #shell-page .market-home .opportunity-row>div{grid-column:1/-1;justify-content:flex-end}
+}
+
 /* Market commentary and analytical views */
 #shell-page .market-home .snapshot-card .market-table table{font:12px/1.35 var(--figures);font-variant-numeric:tabular-nums}
 #shell-page .market-home .snapshot-card .market-table :is(th,td){padding:0 6px;height:32px;vertical-align:middle;text-align:right}

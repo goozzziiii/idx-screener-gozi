@@ -26,7 +26,5 @@
   #mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom);height:calc(46px + env(safe-area-inset-bottom))}
   #shell-head h1{font-size:13px}
   #global-nav a,#shell-head button,#research .feature-list button{min-height:40px}
-  #shell-page .brief-list [data-candidate]{grid-template-columns:repeat(3,auto);justify-content:start}
-  #shell-page .brief-list [data-candidate]>span{grid-area:1/1/2/-1}
   #compare-pane :is(button,input,select){min-height:36px}
 }

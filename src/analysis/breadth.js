@@ -139,15 +139,17 @@ const MarketMath=(()=>{
     'Capital markets':/Capital Markets|Asset Management|Stock Exchanges/,Electronics:/Electronics|Computer Hardware|Electronic Components/,
     'IT services':/Information Technology Services/,Packaging:/Packaging|Paper & Paper/,Shipping:/Marine Shipping/
   };
-  function groups(stocks,macro,custom=[]){
+  const classification=name=>name&&!['-','IDX Equity'].includes(name)?name:null;
+  function groups(stocks,macro,custom=[],indices=()=>[]){
     const map=new Map();
     const add=(mode,name,ticker)=>{
-      if(!name||['-','IDX Equity'].includes(name))return;
+      if(!classification(name))return;
       const id=mode+'/'+name;
       if(!map.has(id))map.set(id,{name,mode,members:[]});
       map.get(id).members.push(ticker);
     };
     for(const s of stocks){
+      for(const id of indices(s))add('index',id,s.ticker);
       add('sector',s.sector,s.ticker);add('industry',s.industry,s.ticker);
       for(const [name,re] of Object.entries(themes))if(re.test(s.industry||''))add('theme',name,s.ticker);
     }
@@ -156,6 +158,6 @@ const MarketMath=(()=>{
     for(const group of custom)for(const s of group.members)add('custom',group.name,s);
     return [...map.values()];
   }
-  return {rank,align,sentiment,rotation,groups,rankWindow,endpoints,performanceRanks};
+  return {rank,align,sentiment,rotation,groups,classification,rankWindow,endpoints,performanceRanks};
 })();
 if(typeof module!=='undefined')module.exports=MarketMath;

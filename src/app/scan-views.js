@@ -109,7 +109,7 @@ function scanViews(parent,render,groupsOnly=false){
     }else{
       const groups=new Map();
       valid.forEach((r,i)=>{
-        const name=r.daily?.[mode.value]||r[mode.value]||'Unclassified';
+        const name=MarketMath.classification(r.daily?.[mode.value]||r[mode.value])||'Unclassified';
         if(!groups.has(name))groups.set(name,[]);
         groups.get(name).push(values[i]);
       });

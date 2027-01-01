@@ -163,7 +163,7 @@
     ['SYMBOLS','Symbols Explorer',()=>goziShell.navigate('symbols')],
     ['SECTORS','Sector Intelligence',()=>MarketDesk.jump('market/rotation','sector')],
     ['THEMES','Industry themes',()=>MarketDesk.jump('market/rotation','theme')],
-    ['HEAT','Market heatmap',()=>MarketDesk.jump('market/overview','equity-map')],
+    ['HEAT','Market heatmap',()=>goziShell.navigate('market/heatmap')],
     ['MOOD','IDX sentiment',()=>MarketDesk.jump('market/overview','sentiment')],
     ['WATCH','Watchlist',()=>{if(sidebar.classList.contains('hidden')) toggleScreenerDrawer();switchScreenerTab('watch');}],
     ['OBJECTS','Objects',toggleObjectTreeModal],['SCRIPT','Script',openScriptModal],

@@ -1,20 +1,25 @@
 // Shared selection and retrieval for market relationship views.
-function relationshipDesk(page,network=false){
+const relationshipState=new WeakMap();
+const relationshipReturns=new WeakMap();
+async function relationshipDesk(page,network=false){
   const {block,select}=ResearchDesk;
   const root=block(page,'intel relations');
   const controls=element(root,'article');
   const bar=block(controls,'intel-bar');
   const stocks=market.getSymbols().filter(s=>s!=='IHSG').sort();
-  const groups=MarketDesk.groups(null),assets=new Map();
+  const groups=MarketDesk.groups(await market.getMacro()),assets=new Map();
+  if(!root.isConnected)return;
+  const state=relationshipState.get(screenerData)||{};
+  relationshipState.set(screenerData,state);
   for(const s of ['IHSG',...stocks])assets.set(s,{name:s,mode:'stock',members:[s]});
-  for(const g of groups)assets.set(g.mode+'/'+g.name,{...g,name:g.mode+' · '+g.name});
+  for(const g of groups)assets.set(MarketDesk.groupKey(g),{...g,name:MarketDesk.groupLabel(g)});
   const defaults=network?stocks.filter(s=>market.getSnapshot(s)?.last_date===market.getSnapshot('IHSG')?.last_date):stocks;
-  const selected=new Set(['IHSG',...(defaults.length?defaults:stocks).slice(0,7)]);
+  const selected=new Set(state.selected?.filter(id=>assets.has(id))||['IHSG',...(defaults.length?defaults:stocks).slice(0,7)]);
   let ticket=0;
-  const tf=select(bar,'Timeframe',{'1d':'Daily','1w':'Weekly'},'1d',invalidate);
-  const windowSize=select(bar,'Lookback',{20:'20 bars',60:'60 bars',120:'120 bars',250:'250 bars'},'60',invalidate);
-  const method=select(bar,'Correlation',{pearson:'Pearson',spearman:'Spearman'},'pearson',invalidate);
-  const basis=select(bar,'Returns',{raw:'Simple returns',excess:'Excess vs IHSG'},'raw',()=>{
+  const tf=select(bar,'Timeframe',{'1d':'Daily','1w':'Weekly'},state.tf||'1d',invalidate);
+  const windowSize=select(bar,'Lookback',{20:'20 bars',60:'60 bars',120:'120 bars',250:'250 bars'},state.windowSize||'60',invalidate);
+  const method=select(bar,'Correlation',{pearson:'Pearson',spearman:'Spearman'},state.method||'pearson',invalidate);
+  const basis=select(bar,'Returns',{raw:'Simple returns',excess:'Excess vs IHSG'},state.basis||'raw',()=>{
     if(basis.value==='excess')selected.delete('IHSG');
     update();
   });
@@ -25,18 +30,26 @@ function relationshipDesk(page,network=false){
   const config=element(controls,'details');
   element(config,'summary','Choose instruments & baskets');
   const filters=block(config,'intel-bar');
-  const mode=select(filters,'Asset group',{stock:'Stocks',sector:'Sectors',industry:'Industries',theme:'Themes',custom:'Custom'},'stock',choices);
+  const mode=select(filters,'Asset group',{stock:'Stocks',...MarketDesk.modes},state.mode||'stock',choices);
+  const available=new Set(['stock',...groups.map(g=>g.mode)]);
+  for(const option of mode.options)if(!available.has(option.value)){
+    option.disabled=true;option.text+=' · N/A';
+  }
+  if(!available.has(mode.value))mode.value='stock';
   const search=element(filters,'input');search.placeholder='Search assets';search.ariaLabel=search.placeholder;
   search.oninput=choices;
-  const membership=select(filters,'Member of',Object.fromEntries([['all','All memberships'],...groups.map((g,i)=>[i,g.mode+' · '+g.name])]),'all',choices);
+  const membership=select(filters,'Member of',Object.fromEntries([['all','All memberships'],...groups.map(g=>[MarketDesk.groupKey(g),MarketDesk.groupLabel(g)])]),state.membership||'all',choices);
   const minimum=(name)=>{
     const el=element(filters,'input');el.type='number';el.min=0;el.placeholder=name;el.ariaLabel=name;
     el.oninput=choices;return el;
   };
   const liquidity=minimum('Min value · Rp bn'),cap=minimum('Min cap · Rp tn');
+  search.value=state.search||'';
+  liquidity.value=state.liquidity||'';
+  cap.value=state.cap||'';
   function eligible(id){
     if(mode.value!=='stock')return true;
-    if(membership.value!=='all'&&!groups[+membership.value].members.includes(id))return false;
+    if(membership.value!=='all'&&!assets.get(membership.value)?.members.includes(id))return false;
     const row=market.getSnapshot(id);
     return (!liquidity.value||Number.isFinite(row?.tx_miliar)&&row.tx_miliar>=+liquidity.value)&&
       (!cap.value||Number.isFinite(row?.market_cap_t)&&row.market_cap_t>=+cap.value);
@@ -48,6 +61,7 @@ function relationshipDesk(page,network=false){
   let timer;
 
   function invalidate(auto=true){
+    Object.assign(state,{selected:[...selected],tf:tf.value,windowSize:windowSize.value,method:method.value,basis:basis.value});
     clearTimeout(timer);
     if(auto!==false)timer=setTimeout(()=>{if(root.isConnected)compute();},180);
     ticket++;cancel.hidden=true;
@@ -56,6 +70,7 @@ function relationshipDesk(page,network=false){
     diagnostics.replaceChildren();out.replaceChildren();status.textContent='Choose 2–24 assets · proxy baskets use current members';
   }
   function choices(){
+    Object.assign(state,{mode:mode.value,membership:membership.value,search:search.value,liquidity:liquidity.value,cap:cap.value});
     matches.replaceChildren();
     const items=[...assets].filter(([id,a])=>a.mode===mode.value&&eligible(id)&&!(basis.value==='excess'&&id==='IHSG')
       && a.name.toLowerCase().includes(search.value.toLowerCase()));
@@ -85,17 +100,22 @@ function relationshipDesk(page,network=false){
     try{
       const index=(await Intelligence.history('IHSG'))?.[frame]?.candles;
       if(!index?.length)throw Error('Missing IHSG calendar');
-      const ref=Relationships.returns(index),cache=new Map([['IHSG',ref]]);
+      // Each timeframe has its own benchmark array. Retain only aligned returns,
+      // never failed reads, ranking results or eligibility decisions.
+      if(!relationshipReturns.has(index))relationshipReturns.set(index,new Map([['IHSG',Relationships.returns(index)]]));
+      const saved=relationshipReturns.get(index),ref=saved.get('IHSG'),cache=new Map([['IHSG',ref]]);
       const items=[...selected].map(k=>({...assets.get(k)}));
       const symbols=[...new Set(items.flatMap(a=>a.members))];
       for(let i=0;i<symbols.length;i+=8){
         if(!active())return;
         status.textContent='Loading '+i+' / '+symbols.length;
         await Promise.all(symbols.slice(i,i+8).map(async s=>{
-          if(cache.has(s))return;
+          if(saved.has(s)){cache.set(s,saved.get(s));return;}
           try{
             const data=(await Intelligence.history(s))?.[frame];
-            cache.set(s,Relationships.returns(MarketMath.align(index,data)));
+            const values=Relationships.returns(MarketMath.align(index,data));
+            if(data?.candles?.length)saved.set(s,values);
+            cache.set(s,values);
           }catch{cache.set(s,ref.map(()=>null));}
         }));
         await new Promise(done=>setTimeout(done,0));

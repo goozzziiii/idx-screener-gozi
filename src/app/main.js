@@ -18,6 +18,7 @@ async function bootstrapTerminal() {
   const data = await fetchJsonWithFallback('screener_idx.json') || await fetchJsonWithFallback('data/screener_idx.json');
   if (data) {
     screenerData = normalizeSnapshotFields(data);
+    syncSyariahToggleUI();
     const stamp=document.getElementById('last-updated');
     stamp.textContent=market.getSnapshot('IHSG')?.last_date||'—';
     const freshness=snapshotFreshness();

@@ -14,42 +14,33 @@ document.getElementById('input-lot-size').value = tradeLotSize;
 
 // SYARIAH ONLY FILTER (ISSI / JII / DES OJK)
 let syariahOnly = localStorage.getItem('gozi_syariah_only') === 'true';
-const ISSI_FALLBACK_SET = new Set([
-  'AADI','AALI','ABMM','ACES','ACST','ADHI','ADMF','ADMR','ADRO','AGII','AKRA','ALDO','AMFG','AMMN','AMRT','ANJT','ANTM','APLN','ARCI','ARNA','ASII','ASRI','ASSA','AUTO','AVIA',
-  'BANK','BELI','BEST','BFIN','BIRD','BISI','BJBR','BJTM','BKSL','BLUE','BMTR','BOLT','BRIS','BRMS','BRPT','BSDE','BSIM','BSSR','BTPS','BUDI','BUKA','BUMI','BYAN',
-  'CAMP','CARS','CEKA','CENT','CHEK','CINT','CLEO','CMNP','CMRY','CPIN','CPRO','CSAP','CTRA','CUAN',
-  'DART','DAYA','DEWA','DGIK','DILD','DMAS','DMMX','DOID','DRMA','DSNG','DSSA',
-  'ECII','EKAD','ELSA','EMTK','ENRG','EPMT','ERAA','ERAL','ESSA','EXCL',
-  'FAST','FILM','FISH','FLMC','FPNI','FREN',
-  'GEMS','GGRP','GJTL','GOOD','GOTO','GPRA','GSMF','GTBO',
-  'HAIS','HDFA','HEAL','HERO','HMSP','HOKI','HRTA','HRUM',
-  'ICBP','IGAR','IMAS','IMJS','IMPC','INAF','INAI','INCO','INDF','INDY','INKP','INTP','IPCC','IPCM','ISAT','ISSP','ITMG',
-  'JAST','JAYA','JECC','JSMR','JTPE',
-  'KAEF','KBLI','KBLM','KDSI','KEEN','KIJA','KKGI','KLBF','KMDS','KOBX','KOIN','KPIG','KRAS',
-  'LION','LMPI','LPKR','LPPF','LSIP','LTLS',
-  'MAIN','MAPI','MAPA','MARK','MBAP','MBMA','MCAS','MDKA','MEDC','META','MFMI','MGRO','MIDI','MIKA','MKPI','MLBI','MLIA','MLPL','MMIX','MNCN','MPMX','MPPA','MPRO','MRAT','MSIN','MTDL','MTEL','MTLA','MTMH','MYOH','MYOR',
-  'NCKL','NETV','NFCX','NICE','NICL','NRCA',
-  'OKAS','OMED',
-  'PANI','PANR','PBID','PCAR','PDES','PEGE','PGAS','PGEO','PJAA','PKPK','PLIN','PMMP','PNBS','PNGO','POWR','PPRE','PRDA','PSAB','PSGO','PTBA','PTPP','PTRO','PWON','PYFA',
-  'RAJA','RALS','RANC','RATU','RDTX','REAL','RIGS','ROTI','RUNS',
-  'SAME','SAMF','SCCO','SCMA','SGER','SHID','SIDO','SILO','SIMP','SIPD','SKBM','SKLT','SMAR','SMBR','SMDR','SMGR','SMKL','SMMA','SMMT','SMRA','SMSM','SOCI','SOHO','SONA','SPMA','SPTO','SRAJ','SRTG','SSIA','SSMS','STAA','STAR','STTP','SULI','SUPR',
-  'TAPG','TARA','TBIG','TCID','TEBE','TFAS','TGKA','TINS','TIRA','TKIM','TLKM','TMAS','TMPO','TOBA','TOTL','TOTO','TOWR','TPIA','TRGU','TRIN','TRIS','TRJA','TRST','TSPC','TUGU','TYRE',
-  'UANG','UCID','ULTJ','UNIC','UNIQ','UNTR','UNVR','URBN',
-  'VICI','VINS','VOKS',
-  'WEGE','WEHA','WIFI','WIIM','WIKA','WINS','WOOD','WOWS','WSBP','WSKT','WTON',
-  'YPAS','YULE',
-  'ZINC','ZONE'
-]);
-
-function isSyariahTicker(stockObj) {
-  if (!stockObj) return false;
-  if (typeof stockObj.is_syariah === 'boolean') return stockObj.is_syariah;
-  return ISSI_FALLBACK_SET.has((stockObj.ticker || '').toUpperCase());
+// Only explicit, sourced classifications for the benchmark session may produce badges.
+// Legacy flags, liquidity, trade prices and industry proxies do not establish membership.
+function verifiedMembership(row) {
+  const day=screenerData?.['1d']?.all_data;
+  const entry=day?.[row?.ticker]?.membership;
+  const asOf=day?.IHSG?.last_date;
+  if(!asOf||entry?.verified!==true||typeof entry.source!=='string'||!entry.source.trim()||entry.as_of!==asOf)return null;
+  return entry;
+}
+function verifiedIndices(row) {
+  const names=verifiedMembership(row)?.indices;
+  return Array.isArray(names)?[...new Set(names.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.trim().toUpperCase()))]:[];
+}
+function isSyariahTicker(row) {
+  const entry=verifiedMembership(row);
+  return entry?.syariah===true || (entry?.syariah==null&&verifiedIndices(row).some(id=>['ISSI','JII','JII70'].includes(id)));
+}
+function syariahAvailable(){
+  return Object.values(screenerData?.['1d']?.all_data||{}).some(isSyariahTicker);
 }
 
 function syncSyariahToggleUI() {
   const btn = document.getElementById('btn-syariah-toggle');
   if (!btn) return;
+  btn.disabled=!syariahAvailable();
+  btn.title=btn.disabled?'Syariah · data terverifikasi tidak tersedia':'Filter saham Syariah terverifikasi';
+  if(btn.disabled&&screenerData)syariahOnly=false;
   btn.className = syariahOnly
     ? 'px-2 py-1 rounded-xs border border-[#4af6c3] bg-[#4af6c3]/15 text-[10px] font-bold tracking-wider flex items-center space-x-1 transition'
     : 'px-2 py-1 rounded-xs border t-border t-bg-sub t-text-muted hover:text-white text-[10px] font-bold tracking-wider flex items-center space-x-1 transition';
@@ -58,6 +49,7 @@ function syncSyariahToggleUI() {
 }
 
 function toggleSyariahOnly() {
+  if(!syariahAvailable())return;
   syariahOnly = !syariahOnly;
   localStorage.setItem('gozi_syariah_only', syariahOnly ? 'true' : 'false');
   syncSyariahToggleUI();
@@ -65,7 +57,7 @@ function toggleSyariahOnly() {
   if (!document.getElementById('symbol-search-modal').classList.contains('hidden') && typeof renderSymbolSearchList === 'function') {
     renderSymbolSearchList();
   }
-  showToast(syariahOnly ? '[SYARIAH] Filter ISSI: AKTIF' : 'Filter Syariah: NONAKTIF');
+  showToast(syariahOnly ? '[SYARIAH] Filter terverifikasi aktif' : 'Filter Syariah: NONAKTIF');
 }
 syncSyariahToggleUI();
 

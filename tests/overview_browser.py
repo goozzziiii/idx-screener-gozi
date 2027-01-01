@@ -83,7 +83,7 @@ with sync_playwright() as pw:
         page.close()
         print('Passed', width)
 
-    # Hold the second history pass while the charts are rendered and aria-busy is true.
+    # The second history pass was removed. Simulate busy rendering for the layout regression.
     page = browser.new_page()
     page.goto(os.environ['GOZI_DEMO_URL'] + '#/chart')
     page.wait_for_function('window.goziShell && currentChartData && !switching')
@@ -91,10 +91,10 @@ with sync_playwright() as pw:
       if(screenerData.metadata.scope!=='demo')throw Error('Synthetic build required');
       const rows=screenerData['1d'].all_data,coverage=await market.loadCoverage();
       const sample=await Intelligence.history('DEMO'),original=Intelligence.history;
-      const gate=new Promise(resolve=>window.finishHistory=resolve);
+      window.historyReads=0;
       Intelligence.history=async symbol=>{
         if(!symbol.startsWith('Z'))return original(symbol);
-        if(document.querySelector('.history-grid'))await gate;
+        window.historyReads++;
         return sample;
       };
       for(let i=0;i<24;i++){
@@ -106,7 +106,8 @@ with sync_playwright() as pw:
       goziShell.navigate('market/overview');
     }""")
     page.wait_for_selector('.history-grid', state='attached')
-    assert page.locator('.sentiment-data').get_attribute('aria-busy') == 'true'
+    assert page.evaluate('historyReads') == 24
+    page.locator('.sentiment-data').evaluate("el=>el.setAttribute('aria-busy','true')")
     assert page.locator('[data-candidate]').count() == 8
     assert page.evaluate("""()=>{
       const rows=market.coverage.eligible.map(market.getSnapshot);
@@ -115,7 +116,7 @@ with sync_playwright() as pw:
     }""")
     for busy in (True, False):
         if not busy:
-            page.evaluate('finishHistory()')
+            page.locator('.sentiment-data').evaluate("el=>el.removeAttribute('aria-busy')")
             page.wait_for_selector('.sentiment-data:not([aria-busy])', state='attached')
         for w,h in [(1280,720),(1366,768),(1440,900),(1920,1080)]:
             page.set_viewport_size(dict(width=w, height=h))

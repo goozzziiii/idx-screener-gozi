@@ -14,7 +14,7 @@ function researchWorkbench(page){
   }
   const presets=(preferences.read('filters15')||[]).filter(p=>!p.signal&&p.filter?.rules?.length);
   const all=market.getSymbols().filter(s=>s!=='IHSG').sort();
-  const groups=MarketDesk.groups(null);
+  const groups=new Map();
   const field=(parent,title)=>{
     const label=element(parent,'label');element(label,'span',title);return label;
   };
@@ -31,8 +31,8 @@ function researchWorkbench(page){
   const from=input(config,'From','2000-01-01','date'),through=input(config,'Through',end,'date');
   picker(config,'Benchmark',{IHSG:'IHSG'},'IHSG');
   const setup=element(config,'section'),trade=element(config,'section');
-  const scope=picker(setup,'Universe',{list:'Selected symbols',all:'Archive equities',watch:'Watchlist',
-    ...Object.fromEntries(groups.map((g,i)=>['g'+i,g.mode+' · '+g.name]))},'list');
+  const scope=picker(setup,'Universe',{list:'Selected symbols',all:'Archive equities',watch:'Watchlist'},'list');
+  MarketDesk.populate(scope,groups);
   const events={bullCRT:'Bullish CRT',fvgVolume:'FVG + RVOL ≥ 2',momentum:'RSI crossing 50',relativeVolume:'RVOL ≥ 2',harmonic:'Confirmed harmonic',
     chartPattern:'Confirmed pattern',breakout:'Breakout',structure:'Structure',crt:'CRT',fvg:'FVG',sweep:'Sweep',
     div_rsi:'RSI divergence',div_macd:'MACD divergence',kde:'KDE touch',fibonacci:'Fib cluster touch',
@@ -155,7 +155,7 @@ function researchWorkbench(page){
         save(title,values,{});
       }else{
         if(!(personal||demo)||!kind.value)throw Error('Select a valid Personal study');
-        const symbols=scope.value==='all'?'all':scope.value==='list'?list:scope.value==='watch'?[...pinnedTickers]:groups[+scope.value.slice(1)].members;
+        const symbols=scope.value==='all'?'all':scope.value==='list'?list:scope.value==='watch'?[...pinnedTickers]:groups.get(scope.value).members;
         const rules=kind.value.startsWith('p')?presets[+kind.value.slice(1)]?.filter:undefined;
         const request={event:rules?'builder':kind.value,rules,symbols,start:from.value,end:through.value,
           horizon:+horizon.value,frame:rules?'1d':tf.value,regime:regime.value};

@@ -5,7 +5,7 @@ const MarketDesk=(()=>{
     destination=id;
     goziShell.navigate(path);
     if(path==='market/rotation'){
-      const picker=document.querySelector('[aria-label=Universe]');
+      const picker=document.querySelector('#shell-page [aria-label=Universe]');
       if(picker){picker.value=id;picker.onchange();destination=null;}
     }else if(document.getElementById(id)){
       const node=document.getElementById(id);
@@ -16,7 +16,26 @@ const MarketDesk=(()=>{
   }
   const stocks=()=>market.getSymbols().filter(s=>s!=='IHSG').map(market.getSnapshot);
   const custom=()=>preferences.read('baskets15')||[];
-  const groups=data=>MarketMath.groups(stocks(),data,custom());
+  const modes={sector:'Profile sectors',industry:'Industries',theme:'Industry themes',rrg:'IDX proxy baskets',
+    rrg_theme:'Archived themes',rrg_konglo:'Business groups',index:'Verified index membership',custom:'My baskets'};
+  const groupLabel=g=>modes[g.mode]+' · '+g.name;
+  const groupKey=g=>g.mode+'/'+g.name;
+  const groups=data=>MarketMath.groups(stocks(),data,custom(),verifiedIndices);
+  // Read optional baskets without holding up chart startup. Keys survive reordered memberships.
+  async function populate(picker,items){
+    const catalog=groups(await market.getMacro());
+    if(!picker.isConnected)return;
+    const previous=picker.value,prior=items.get(previous);
+    for(const option of [...picker.options])if(items.has(option.value))option.remove();
+    items.clear();
+    for(const g of catalog){
+      items.set(groupKey(g),g);
+      picker.add(new Option(groupLabel(g),groupKey(g)));
+    }
+    if(items.has(previous))picker.value=previous;
+    if(prior&&JSON.stringify(prior.members)!==JSON.stringify(items.get(previous)?.members))picker.onchange();
+  }
+  const rotationState={baskets:{}},heatState={};
   const date=()=>market.getSnapshot('IHSG')?.last_date;
   const current=()=>stocks().filter(r=>r.last_date===date());
   const pct=x=>Number.isFinite(x)?fmt(x)+'%':'—';
@@ -25,7 +44,7 @@ const MarketDesk=(()=>{
     const color=value>0?'var(--bull)':value<0?'var(--bear)':'var(--text-muted)';
     el.style.background='color-mix(in srgb,'+color+' '+Math.min(74,18+Math.abs(value)*6)+'%,var(--bg-sub))';
   };
-  async function load(root,tf,symbols,progress,current=()=>true){
+  async function load(root,tf,symbols,progress,current=()=>true,observe){
     const index=(await Intelligence.history('IHSG'))?.[tf]?.candles;
     if(!index?.length)throw Error('Missing benchmark');
     const series=new Map();
@@ -34,7 +53,11 @@ const MarketDesk=(()=>{
       progress.textContent='Loading '+tf+' · '+i+' / '+symbols.length;
       await Promise.all(symbols.slice(i,i+8).map(async symbol=>{
         const data=await Intelligence.history(symbol);
-        if(data?.[tf]?.candles.length)series.set(symbol,MarketMath.align(index,data[tf]));
+        if(data?.[tf]?.candles.length){
+          const aligned=MarketMath.align(index,data[tf]);
+          series.set(symbol,aligned);
+          if(aligned.at(-1))observe?.(data[tf].candles);
+        }
       }));
       if(i%40===0)await new Promise(resolve=>setTimeout(resolve,0));
     }
@@ -66,15 +89,18 @@ const MarketDesk=(()=>{
     const weight=(r,key)=>key==='equal'?1:key==='market_cap_t'&&r.market_cap_verified!==true?null:r[key];
     const usable=(r,key)=>Number.isFinite(weight(r,key))&&weight(r,key)>0;
     for(const option of size.options)option.disabled=!rows.some(r=>usable(r,option.value));
+    if(heatState.color)color.value=heatState.color;
+    if([...size.options].some(o=>o.value===heatState.size&&!o.disabled))size.value=heatState.size;
     const byWeight=(a,b)=>b.weight-a.weight;
     function draw(){
+      Object.assign(heatState,{color:color.value,size:size.value});
       panel.replaceChildren();
       const sets=new Map(),subset=rows.filter(r=>usable(r,size.value));
       inspect.textContent=subset.length+' / '+rows.length+' stocks · '+date()+' · hover or focus for details';
       note.textContent='Area by '+size.selectedOptions[0].text+' · missing weights excluded. Green above zero or RVOL 1×. Muted when missing. Cap requires source verification.';
       if(!subset.length)return element(panel,'p','No eligible observations for this weighting.');
       for(const row of subset){
-        const key=row.sector||'Unclassified';
+        const key=MarketMath.classification(row.sector)||'Unclassified';
         if(!sets.has(key))sets.set(key,{key,weight:0,items:[]});
         const group=sets.get(key),amount=weight(row,size.value);
         group.items.push({row,weight:amount});group.weight+=amount;
@@ -206,7 +232,16 @@ const MarketDesk=(()=>{
     async function refreshSentiment(){
       try{
         const members=stocks().map(r=>r.ticker);
-        const result=await load(box,'1d',members,progress);
+        // Inspect the original unaligned candles while they are still in the history LRU.
+        const dist={};
+        let skipped=0;
+        const result=await load(box,'1d',members,progress,undefined,candles=>{
+          try{
+            if(!validSwingSeries(candles))return;
+            const label=swingLevels(candles)[0].structure.at(-1)?.label;
+            if(label)dist[label]=(dist[label]||0)+1;
+          }catch{skipped++;}
+        });
         if(!result)return;
         const {index,series}=result;
         const {sessions,minimum}=MarketMath.sentiment(index,members.map(s=>series.get(s)||[]));
@@ -244,15 +279,8 @@ const MarketDesk=(()=>{
         }
         element(gauge,'p','20D highs / lows · '+row.high+' / '+row.low+' of '+row.extremes);
         sentimentResearch(root,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions,true);
-        const dist={};
-        for(const [s,a] of series){
-          if(!a.at(-1))continue;
-          const candles=(await Intelligence.history(s))['1d'].candles;
-          if(!validSwingSeries(candles))continue;
-          const label=swingLevels(candles)[0].structure.at(-1)?.label;
-          if(label)dist[label]=(dist[label]||0)+1;
-        }
-        element(gauge,'small','Last confirmed structure · '+(Object.entries(dist).map(([k,n])=>k+' '+n).join(' · ')||'unavailable'));
+        element(gauge,'small','Last confirmed structure · '+(Object.entries(dist).map(([k,n])=>k+' '+n).join(' · ')||'unavailable')+
+          (skipped?' · '+skipped+' unavailable':''));
       }catch(e){progress.textContent=e.message;report(null);}finally{content.removeAttribute('aria-busy');}
     }
     refreshSentiment();
@@ -339,7 +367,7 @@ const MarketDesk=(()=>{
   }
   function rotation(root,data,table,svg){
     const hero=block(root,'session-line');element(hero,'strong','Sector Intelligence');
-    element(hero,'small','Profile membership · effective dates unknown · archived IDX proxies are sample baskets');
+    element(hero,'small','Profile sectors use company profiles · IDX proxies are sample baskets · current members, not historical index weights');
     const technical=element(root,'details');
     element(technical,'summary','Sector & industry dashboard · daily snapshot');
     technical.ontoggle=()=>{
@@ -351,14 +379,22 @@ const MarketDesk=(()=>{
       function render(){table.replaceChildren();display(table,rows,false);}
       render();
     };
-    const modes={rrg:'IDX proxies',sector:'Profile sectors',industry:'Industry',rrg_theme:'Archived themes',theme:'Industry themes',rrg_konglo:'Groups',custom:'My baskets'};
-    const mode=select(root,'Universe',modes,'rrg',reset);
+    const mode=select(root,'Universe',modes,rotationState.mode||'sector',reset);
+    const available=new Set(groups(data).map(g=>g.mode));
+    for(const option of mode.options){
+      if(!available.has(option.value)&&option.value!=='custom'){
+        option.disabled=true;option.text+=' · N/A';
+      }
+    }
+    if(mode.selectedOptions[0]?.disabled)mode.value=[...mode.options].find(o=>!o.disabled).value;
     const pick=element(root,'select');pick.ariaLabel='Basket';
     const frame=select(root,'Interval',{'1d':'Daily','1w':'Weekly'},'1d',reset);
     const windowSize=select(root,'Return window',{5:'5 bars',20:'20 bars',60:'60 bars',120:'120 bars'},'20',reset);
     const trail=select(root,'Trail',{5:'5 points',10:'10 points',20:'20 points'},'10',reset);
     const labels=select(root,'Labels',{on:'Show labels',off:'Hide labels'},'on',draw);
     const quadrant=select(root,'Quadrant',{all:'All quadrants',LEADING:'Leading',WEAKENING:'Weakening',LAGGING:'Lagging',IMPROVING:'Improving'},'all',draw);
+    const controls={mode,frame,windowSize,trail,labels,quadrant};
+    for(const [key,control] of Object.entries(controls))if(key!=='mode'&&rotationState[key])control.value=rotationState[key];
     const edit=element(root,'details');element(edit,'summary','Manage personal baskets');
     const name=element(edit,'input');name.placeholder='Basket name';
     const codes=element(edit,'input');codes.placeholder='Symbols separated by commas';codes.size=40;
@@ -367,7 +403,7 @@ const MarketDesk=(()=>{
       if(!name.value.trim()||!members.length||members.some(s=>!market.getSnapshot(s)||s==='IHSG'))return showToast('Enter a name and available equity symbols');
       const item={name:name.value.trim(),members};
       preferences.write('baskets15',[item,...custom().filter(g=>g.name!==item.name)]);
-      mode.value='custom';reset();
+      rotationState.baskets.custom=item.name;mode.value='custom';reset();
     });
     action(edit,'Delete selected basket',()=>{
       const item=universe[+pick.value];
@@ -377,14 +413,14 @@ const MarketDesk=(()=>{
     });
     const progress=element(root,'p');
     const canvas=block(root,'rotation-board'),tiles=block(root,'tiles'),matrix=element(root,'article');matrix.id='rotation-matrix';
-    let universe=[],results=[],version=0;
+    let universe=[],results=[],version=0,loaded;
     let timer;
     function reset(){
       clearTimeout(timer);
       timer=setTimeout(()=>{if(root.isConnected)calculate();},180);
       version++;
       universe=groups(data).filter(g=>g.mode===mode.value);
-      pick.replaceChildren(...universe.map((g,i)=>new Option(g.name,i)));
+      pick.replaceChildren(...universe.map((g,i)=>new Option(g.name,i,false,g.name===rotationState.baskets[g.mode])));
       results=universe.map(g=>{
         const archived=data?.[g.mode]?.find?.(r=>r.sector===g.name);
         return {...g,tail:frame.value==='1d'?archived?.tail?.slice(-Number(trail.value))||[]:[],archived:true};
@@ -398,9 +434,12 @@ const MarketDesk=(()=>{
       if(!names.length)return;
       const status=element(progress,'span');
       try{
-        const input=await load(root,tf,names,status,()=>token===version);
+        // The last complete alignment is reusable for window and trail changes.
+        const key=JSON.stringify([tf,names]);
+        const input=loaded?.key===key?loaded.input:await load(root,tf,names,status,()=>token===version);
         if(token!==version||!input)return;
         const {index,series}=input;
+        if(series.size===names.length)loaded={key,input};
         results=universe.map(g=>({...g,history:input,tail:MarketMath.rotation(index,series,g.members,+windowSize.value,+trail.value)}));
         progress.textContent='IHSG · '+tf+' · '+windowSize.value+' bars · equal-weight · '+index.at(-1).time+' · ≥50% coverage · RS = 100 × basket growth / IHSG growth · momentum = 100 × RS / RS four bars ago';
         for(const r of results)if(r.tail.at(-1)?.date!==index.at(-1).time)r.tail=[];
@@ -409,6 +448,7 @@ const MarketDesk=(()=>{
       }catch(e){progress.textContent=e.message;}
     }
     function draw(){
+      for(const [key,control] of Object.entries(controls))rotationState[key]=control.value;
       canvas.replaceChildren();matrix.replaceChildren();tiles.replaceChildren();
       const chart=element(canvas,'article'),detail=element(canvas,'article');
       element(chart,'h3','Relative strength  →     /     Momentum  ↑');
@@ -438,11 +478,15 @@ const MarketDesk=(()=>{
         detail.replaceChildren();
         if(!g)return;
         pick.value=String(results.indexOf(g));
+        rotationState.baskets[g.mode]=g.name;
         for(const button of tiles.querySelectorAll('button'))button.setAttribute('aria-pressed',button.textContent===g.name);
         if(g.mode==='custom'){name.value=g.name;codes.value=g.members.join(', ');}
         element(detail,'h3',g.name+' · '+g.zone);
         const members=g.members.map(market.getSnapshot).filter(r=>r&&r.last_date===date()).sort((a,b)=>b.change_pct-a.change_pct);
         element(detail,'p','Daily · '+date()+' · '+members.length+'/'+g.members.length+' current · '+members.filter(r=>r.change_pct>0).length+' advancing');
+        const missing=g.members.filter(s=>market.getSnapshot(s)?.last_date!==date());
+        if(missing.length)element(detail,'small','Outside daily session · '+missing.map(s=>s+' ('+(market.getSnapshot(s)?.last_date||'no snapshot')+')').join(', '));
+        if(g.history)element(detail,'p','Rotation · '+(g.tail.at(-1)?.n??'—')+'/'+g.members.length+' paired · '+frame.value+' · requires all four return endpoints');
         action(detail,'Screen members ↗',()=>ResearchDesk.launch({basket:g}));
         if(g.history)rotationResearch(detail,g,+windowSize.value,frame.value);
         if(g.members.length>=20){
@@ -506,5 +550,5 @@ const MarketDesk=(()=>{
     if(destination&&Object.hasOwn(modes,destination))mode.value=destination;
     destination=null;reset();
   }
-  return {jump,rotation,overview,methodology,groups,map:root=>heatmap(root,current())};
+  return {jump,rotation,overview,methodology,groups,modes,groupLabel,groupKey,populate,map:root=>heatmap(root,current())};
 })();

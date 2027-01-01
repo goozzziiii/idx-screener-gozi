@@ -87,6 +87,7 @@ const ResearchDesk=(()=>{
       compact=host===sidebar;
       if(compact)selected=paneStates[activePaneIdx].ticker;
       host.append(root);
+      MarketDesk.populate(membership,groups);
       for(const c of fields.querySelectorAll('input'))c.checked=columnsForMode().includes(c.dataset.column);
       root.classList.toggle('compact-scan',compact);
       title.textContent=compact?'Compact Screener':'Advanced Screener';
@@ -199,8 +200,8 @@ const ResearchDesk=(()=>{
         }
       }catch{element(view,'p','Analysis unavailable for this series');}
       if(!view.isConnected)return;
-      const membership=MarketDesk.groups(await market.getMacro()).filter(g=>['theme','rrg_theme','custom'].includes(g.mode)&&g.members.includes(s));
-      if(membership.length)element(view,'p','Baskets · '+membership.map(g=>g.name).join(' · '));
+      const membership=MarketDesk.groups(await market.getMacro()).filter(g=>!['sector','industry'].includes(g.mode)&&g.members.includes(s));
+      if(membership.length)element(view,'p','Baskets · '+membership.map(MarketDesk.groupLabel).join(' · '));
       const news=await market.getNews();
       for(const n of NewsDesk.classify(news?.articles||[],[info]).filter(n=>n.symbols.includes(s)).slice(0,3)){
         const link=element(view,'a',n.title);
@@ -240,9 +241,8 @@ const ResearchDesk=(()=>{
     }
     options();
     const universe=select(bar,'Universe',{all:'All equities',watch:'Active watchlist'},'all',()=>run());
-    const membership=select(bar,'Sector or theme',{all:'Sectors & themes'},'all',()=>run());
-    const groups=MarketDesk.groups(null).filter(g=>['sector','theme','custom'].includes(g.mode));
-    groups.forEach((g,i)=>membership.add(new Option(g.mode+' · '+g.name,i)));
+    const membership=select(bar,'Sector or theme',{all:'All baskets'},'all',()=>run());
+    const groups=new Map();
     action(bar,'Save preset',()=>{
       const name=prompt('Preset name')?.trim();
       if(!name)return;
@@ -428,7 +428,7 @@ const ResearchDesk=(()=>{
       const required=[...new Set([...state.columns,...state.compactColumns])];
       const keys={[tf]:new Set(required),'1d':new Set(tf==='1d'?required:required.filter(k=>rankKeys.has(k)))};
       const signal=state.signal;
-      const members=membership.value==='all'?null:groups[+membership.value];
+      const members=membership.value==='all'?null:groups.get(membership.value);
       chips.replaceChildren();
       if(signal)action(chips,signals.get(signal)+' ×',()=>{state.signal='';state.preset='';options();run();});
       if(members)action(chips,members.name+' ×',()=>{membership.value='all';run();});

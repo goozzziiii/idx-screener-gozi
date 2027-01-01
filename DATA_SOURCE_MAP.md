@@ -32,3 +32,9 @@ Classification covers this public site. An endpoint or library license alone doe
 ## v1.6 J · Owner-controlled supplementation
 
 The selected historical store, its IHSG comparison calendar and archived profiles, macro series, news, fundamentals, actions and release schedules retain their original provenance. Coverage varies by observation. No official, continuously updated authorization for automated classification, calendar, filings, actions, news or synchronized intermarket imports has been established here. CSV supplementation requires owner-supplied permitted data and explicit availability times. No new provider, redistribution grant, timer or Yahoo access was activated. Counts indicate local records only. A corporate-action record does not adjust prices, and a profile tag does not establish historical index membership.
+
+## Classification and membership
+
+Profile sectors and industries describe the current snapshot. Industry themes are derived from industry names. The archived `rrg` groups are sample baskets. Rotation uses equal-weight returns of eligible members even when a verified index list is selected.
+
+An optional daily equity row `membership` object must contain `verified: true`, a nonempty `source` and an `as_of` matching the IHSG session. The data producer must validate the source before setting this flag. Supported fields are `indices` (array of exact codes), `board`, `fca` and `syariah`. Verified ISSI, JII or JII70 membership supports the Syariah filter when there is no explicit Syariah flag. The archived dataset lacks this evidence. Missing classifications stay unavailable. A legacy boolean, stock price or traded value cannot establish eligibility. No membership feed is enabled.
