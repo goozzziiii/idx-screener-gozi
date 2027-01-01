@@ -51,14 +51,14 @@ const DailyBrief=(()=>{
       up===down?'Jumlah saham yang naik dan turun berimbang.':
       up>down?'Lebih banyak saham menguat daripada melemah.':'Lebih banyak saham melemah daripada menguat.';
     element(box,'p','IHSG '+direction+'. '+participation).className='brief-lead';
-    const regime=element(box,'p',enough?'Regime · menghitung dari sesi IHSG…':'Regime · cakupan tidak cukup');
+    const regime=element(box,'div');
     regime.className='brief-regime';
     const mood=parent.parentElement.querySelector('.pro-mood');
     if(mood){
       const label=element(mood,'small','IHSG · '+coverage+' aligned');
       label.className=stale?'coverage-warning':'coverage-caption';
       mood.append(regime);
-      action(mood,'Sentiment & breadth',()=>deskNode('sentiment')?.scrollIntoView());
+      action(mood,'View details →',()=>parent.parentElement.showDepth(true));
     }
     const metrics=element(box,'details');
     element(metrics,'summary','Partisipasi · '+up+' naik, '+down+' turun, '+flat+' tetap');
@@ -116,12 +116,15 @@ const DailyBrief=(()=>{
       const shown=found.slice();
       if(sort.value==='ticker')shown.sort((a,b)=>a.ticker.localeCompare(b.ticker));
       if(sort.value==='value')shown.sort((a,b)=>b.tx_miliar-a.tx_miliar);
+      const headings=block(list,'opportunity-row');
+      for(const key of ['Ticker','Close',field,'Rp bn','Actions'])element(headings,'small',key);
       for(const r of shown.slice(0,5)){
-        const line=block(list,'intel-bar');
-        action(line,r.ticker,()=>open(r.ticker));
-        element(line,'span',[r.company_name,r.sector,field+' '+fmt(r[field]),'Rp '+fmt(r.tx_miliar)+' bn'].filter(Boolean).join(' · '));
+        const line=block(list,'opportunity-row');
+        action(line,r.ticker,()=>open(r.ticker)).title=[r.company_name,r.sector].filter(Boolean).join(' · ');
+        for(const value of [r.close,r[field],r.tx_miliar])element(line,'span',fmt(value));
+        const actions=element(line,'div');
         line.dataset.candidate=r.ticker;
-        for(const route of ['Financials','News'])action(line,route,()=>{
+        for(const route of ['Financials','News'])action(actions,route,()=>{
           goziShell.navigate(route.toLowerCase());
           const sel=document.querySelector('#shell-page [aria-label=Instrument]');
           if(sel){sel.value=r.ticker;sel.onchange();}
@@ -138,21 +141,29 @@ const DailyBrief=(()=>{
       }
     }
     draw();
-    if(enough){
-      const fallback=()=>{regime.textContent='Regime · data belum cukup atau runtime tidak tersedia. Buka IDX Sentiment.';};
-      if(localResearchMode())privateStatus('/regime').then(pair=>{
-        if(!box.isConnected)return;
-        fallback();report(pair.at(-1),pair.at(-2));
-      }).catch(fallback);
-      else fallback();
-    }
+    element(metrics,'small','Sentimen deskriptif, bukan prediksi.');
+    let resolved=false;
+    const gauge=element(regime,'span');
+    gauge.className='sentiment-track empty';
+    const score=element(gauge,'strong','—');
+    const caption=element(regime,'b',enough?'Calculating…':'Insufficient coverage');
+    const delta=element(regime,'small');
+    if(enough&&localResearchMode())privateStatus('/regime')
+      .then(pair=>{if(box.isConnected&&!resolved)report(pair.at(-1),pair.at(-2),true);})
+      .catch(()=>{}); // Browser calculation remains authoritative.
     return report;
-    function report(row,previous){
-      if(!row||row.time!==date||!valid(row.score))return;
-      const meter=mood?.querySelector('meter');
-      if(meter){meter.hidden=false;meter.value=row.score;}
-      regime.textContent='Regime · '+['Strong Bearish','Bearish','Neutral','Bullish','Strong Bullish'][Math.min(4,Math.floor(row.score/20))]+
-        ' · sentiment '+fmt(row.score)+'/100 · deskriptif, bukan prediksi';
+    function report(row,previous,local=false){
+      if(!row||row.time!==date||!valid(row.score)){
+        if(!resolved&&!local)caption.textContent=row&&row.time!==date?'Session mismatch':row?'Insufficient history / coverage':'Sentiment unavailable';
+        return;
+      }
+      resolved=true;
+      gauge.classList.remove('empty');
+      const needle=gauge.querySelector('i')||element(gauge,'i');
+      needle.style.transform='rotate('+(row.score*1.8-90)+'deg)';
+      score.textContent=fmt(row.score);
+      caption.textContent=['Strong Bearish','Bearish','Neutral','Bullish','Strong Bullish'][Math.min(4,Math.floor(row.score/20))];
+      delta.textContent=valid(previous?.score)?'Prev '+fmt(previous.score)+' · Δ '+(row.score>previous.score?'+':'')+fmt(row.score-previous.score):'Previous unavailable';
       if(row.raw?.every(valid)&&previous?.raw?.every(valid)){
         const changes=[0,1,4].map(i=>{
           const sign=i===4?-1:1;

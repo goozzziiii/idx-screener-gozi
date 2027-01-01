@@ -8,7 +8,10 @@ const MarketDesk=(()=>{
       const picker=document.querySelector('[aria-label=Universe]');
       if(picker){picker.value=id;picker.onchange();destination=null;}
     }else if(document.getElementById(id)){
-      document.getElementById(id).scrollIntoView();destination=null;
+      const node=document.getElementById(id);
+      if(id==='sentiment')node.closest('.market-home')?.showDepth(true);
+      else node.scrollIntoView();
+      destination=null;
     }
   }
   const stocks=()=>market.getSymbols().filter(s=>s!=='IHSG').map(market.getSnapshot);
@@ -108,7 +111,7 @@ const MarketDesk=(()=>{
     const header=block(box,'intel-bar');
     element(header,'strong','IDX Sentiment');
     const progress=element(header,'small','Loading historical universe…');
-    const content=block(box,'sentiment-data');
+    const content=block(box,'sentiment-data');content.setAttribute('aria-busy','true');
     async function refreshSentiment(){
       try{
         const members=stocks().map(r=>r.ticker);
@@ -140,9 +143,24 @@ const MarketDesk=(()=>{
         });
         for(const [name,k] of [['Sentiment history','score'],['Advance–decline line','ad']]){
           const plot=block(content,'breadth-line');element(plot,'h3',name);
-          const values=sessions.filter(r=>Number.isFinite(r[k]));
-          spark(plot,values.map(r=>r[k]));
-          element(plot,'small',values.length?values[0].time+' — '+values.at(-1).time+' · '+values.length+' observations':'No eligible observations');
+          const range=select(plot,name+' range',{21:'1M',63:'3M',126:'6M',252:'1Y',all:'All'},'252',draw);
+          const graph=block(plot,'history-plot');
+          function draw(){
+            graph.replaceChildren();
+            const sample=range.value==='all'?sessions:sessions.slice(-Number(range.value));
+            const values=sample.filter(r=>Number.isFinite(r[k]));
+            spark(graph,values.map(r=>r[k]));
+            const line=graph.querySelector('polyline');
+            if(line){
+              const area=line.cloneNode();
+              area.setAttribute('points','0,88 '+line.getAttribute('points')+' 300,88');
+              area.setAttribute('fill',k==='ad'?'var(--accent)':'var(--cyan)');
+              area.setAttribute('opacity','.09');
+              line.before(area);
+            }
+            element(graph,'small',values.length?values[0].time+' — '+values.at(-1).time+' · '+values.length+' observations':'No eligible observations');
+          }
+          draw();
         }
         element(gauge,'p','20D highs / lows · '+row.high+' / '+row.low+' of '+row.extremes);
         sentimentResearch(content,index,members.map(s=>series.get(s)||Array(index.length).fill(null)),sessions);
@@ -155,7 +173,7 @@ const MarketDesk=(()=>{
           if(label)dist[label]=(dist[label]||0)+1;
         }
         element(gauge,'small','Last confirmed structure · '+(Object.entries(dist).map(([k,n])=>k+' '+n).join(' · ')||'unavailable'));
-      }catch(e){progress.textContent=e.message;}
+      }catch(e){progress.textContent=e.message;report(null);}finally{content.removeAttribute('aria-busy');}
     }
     refreshSentiment();
     const info=element(box,'details');element(info,'summary','Methodology & limitations');
@@ -164,22 +182,55 @@ const MarketDesk=(()=>{
   async function overview(root,grid){
     const rows=current();
     const summary=block(root,'session-line');
-    marketClock(summary);
+    const clock=block(root,'market-clock');marketClock(clock);
     const total=rows.filter(r=>Number.isFinite(r.tx_miliar));
     const ma=rows.filter(r=>r.ma200>0);
     element(summary,'strong','IDX · '+(date()||'—'));
     element(summary,'span','Value proxy '+(total.length?fmt(total.reduce((s,r)=>s+r.tx_miliar,0))+' bn · '+total.length+' symbols':'—'));
     element(summary,'span','Above MA200 · '+(ma.length?pct(100*ma.filter(r=>r.close>r.ma200).length/ma.length)+' / '+ma.length:'—'));
-    element(summary,'small',dailySource()+' · Last successful refresh '+(snapshotFreshness().refreshed||'unavailable'));
-    root.insertBefore(summary,grid);
-    const section=block(root,'research-stack');grid.before(section);
+    element(summary,'small','Last successful refresh '+(snapshotFreshness().refreshed||'unavailable'));
+
+    const section=block(root,'research-stack');
     const report=DailyBrief.mount(section,rows.filter(r=>market.coverage?.eligible?.includes(r.ticker)),stocks().length);
-    root.querySelector('.pro-pulse').after(section);
-    const depth=block(root,'research-stack');grid.before(depth);
+    const pulse=root.querySelector('.pro-pulse'),leaders=root.querySelector('.market-leaders');
+    const opportunities=element(grid,'article');
+    opportunities.append(section.querySelector('.pro-setups'));
+    grid.prepend(opportunities);
+    pulse.after(grid,leaders,section);
+    pulse.before(summary);
+    summary.prepend(root.querySelector('.coverage-note'));
+    const depth=block(root,'research-stack');
+    depth.classList.add('market-depth');
+    section.after(depth);
+    const tabs=element(root,'nav');tabs.className='market-tabs';
+    document.querySelector('#shell-head h1').after(tabs);
+    const mobile=tabs.cloneNode();root.prepend(mobile);
+    const home=action(tabs,'Overview',()=>root.showDepth(false));
+    const detail=action(tabs,'Sentiment & Breadth',()=>root.showDepth(true));
+    const mobileHome=action(mobile,'Overview',()=>root.showDepth(false));
+    const mobileDetail=action(mobile,'Sentiment & Breadth',()=>root.showDepth(true));
+    const breadth=pulse.querySelector('.breadth');
+    root.showDepth=active=>{
+      mobileHome.setAttribute('aria-pressed',!active);
+      mobileDetail.setAttribute('aria-pressed',active);
+      root.classList.toggle('with-depth',active);
+      home.setAttribute('aria-pressed',!active);
+      detail.setAttribute('aria-pressed',active);
+      if(active){
+        pulse.after(depth);
+        depth.append(breadth);
+      }else{
+        pulse.append(breadth);
+        section.after(depth);
+      }
+      root.parentElement.scrollTop=0;
+    };
+    root.showDepth(destination==='sentiment');
     sentiment(depth,report);
     heatmap(root,rows);
     extremesPanel(root);
-    if(destination){document.getElementById(destination)?.scrollIntoView();destination=null;}
+    if(destination&&destination!=='sentiment')document.getElementById(destination)?.scrollIntoView();
+    destination=null;
     const panel=element(root,'article');
     element(panel,'h3','Archived headlines & releases');
     const [feed,calendar,macro]=await Promise.all([market.getNews(),market.getCalendar(),market.getObservations()]);

@@ -153,6 +153,7 @@ function initShell() {
     instrument.title='Return to the active chart';
     instrument.textContent=[active?.ticker||currentTicker,active?.tf?.toUpperCase(),'Chart'].filter(Boolean).join('  ·  ');
     page.hidden=path==='chart'||path==='backtest';
+    head.querySelector(".market-tabs")?.remove();
     page.replaceChildren();page.scrollTop=0;
     const restore=()=>{if(route===path&&scrollPositions.has(path))page.scrollTop=scrollPositions.get(path);};
     if(!page.hidden)requestAnimationFrame(restore);
